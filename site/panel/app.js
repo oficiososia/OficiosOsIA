@@ -2,14 +2,15 @@
 import { cargarBecarios, iniciarBecarios, mostrarSubBecarios } from './becarios.js';
 import { iniciarChat } from './chat.js';
 import { cargarConexiones, iniciarConexiones } from './conexiones.js';
+import { cargarEspacio, iniciarEspacio, salirDelEspacio } from './espacio.js';
 import { cargarOficina, iniciarOficina } from './oficina.js';
 import { iniciarProducto, mostrarSubpestana } from './producto.js';
 import { cargarTablero, iniciarTablero } from './tablero.js';
 import { api } from './util.js';
 
-const VISTAS = ['oficina', 'producto', 'tareas', 'becarios', 'conexiones'];
-// La oficina y el tablero ocupan la pantalla entera sin scroll de página; producto y becarios sí se desplazan.
-const FIJAS = new Set(['oficina', 'tareas']);
+const VISTAS = ['oficina', 'producto', 'tareas', 'becarios', 'conexiones', 'espacio'];
+// La oficina, el tablero y el espacio ocupan la pantalla entera sin scroll de página; producto y becarios sí se desplazan.
+const FIJAS = new Set(['oficina', 'tareas', 'espacio']);
 
 function mostrarVista() {
   // «#producto/chat»: la vista y, detrás de la barra, la subpestaña.
@@ -24,6 +25,9 @@ function mostrarVista() {
   }
   if (actual === 'conexiones') cargarConexiones();
   if (actual === 'producto') mostrarSubpestana();
+  // «#espacio/<id>»: la página abierta del espacio.
+  if (actual === 'espacio') cargarEspacio(location.hash.slice(1).split('/')[1] || '');
+  else salirDelEspacio();
   document.querySelectorAll('[data-pestana]').forEach((a) => {
     if (a.dataset.pestana === actual) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
@@ -48,4 +52,5 @@ iniciarChat();
 iniciarTablero();
 iniciarBecarios();
 iniciarConexiones();
+iniciarEspacio();
 cargarOficina();

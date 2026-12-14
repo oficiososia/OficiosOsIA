@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="panel/panel.css">
+<link rel="stylesheet" href="panel/espacio.css">
 <script type="module" src="panel/app.js"></script>
 </head>
 <body class="panel">
@@ -28,6 +29,7 @@
       <a href="#tareas" data-pestana="tareas"><svg class="pestanas__icono" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="2" width="4" height="12"/><rect x="6" y="2" width="4" height="8"/><rect x="11" y="2" width="4" height="5"/></svg><span class="pestanas__num" aria-hidden="true">03</span><span class="texto-largo">Tareas</span><span class="texto-corto">Tareas</span></a>
       <a href="#becarios" data-pestana="becarios"><svg class="pestanas__icono" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="4" y="1" width="8" height="8"/><rect class="hueco" x="6" y="4" width="1" height="2"/><rect class="hueco" x="9" y="4" width="1" height="2"/><rect x="2" y="10" width="12" height="5"/></svg><span class="pestanas__num" aria-hidden="true">04</span><span class="texto-largo">Becarios</span><span class="texto-corto">Becarios</span></a>
       <a href="#conexiones" data-pestana="conexiones"><svg class="pestanas__icono" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="5" y="3" width="6" height="3"/><rect x="3" y="6" width="11" height="3"/><rect x="1" y="9" width="14" height="4"/></svg><span class="pestanas__num" aria-hidden="true">05</span><span class="texto-largo">Conexiones</span><span class="texto-corto">Nube</span></a>
+      <a href="#espacio" data-pestana="espacio"><svg class="pestanas__icono" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="1" width="12" height="14"/><rect class="hueco" x="4" y="3" width="8" height="2"/><rect class="hueco" x="4" y="7" width="8" height="1"/><rect class="hueco" x="4" y="10" width="5" height="1"/></svg><span class="pestanas__num" aria-hidden="true">06</span><span class="texto-largo">Espacio</span><span class="texto-corto">Espacio</span></a>
     </nav>
     <div class="panel-cabecera__usuario">
       <span class="panel-cabecera__avatar" aria-hidden="true" data-inicial></span>
@@ -208,6 +210,31 @@
         <p>Cada lanzamiento abre una sesión en tu cuenta que puedes seguir y contestar desde la app de Claude. Gasta tu suscripción como una sesión normal. Hay un límite de 30 lanzamientos por hora en cada tarea programada y de 100 por cuenta. El token se guarda cifrado y no vuelve a salir del servidor.</p>
         <p class="enviada" data-prompt-copiado role="status" hidden></p>
       </aside>
+    </div>
+  </section>
+  <!-- Espacio propio (sustituye a Notion y Linear): árbol de páginas a la izquierda y la página abierta a la derecha. -->
+  <section class="vista vista--fija" data-vista="espacio" aria-label="Espacio" hidden>
+    <div class="espacio">
+      <aside class="espacio__lateral" data-espacio-lateral aria-label="Páginas del espacio">
+        <div class="espacio__buscador">
+          <label class="sr-only" for="espacio-buscar">Buscar en el espacio</label>
+          <input id="espacio-buscar" type="search" placeholder="Buscar páginas e issues…" autocomplete="off" data-espacio-buscar>
+          <ul class="espacio__resultados" data-espacio-resultados hidden></ul>
+        </div>
+        <a href="#espacio" class="espacio__inicio-enlace">🏠 Inicio del espacio</a>
+        <nav class="espacio__arbol" data-espacio-arbol aria-label="Árbol de páginas"></nav>
+        <div class="espacio__crear">
+          <button type="button" class="boton-texto" data-crear="pagina">＋ Página</button>
+          <button type="button" class="boton-texto" data-crear="base">＋ Base</button>
+          <button type="button" class="boton-texto" data-crear="issues">＋ Issues</button>
+        </div>
+        <a href="#espacio/papelera" class="espacio__papelera">🗑 Papelera</a>
+      </aside>
+      <div class="espacio__zona">
+        <button type="button" class="espacio__menu btn btn--ghost" data-espacio-menu aria-label="Mostrar u ocultar las páginas">☰ Páginas</button>
+        <div class="avisos avisos--compactos espacio__avisos" data-espacio-avisos aria-live="polite"></div>
+        <div class="espacio__principal" data-espacio-principal></div>
+      </div>
     </div>
   </section>
 </main>
