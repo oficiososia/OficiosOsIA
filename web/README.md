@@ -25,6 +25,5 @@ Para verla en local: `npx serve web` (o cualquier servidor estático) y abrir la
 
 ## Qué revisar antes de publicar
 
-- Precio «desde 100 €/mes» de la cuota.
 - Los clientes que salen en «Clientes» (Casa Tomás, Cristalería BV y Fisioterapia Jorge Planelles Ricarte) y la descripción de cada uno.
 - El enlace a la política de privacidad apunta a `/legal` del panel; tiene datos por rellenar (`[Razón social]`, `[NIF]`).
