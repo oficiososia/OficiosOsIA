@@ -21,14 +21,16 @@
       <svg width="40" height="21" viewBox="0 24 100 52" aria-hidden="true"><circle cx="24" cy="50" r="17" fill="none" stroke="#eeece8" stroke-width="10"/><rect x="41" y="45" width="18" height="10" fill="#eeece8"/><circle cx="76" cy="50" r="22" fill="#ffb000"/></svg>
       <span class="wordmark">OficiosOs<span class="ia">IA</span></span>
     </a>
+    <p class="panel-cabecera__lema">Panel interno</p>
     <nav class="pestanas" aria-label="Secciones del panel">
-      <a href="#oficina" data-pestana="oficina">Oficina</a>
-      <a href="#producto" data-pestana="producto"><span class="texto-largo">Equipo de producto</span><span class="texto-corto">Producto</span></a>
-      <a href="#tareas" data-pestana="tareas">Tareas</a>
-      <a href="#becarios" data-pestana="becarios">Becarios</a>
-      <a href="#conexiones" data-pestana="conexiones"><span class="texto-largo">Conexiones</span><span class="texto-corto">Nube</span></a>
+      <a href="#oficina" data-pestana="oficina"><svg class="pestanas__icono" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="4" y="3" width="8" height="6"/><rect class="hueco" x="5" y="4" width="6" height="4"/><rect x="1" y="10" width="14" height="2"/><rect x="2" y="12" width="2" height="3"/><rect x="12" y="12" width="2" height="3"/></svg><span class="pestanas__num" aria-hidden="true">01</span><span class="texto-largo">Oficina</span><span class="texto-corto">Oficina</span></a>
+      <a href="#producto" data-pestana="producto"><svg class="pestanas__icono" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="2" width="14" height="9"/><rect class="hueco" x="3" y="4" width="10" height="2"/><rect class="hueco" x="3" y="7" width="6" height="2"/><rect x="3" y="11" width="3" height="3"/></svg><span class="pestanas__num" aria-hidden="true">02</span><span class="texto-largo">Equipo de producto</span><span class="texto-corto">Producto</span></a>
+      <a href="#tareas" data-pestana="tareas"><svg class="pestanas__icono" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="2" width="4" height="12"/><rect x="6" y="2" width="4" height="8"/><rect x="11" y="2" width="4" height="5"/></svg><span class="pestanas__num" aria-hidden="true">03</span><span class="texto-largo">Tareas</span><span class="texto-corto">Tareas</span></a>
+      <a href="#becarios" data-pestana="becarios"><svg class="pestanas__icono" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="4" y="1" width="8" height="8"/><rect class="hueco" x="6" y="4" width="1" height="2"/><rect class="hueco" x="9" y="4" width="1" height="2"/><rect x="2" y="10" width="12" height="5"/></svg><span class="pestanas__num" aria-hidden="true">04</span><span class="texto-largo">Becarios</span><span class="texto-corto">Becarios</span></a>
+      <a href="#conexiones" data-pestana="conexiones"><svg class="pestanas__icono" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="5" y="3" width="6" height="3"/><rect x="3" y="6" width="11" height="3"/><rect x="1" y="9" width="14" height="4"/></svg><span class="pestanas__num" aria-hidden="true">05</span><span class="texto-largo">Conexiones</span><span class="texto-corto">Nube</span></a>
     </nav>
     <div class="panel-cabecera__usuario">
+      <span class="panel-cabecera__avatar" aria-hidden="true" data-inicial></span>
       <span data-usuario></span>
       <button type="button" class="boton-texto" data-salir>Salir</button>
     </div>
@@ -54,6 +56,7 @@
   <section class="vista" data-vista="producto" aria-labelledby="titulo-producto" hidden>
     <div class="vista__cabecera vista__cabecera--sin-linea">
       <div>
+        <p class="vista__eyebrow">02 · Peticiones y chat</p>
         <h1 id="titulo-producto">Equipo de producto</h1>
         <p>Pide lo que necesitas, sigue tus peticiones y pregunta cómo van las tareas. El equipo trabaja cuando ejecutas <code>/producto</code> en Claude Code, con tu suscripción.</p>
       </div>
@@ -119,7 +122,7 @@
 
   <section class="vista vista--fija" data-vista="tareas" aria-labelledby="titulo-tareas" hidden>
     <div class="barra-tablero">
-      <h1 id="titulo-tareas">Tareas</h1>
+      <div class="barra-tablero__titulo"><p class="vista__eyebrow">03 · Kanban de Notion</p><h1 id="titulo-tareas">Tareas</h1></div>
       <label class="filtro">Proyecto<select data-filtro-proyecto><option value="">Todos</option></select></label>
       <label class="filtro">Departamento<select data-filtro-departamento><option value="">Todos</option></select></label>
       <label class="filtro">Becario<select data-filtro-becario><option value="">Todos</option></select></label>
@@ -135,6 +138,7 @@
   <section class="vista" data-vista="becarios" aria-labelledby="titulo-becarios" hidden>
     <div class="vista__cabecera">
       <div>
+        <p class="vista__eyebrow">04 · Agentes</p>
         <h1 id="titulo-becarios">Becarios</h1>
         <p>Los agentes de los plugins de <a href="https://github.com/oficiososia/becarios" target="_blank" rel="noopener">oficiososia/becarios</a>, por departamentos: arranque, desarrollo, QA y testers, ciberseguridad, marketing y soporte IT. Aquí eliges su nombre, su papel, su aspecto, las instrucciones que siguen en todas sus tareas, si están pausados y en qué oficinas trabajan. Todo se guarda en Notion.</p>
       </div>
@@ -185,6 +189,7 @@
   <section class="vista" data-vista="conexiones" aria-labelledby="titulo-conexiones" hidden>
     <div class="vista__cabecera">
       <div>
+        <p class="vista__eyebrow">05 · Nube</p>
         <h1 id="titulo-conexiones">Conexiones</h1>
         <p>Tu tarea programada de Claude Code en cada proyecto. Con ella, las tareas que asignas se hacen en la nube con <strong>tu suscripción de Claude</strong>, con los tokens de Vercel, Supabase y GitHub de ese proyecto que guardas en tu cuenta de Claude, hasta abrir el PR. Cada persona tiene las suyas: lo que guardes aquí solo lo usas tú.</p>
       </div>

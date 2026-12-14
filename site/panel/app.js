@@ -32,6 +32,7 @@ function mostrarVista() {
 
 document.addEventListener('oficina:datos', (e) => {
   document.querySelector('[data-usuario]').textContent = e.detail.usuario || '';
+  document.querySelector('[data-inicial]').textContent = (e.detail.usuario || '').trim().charAt(0).toUpperCase();
 });
 
 document.querySelector('[data-salir]').addEventListener('click', async () => {
