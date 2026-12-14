@@ -134,7 +134,7 @@
   gap: 8px;
 }
 .puestos > li { display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 0; }
-.puesto { max-width: 100%; background: transparent; border: 2px solid transparent; color: var(--claro); font: inherit; padding: 6px 6px 8px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; text-decoration: none; width: calc(var(--u) * 1.5); }
+.puesto { background: transparent; border: 2px solid transparent; color: var(--claro); font: inherit; padding: 6px 6px 8px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; text-decoration: none; width: 100%; max-width: min(100%, max(calc(var(--u) * 1.5), 140px)); }
 .puesto:hover { color: var(--claro); }
 .puesto:hover, .puesto:focus-visible { border-color: var(--ambar); outline: none; background: rgba(0, 0, 0, 0.2); }
 .puesto--fuera { border-style: dashed; border-color: var(--linea); }
@@ -163,10 +163,10 @@
 .zzz i:nth-child(2) { animation-delay: 1.2s; }
 .zzz i:nth-child(3) { animation-delay: 2.4s; font-size: max(12px, calc(var(--u) * 0.2)); }
 
-.puesto__nombre { font-size: max(12px, min(14px, calc(var(--u) * 0.12))); font-weight: 500; }
+.puesto__nombre { font-size: max(12px, min(14px, calc(var(--u) * 0.12))); font-weight: 500; line-height: 1.25; max-width: 100%; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; hyphens: auto; }
 .puesto__tarea { font-size: 11px; line-height: 1.4; opacity: 0.85; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
-.puesto__fase { font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ambar); }
-.puesto__fuera { font-size: 10px; opacity: 0.7; }
+.puesto__fase { max-width: 100%; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ambar); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.puesto__fuera { max-width: 100%; font-size: 10px; opacity: 0.7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .sala__vacia { margin: auto; max-width: 420px; padding: 20px 16px; border: 2px dashed var(--linea); font-size: 13px; text-align: center; line-height: 1.6; background: rgba(24, 25, 27, 0.7); }
 .bandeja { position: absolute; left: 16px; bottom: 12px; z-index: 5; border-left: 4px solid var(--acento) !important; display: flex; align-items: center; gap: 8px; background: rgba(24, 25, 27, 0.9); border: 2px solid var(--linea); color: var(--claro); padding: 6px 10px; font-size: 12px; cursor: pointer; }
@@ -200,6 +200,9 @@
 .columna__num { font-size: 12px; opacity: 0.7; }
 .columna__lista { flex: 1; min-height: 0; overflow-y: auto; list-style: none; margin: 0; padding: 8px; display: flex; flex-direction: column; gap: 8px; }
 .columna__vacia { font-size: 12px; opacity: 0.5; padding: 8px 4px; }
+/* Las fases sin tareas se quedan estrechas: el flujo se ve entero y queda sitio para las que tienen. */
+.columna--vacia { flex-basis: 150px; }
+.columna--vacia .columna__cabeza h2 { opacity: 0.7; }
 /* Mismos colores que las opciones de «Fase» en Notion */
 .columna--sin-empezar { border-top-color: #55534f; }
 .columna--preparacion { border-top-color: #9b9a97; }
@@ -362,7 +365,7 @@
 .ficha__cabeza { display: flex; align-items: center; gap: 12px; }
 .ficha__cabeza .sprite { width: 56px; height: 56px; flex: none; }
 .ficha__cabeza > div { min-width: 0; flex: 1; }
-.ficha__nombre { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 18px; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.ficha__nombre { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 18px; line-height: 1.2; letter-spacing: -0.01em; overflow-wrap: break-word; hyphens: auto; text-wrap: balance; }
 .ficha__id { margin: 2px 0 0; font-size: 11px; opacity: 0.6; }
 .ficha__papel { margin: 0; font-size: 12px; line-height: 1.6; opacity: 0.85; flex: 1; }
 .panel .ficha__boton { font-size: 13px; padding: 8px 14px; text-align: center; background: transparent; }
@@ -463,6 +466,8 @@
 .sala__suelo:has(.habitaciones--apiladas) { overflow-y: auto; padding-bottom: 12px; }
 .habitaciones--apiladas { height: auto; }
 .habitaciones--apiladas .puestos { grid-template-rows: repeat(var(--filas, 1), auto); }
+/* Apiladas sobra ancho: mesas más anchas para que los nombres y las tareas se lean enteros. */
+.habitaciones--apiladas .puesto { width: var(--ancho-apilada, 120px); max-width: 100%; }
 .sala__suelo:has(.habitaciones--apiladas) .esquina { display: none; }
 .sala__suelo:has(.habitaciones--apiladas) .bandeja { position: sticky; left: auto; bottom: 0; margin-top: 10px; }
 .habitacion__vacia { margin: auto; padding: 8px; font-size: 12px; line-height: 1.5; text-align: center; opacity: 0.85; }
@@ -581,6 +586,11 @@
   .matriz__becario { font-size: 12px; gap: 6px; }
   .matriz__becario small { display: none; }
   .columna { flex-basis: 82vw; }
+  .columna--vacia { flex-basis: 44vw; }
+  .barra-tablero { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: end; }
+  .barra-tablero h1, .barra-tablero__info { grid-column: 1 / -1; }
+  .barra-tablero__info { padding-bottom: 0; justify-content: space-between; }
+  .filtro select { min-width: 0; width: 100%; font-size: 14px; }
   .habitaciones { gap: 6px; }
   .habitacion { padding: 2px 4px 4px; border-width: 2px; }
   .habitacion__cartel small, .sala__nube { display: none; }

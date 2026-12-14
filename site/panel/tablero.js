@@ -54,7 +54,7 @@ function pintar() {
   const columnas = datos.columnas.filter((c) => (dep ? c.departamentos.includes(dep) : c.departamentos.includes('desarrollo') || tareas.some((t) => t.columna === c.id)));
   tablero.innerHTML = columnas.map((c) => {
     const suyas = tareas.filter((t) => t.columna === c.id);
-    return `<section class="columna columna--${slug(c.id)}" aria-label="${escapar(c.nombre)}">
+    return `<section class="columna columna--${slug(c.id)}${suyas.length ? '' : ' columna--vacia'}" aria-label="${escapar(c.nombre)}">
       <header class="columna__cabeza"><h2>${escapar(c.nombre)}</h2><span class="columna__num">${suyas.length}</span></header>
       <ul class="columna__lista">${suyas.map(tarjeta).join('') || '<li class="columna__vacia">Nada por aquí</li>'}</ul></section>`;
   }).join('');

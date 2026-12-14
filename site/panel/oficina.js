@@ -17,13 +17,14 @@ const LEYENDA = `<ul class="leyenda" aria-label="Leyenda">
   <li><span class="leyenda__marca leyenda__marca--trabajando"></span>Trabajando</li>
   <li><span class="leyenda__marca leyenda__marca--bloqueado"></span>En espera</li>
   <li><span class="leyenda__marca leyenda__marca--libre"></span>Durmiendo</li></ul>`;
-const ALTO_TEXTO = 84; // nombre, tarea (dos líneas) y fase bajo cada mesa
+const ALTO_TEXTO = 84; // nombre, tarea (dos líneas) y fase bajo cada mesa (estimación inicial)
 const ALTO_CARTEL = 30; // cartel con el nombre de cada habitación
 const HUECO = 10; // entre habitaciones
 // Si las mesas quedarían más pequeñas que esto (móvil, o muchos departamentos en una pantalla
 // baja), las habitaciones se apilan a lo ancho y el suelo se desplaza.
 const U_MINIMO = 46;
 const U_APILADA = 54;
+const ANCHO_APILADA = 120; // ancho de cada mesa apilada (--ancho-apilada en panel.css)
 const CLAVE_SALA = 'panel-sala';
 
 let datos = null;
@@ -108,11 +109,12 @@ function pintarSala() {
 }
 
 // Mejor rejilla de mesas para un hueco: la que deja las mesas más grandes.
-function rejilla(n, ancho, alto) {
+// `texto`: lo que ocupa el texto bajo cada mesa (nombre, tarea, fase, «Fuera del equipo»).
+function rejilla(n, ancho, alto, texto = ALTO_TEXTO) {
   let mejor = { cols: n, filas: 1, u: 0 };
   for (let cols = 1; cols <= n; cols++) {
     const filas = Math.ceil(n / cols);
-    const u = Math.min(alto / filas - ALTO_TEXTO, (ancho / cols) * 0.62);
+    const u = Math.min((alto - 8 * (filas - 1)) / filas - texto, (ancho / cols) * 0.72);
     if (u > mejor.u) mejor = { cols, filas, u };
   }
   return mejor;
@@ -130,14 +132,31 @@ function cortes(n, filas) {
 
 // Reparte las habitaciones en filas y las mesas de cada una para que la sala quepa entera, sin
 // scroll y con todas las mesas del mismo tamaño. Cada habitación es tan ancha como mesas tiene.
+// El alto del texto bajo las mesas depende de los nombres y las tareas: se reparte con una
+// estimación, se mide lo que ocupa de verdad y, si no cabía, se reparte otra vez con lo medido.
 function distribuir() {
+  const medido = repartir(ALTO_TEXTO);
+  if (medido > ALTO_TEXTO) repartir(medido);
+}
+
+// Lo más alto que ocupa el texto de una mesa (todo el puesto menos la escena).
+function altoTextoMesas(casa) {
+  let max = 0;
+  for (const puesto of casa.querySelectorAll('.puesto')) {
+    const escenaPuesto = puesto.querySelector('.escena');
+    if (escenaPuesto) max = Math.max(max, puesto.offsetHeight - escenaPuesto.offsetHeight);
+  }
+  return Math.ceil(max);
+}
+
+function repartir(altoTexto) {
   const casa = salas.querySelector('.habitaciones');
-  if (!casa) return;
+  if (!casa) return 0;
   const cuartos = [...casa.children];
   const mesas = cuartos.map((c) => Math.max(1, c.querySelector('.puestos')?.children.length || 1));
   const ancho = casa.clientWidth;
   const alto = casa.clientHeight;
-  if (!ancho || !alto) return;
+  if (!ancho || !alto) return 0;
   let mejor = null;
   for (let filas = 1; filas <= cuartos.length; filas++) {
     for (const reparto of cortes(cuartos.length, filas)) {
@@ -151,7 +170,7 @@ function distribuir() {
         const libre = ancho - HUECO * (cuantos - 1);
         for (const k of indices) {
           const w = Math.floor((libre * mesas[k]) / total);
-          const r = rejilla(mesas[k], w - 16, altoFila - ALTO_CARTEL - 12);
+          const r = rejilla(mesas[k], w - 16, altoFila - ALTO_CARTEL - 12, altoTexto);
           plan[k] = { ...r, w, h: Math.floor(altoFila) };
           u = Math.min(u, r.u);
         }
@@ -163,7 +182,7 @@ function distribuir() {
   const apilar = mejor.u < U_MINIMO;
   casa.classList.toggle('habitaciones--apiladas', apilar);
   if (apilar) {
-    const cols = Math.max(1, Math.floor((ancho - 16) / (U_APILADA * 1.5 + 8)));
+    const cols = Math.max(1, Math.floor((ancho - 16) / (ANCHO_APILADA + 8)));
     cuartos.forEach((c, k) => {
       c.style.width = '100%';
       c.style.height = '';
@@ -173,7 +192,7 @@ function distribuir() {
       lista.style.setProperty('--filas', Math.ceil(mesas[k] / Math.min(cols, mesas[k])));
       lista.style.setProperty('--u', `${U_APILADA}px`);
     });
-    return;
+    return 0;
   }
   const u = `${Math.round(Math.min(mejor.u, 170))}px`;
   cuartos.forEach((c, k) => {
@@ -186,6 +205,7 @@ function distribuir() {
     lista.style.setProperty('--filas', filas);
     lista.style.setProperty('--u', u);
   });
+  return altoTextoMesas(casa);
 }
 
 function escena(id, estado, extra = '') {
@@ -279,7 +299,7 @@ function htmlPuesto(pu, i, j) {
   const etiqueta = `${b.nombre}: ${ESTADOS[pu.estado]}${pu.actual ? `, «${pu.actual.titulo}»` : ''}`;
   const extra = pu.estado === 'en-cola' ? `<span class="pila">${pu.tareas.length}</span>` : DORMIDOS.has(pu.estado) ? '' : '<span class="globo"></span>';
   const marca = pu.pausado ? '<span class="puesto__fuera">Pausado</span>' : pu.asignado ? '' : '<span class="puesto__fuera">Fuera del equipo</span>';
-  return `<button type="button" class="puesto puesto--${pu.estado}${pu.asignado ? '' : ' puesto--fuera'}${pu.pausado ? ' puesto--pausado' : ''}" data-puesto="${i}:${j}" aria-label="${escapar(etiqueta)}${pu.pausado ? ' (pausado)' : ''}">
+  return `<button type="button" class="puesto puesto--${pu.estado}${pu.asignado ? '' : ' puesto--fuera'}${pu.pausado ? ' puesto--pausado' : ''}" data-puesto="${i}:${j}" aria-label="${escapar(etiqueta)}${pu.pausado ? ' (pausado)' : pu.asignado ? '' : ' (fuera del equipo)'}">
     ${escena(pu.becario, pu.estado, extra)}
     <span class="puesto__nombre">${escapar(b.nombre)}</span>${tarea}${marca}</button>`;
 }
