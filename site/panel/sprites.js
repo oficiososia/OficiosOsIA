@@ -101,7 +101,7 @@ const desdeAvatar = (a) => ({
   s: a.piel, h: a.pelo, c: a.ropa, a: a.detalle, t: a.detalle, g: '#eeece8',
 });
 
-// Los avatares guardados en Notion sustituyen a los de por defecto.
+// Los avatares guardados en la base de datos sustituyen a los de por defecto.
 export function ponerAvatares(becarios) {
   for (const b of becarios || []) if (b.avatar && CAPAS[b.avatar.peinado]) PERSONAJES[b.id] = desdeAvatar(b.avatar);
   cache.clear();

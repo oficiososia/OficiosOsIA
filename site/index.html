@@ -106,7 +106,7 @@
         <div class="chat__cabecera">
           <div>
             <h2 id="titulo-chat">Chat con el equipo</h2>
-            <p>Pregunta cómo van las tareas. Contesta el equipo cuando ejecutas <code>/producto</code> en Claude Code: miran las tareas en Notion y responden aquí.</p>
+            <p>Pregunta cómo van las tareas. Contesta el equipo cuando ejecutas <code>/producto</code> en Claude Code: miran las tareas y responden aquí.</p>
           </div>
           <span class="chat__estado" data-chat-estado aria-live="polite"></span>
         </div>
@@ -142,10 +142,9 @@
       <div>
         <p class="vista__eyebrow">04 · Agentes</p>
         <h1 id="titulo-becarios">Becarios</h1>
-        <p>Los agentes de los plugins de <a href="https://github.com/oficiososia/becarios" target="_blank" rel="noopener">oficiososia/becarios</a>, por departamentos: arranque, desarrollo, QA y testers, ciberseguridad, marketing y soporte IT. Aquí eliges su nombre, su papel, su aspecto, las instrucciones que siguen en todas sus tareas, si están pausados y en qué oficinas trabajan. Todo se guarda en Notion.</p>
+        <p>Los agentes de los plugins de <a href="https://github.com/oficiososia/becarios" target="_blank" rel="noopener">oficiososia/becarios</a>, por departamentos: arranque, desarrollo, QA y testers, ciberseguridad, marketing y soporte IT. Aquí eliges su nombre, su papel, su aspecto, las instrucciones que siguen en todas sus tareas, si están pausados y en qué oficinas trabajan. Todo se guarda en la base de datos del panel.</p>
       </div>
       <div class="vista__acciones">
-        <a class="boton-texto" data-notion-becarios href="https://app.notion.com/p/9b1af9d367e446b4bd62b4018677721b" target="_blank" rel="noopener">Abrir en Notion</a>
       </div>
     </div>
     <div class="avisos" data-avisos-becarios></div>
@@ -203,8 +202,8 @@
         <h2>Cómo se conecta un proyecto</h2>
         <ol>
           <li><strong>GitHub.</strong> En <a href="https://claude.ai/code" target="_blank" rel="noopener">claude.ai/code</a>, que tu cuenta de Claude llegue al repositorio del proyecto (la app de Claude en GitHub o <code>/web-setup</code>).</li>
-          <li><strong>Entorno en la nube</strong>, uno por proyecto. Acceso a red: el de por defecto más <code>api.vercel.com</code>, <code>*.vercel.app</code>, <code>api.supabase.com</code>, <code>*.supabase.co</code> y <code>api.notion.com</code>. Secretos de red (Bearer): tu token de Vercel para <code>api.vercel.com</code> y el de Supabase para <code>api.supabase.com</code>, de la cuenta de ese proyecto. Variables: <code>VERCEL_PROJECT_ID</code>, <code>VERCEL_TEAM_ID</code>, <code>SUPABASE_PROJECT_REF</code> y las públicas de la app.</li>
-          <li><strong>Tarea programada</strong> en <a href="https://claude.ai/code/routines" target="_blank" rel="noopener">claude.ai/code/routines</a>: el repositorio del proyecto, ese entorno, el conector de Notion y, como instrucciones, <a href="https://github.com/oficiososia/becarios/blob/HEAD/plugins/oficina/rutina/prompt.md" target="_blank" rel="noopener">este prompt</a> <button type="button" class="boton-texto" data-copiar-prompt>(copiar)</button>.</li>
+          <li><strong>Entorno en la nube</strong>, uno por proyecto. Acceso a red: el de por defecto más <code>api.vercel.com</code>, <code>*.vercel.app</code>, <code>api.supabase.com</code>, y <code>*.supabase.co</code>. Secretos de red (Bearer): tu token de Vercel para <code>api.vercel.com</code> y el de Supabase para <code>api.supabase.com</code>, de la cuenta de ese proyecto. Variables: <code>VERCEL_PROJECT_ID</code>, <code>VERCEL_TEAM_ID</code>, <code>SUPABASE_PROJECT_REF</code> y las públicas de la app.</li>
+          <li><strong>Tarea programada</strong> en <a href="https://claude.ai/code/routines" target="_blank" rel="noopener">claude.ai/code/routines</a>: el repositorio del proyecto, ese entorno, el conector de Supabase de la base del panel y, como instrucciones, <a href="https://github.com/oficiososia/becarios/blob/HEAD/plugins/oficina/rutina/prompt.md" target="_blank" rel="noopener">este prompt</a> <button type="button" class="boton-texto" data-copiar-prompt>(copiar)</button>.</li>
           <li><strong>Disparador por API.</strong> Añádele un disparador «API», genera el token (solo se ve una vez) y pega aquí la URL y el token.</li>
         </ol>
         <p>Cada lanzamiento abre una sesión en tu cuenta que puedes seguir y contestar desde la app de Claude. Gasta tu suscripción como una sesión normal. Hay un límite de 30 lanzamientos por hora en cada tarea programada y de 100 por cuenta. El token se guarda cifrado y no vuelve a salir del servidor.</p>

@@ -201,7 +201,7 @@
   100% { opacity: 0; transform: translate(calc(var(--u) * 0.22), calc(var(--u) * -0.42)); }
 }
 
-/* Tablero de tareas (kanban de Notion) */
+/* Tablero de tareas (kanban) */
 .barra-tablero { flex: none; display: flex; align-items: flex-end; gap: 8px 16px; flex-wrap: wrap; }
 .barra-tablero__titulo { margin-right: auto; }
 .barra-tablero__titulo .vista__eyebrow { margin-bottom: 4px; }
@@ -221,7 +221,7 @@
 /* Las fases sin tareas se quedan estrechas: el flujo se ve entero y queda sitio para las que tienen. */
 .columna--vacia { flex-basis: 150px; }
 .columna--vacia .columna__cabeza h2 { opacity: 0.7; }
-/* Mismos colores que las opciones de «Fase» en Notion */
+/* Un color por fase */
 .columna--sin-empezar { border-top-color: #55534f; }
 .columna--preparacion { border-top-color: #9b9a97; }
 .columna--desarrollo-y-unitarias { border-top-color: #3f7fd6; }

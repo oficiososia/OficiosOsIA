@@ -228,6 +228,8 @@ export async function abrirTarea(id) {
   avisar('');
   clave.textContent = 'Tarea';
   cuerpo.innerHTML = '<p class="cargando">Cargando la tarea…</p>';
+  // Si se abre desde otro diálogo (la oficina, el chat…), ese se cierra.
+  document.querySelectorAll('dialog[open]').forEach((d) => d !== dialogo && d.close());
   if (!dialogo.open) dialogo.showModal();
   try {
     const datos = await api(`/api/tareas?id=${encodeURIComponent(id)}`);

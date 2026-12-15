@@ -1,9 +1,9 @@
 // La oficina: una sala por proyecto, dividida en habitaciones (producto y los departamentos del
-// equipo: arranque, desarrollo, QA y testers, ciberseguridad, marketing y soporte IT), con los becarios en sus mesas según las tareas de Notion.
+// equipo: arranque, desarrollo, QA y testers, ciberseguridad, marketing y soporte IT), con los becarios en sus mesas según sus tareas.
 // Se ve una sala cada vez, a pantalla completa, y se cambia con las pestañas.
 import { ponerAvatares, sprite } from './sprites.js';
 import { decorado, estiloTema, logoPequeno, temaDe } from './temas.js';
-import { api, enlace, escapar, hora, normalizar } from './util.js';
+import { api, enlace, enlaceTarea, escapar, hora, normalizar } from './util.js';
 
 const ESTADOS = { trabajando: 'Trabajando', bloqueado: 'En espera', 'en-cola': 'Durmiendo, con tareas pendientes', libre: 'Durmiendo, sin tareas' };
 // Sin nada en marcha, los becarios duermen en su mesa.
@@ -70,10 +70,10 @@ export async function cargarOficina() {
 }
 
 function pintar() {
-  const lista = (datos.avisos || []).map((a) => `<div class="aviso"><strong>Notion:</strong> ${escapar(a)}</div>`);
-  // Si Notion ya ha dado un aviso, ese explica también por qué no se leen los equipos.
+  const lista = (datos.avisos || []).map((a) => `<div class="aviso"><strong>Datos:</strong> ${escapar(a)}</div>`);
+  // Si la base de datos ya ha dado un aviso, ese explica también por qué no se leen los equipos.
   if (!datos.guardable && !lista.length) {
-    lista.push('<div class="aviso"><strong>Equipos sin guardar.</strong> El panel no encuentra la base «Proyectos» de Notion: cada sala muestra solo a los becarios con tareas.</div>');
+    lista.push('<div class="aviso"><strong>Equipos sin guardar.</strong> El panel no puede leer los proyectos: cada sala muestra solo a los becarios con tareas.</div>');
   }
   avisos.innerHTML = lista.join('');
   const claves = ['producto', ...datos.proyectos.map((p) => p.clave)];
@@ -233,7 +233,7 @@ function htmlSalaProducto() {
   const sala = { producto: true, nombre: 'Sala de producto' };
   const tema = temaDe(sala);
   return `<article class="sala sala--producto sala--${tema.id}" style="${estiloTema(tema)}">
-    <div class="sala__cabecera">${logoPequeno(sala, tema)}<div><h2 class="sala__nombre">Sala de producto</h2><p class="sala__meta">PO, PM y CTO convierten lo que pides en tareas de Notion. También tienen habitación en cada oficina.</p></div>
+    <div class="sala__cabecera">${logoPequeno(sala, tema)}<div><h2 class="sala__nombre">Sala de producto</h2><p class="sala__meta">PO, PM y CTO convierten lo que pides en tareas. También tienen habitación en cada oficina.</p></div>
     ${LEYENDA}<a class="sala__boton" href="#producto/pedir">Pasar una petición →</a></div>
     <div class="sala__suelo sala__suelo--${tema.suelo}">${decorado(sala, tema)}
     <div class="habitaciones"><section class="habitacion habitacion--producto" aria-label="Producto"><h3 class="habitacion__cartel"><span>Producto</span></h3>
@@ -270,11 +270,10 @@ function htmlHabitacion(p, i, h) {
 function htmlSala(p, i) {
   const meta = [`${p.abiertas} ${p.abiertas === 1 ? 'tarea abierta' : 'tareas abiertas'}`];
   if (enlace(p.repo)) meta.push(`<a href="${enlace(p.repo)}" target="_blank" rel="noopener">${escapar(repoCorto(p.repo))}</a>`);
-  if (enlace(p.url)) meta.push(`<a href="${enlace(p.url)}" target="_blank" rel="noopener">Notion</a>`);
   const habitaciones = [htmlHabitacionProducto(p), ...p.habitaciones.map((h) => htmlHabitacion(p, i, h))];
   if (!p.habitaciones.length) {
     habitaciones.push(`<section class="habitacion habitacion--vacia"><h3 class="habitacion__cartel"><span>Sin departamentos</span></h3>
-      <p class="habitacion__vacia">${datos.guardable && p.id ? 'Pulsa «Equipo» para añadir departamentos a esta oficina.' : 'Añade el proyecto a la base «Proyectos» de Notion para darle departamentos.'}</p></section>`);
+      <p class="habitacion__vacia">${datos.guardable && p.id ? 'Pulsa «Equipo» para añadir departamentos a esta oficina.' : 'Crea este proyecto en la pestaña «Nube» → Proyectos para darle departamentos.'}</p></section>`);
   }
   const bandeja = p.sinBecario.length
     ? `<button type="button" class="bandeja" data-bandeja="${i}"><span class="bandeja__papeles" aria-hidden="true"></span>${p.sinBecario.length} sin departamento</button>`
@@ -320,7 +319,7 @@ const botonLanzar = (i, t) => `<button type="button" class="boton-nube" data-lan
 function htmlTareas(tareas, proyecto, i) {
   if (!tareas.length) return '<p class="dialogo__nota">No tiene tareas abiertas en este proyecto.</p>';
   return `<ul class="lista-tareas">${tareas.map((t) => {
-    const titulo = enlace(t.url) ? `<a href="${enlace(t.url)}" target="_blank" rel="noopener">${escapar(t.titulo)}</a>` : escapar(t.titulo);
+    const titulo = enlaceTarea(t);
     const clase = t.estado === 'En progreso' ? ' etiqueta--trabajando' : t.estado === 'En espera' ? ' etiqueta--bloqueado' : '';
     const etiquetas = [`<span class="etiqueta${clase}">${escapar(t.estado || 'Sin estado')}</span>`];
     if (t.fase) etiquetas.push(`<span class="etiqueta">${escapar(t.fase)}</span>`);
@@ -358,7 +357,7 @@ function tareasPorHacer(proyecto) {
 }
 
 function filaTarea(t, control, extra = '') {
-  const titulo = enlace(t.url) ? `<a href="${enlace(t.url)}" target="_blank" rel="noopener">${escapar(t.titulo)}</a>` : escapar(t.titulo);
+  const titulo = enlaceTarea(t);
   const etiquetas = [`<span class="etiqueta">${escapar(t.estado)}</span>`];
   if (t.prioridad) etiquetas.push(`<span class="etiqueta">Prioridad ${escapar(t.prioridad.toLowerCase())}</span>`);
   return `<li class="asignar__fila">${control}<div class="asignar__tarea">${titulo}<span class="etiquetas">${etiquetas.join('')}</span></div>${extra}</li>`;
@@ -488,10 +487,10 @@ function abrirEquipo(i) {
   dialogoEquipo.dataset.indice = i;
   dialogoEquipo.querySelector('[data-titulo]').textContent = `Equipo · ${proyecto.nombre}`;
   dialogoEquipo.querySelector('[data-nota]').textContent = !datos.guardable
-    ? 'Para guardar equipos falta la base «Proyectos» de Notion. Puedes ver la selección, pero aún no guardarla.'
+    ? 'Para guardar equipos falta la tabla de proyectos. Puedes ver la selección, pero aún no guardarla.'
     : !proyecto.id
-      ? 'Este proyecto aparece en las tareas pero no en la base «Proyectos» de Notion. Añádelo allí para asignarle un equipo.'
-      : 'Producto está siempre. Añade los departamentos que trabajan en esta oficina y elige quién de cada uno. Se guarda en Notion, en la base «Proyectos».';
+      ? 'Este proyecto aparece en las tareas pero no está creado como proyecto. Créalo para asignarle un equipo.'
+      : 'Producto está siempre. Añade los departamentos que trabajan en esta oficina y elige quién de cada uno. Se guarda en el proyecto.';
   const opciones = dialogoEquipo.querySelector('[data-opciones]');
   opciones.innerHTML = datos.departamentos.map((d) => {
     const miembros = datos.becarios.filter((b) => b.departamento === d.id);
@@ -651,7 +650,7 @@ export function iniciarOficina() {
       pintarSala();
     }
   });
-  // Notion cambia mientras los becarios trabajan: se refresca cada minuto si se está mirando.
+  // Las tareas cambian mientras los becarios trabajan: se refresca cada minuto si se está mirando.
   setInterval(() => {
     if (document.visibilityState === 'visible' && ![dialogoPuesto, dialogoEquipo, dialogoAsignar, dialogoLanzar].some((d) => d.open)) cargarOficina();
   }, 60_000);

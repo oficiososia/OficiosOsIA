@@ -23,8 +23,11 @@ export async function api(ruta, { method = 'GET', body } = {}) {
 const ENTIDADES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const escapar = (texto) => String(texto ?? '').replace(/[&<>"']/g, (c) => ENTIDADES[c]);
 
-// Solo enlaces http(s): los datos vienen de Notion y del navegador.
+// Solo enlaces http(s): los datos vienen de la base de datos y del navegador.
 export const enlace = (url) => (typeof url === 'string' && /^https?:\/\//i.test(url) ? escapar(url) : null);
+
+// Enlace a la ficha de una tarea dentro del panel.
+export const enlaceTarea = (t, texto = t.titulo) => `<a href="#tareas/${escapar(t.id)}">${escapar(texto)}</a>`;
 
 export const hora = () => new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
 
