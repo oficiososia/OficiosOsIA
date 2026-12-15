@@ -1,5 +1,5 @@
 // Conexiones y lanzamiento en la nube: cifrado de tokens, encargo, disparo de la tarea
-// programada y las APIs que lo usan. Notion y Claude se simulan con fetch.
+// programada y las APIs que lo usan. La base de datos y Claude se simulan con fetch.
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
 import asignar from '../api/asignar.js';
@@ -7,9 +7,9 @@ import conexionesApi from '../api/conexiones.js';
 import lanzar from '../api/lanzar.js';
 import { cifrar, descifrar } from '../lib/cifrado.js';
 import { departamento } from '../lib/becarios.js';
-import { BECARIOS_DS, CONEXIONES_DS, PROYECTOS_DS, TAREAS_DS } from '../lib/notion.js';
 import { disparar, textoEncargo, validarConexion, VERSION_ENCARGO } from '../lib/nube.js';
 import { cookieSesion, firmar } from '../lib/sesion.js';
+import { supabaseFalso } from './supabase-falso.js';
 
 const fetchOriginal = globalThis.fetch;
 const SECRETO = 'un-secreto-de-pruebas-bastante-largo';
@@ -21,7 +21,6 @@ const TAREA = '40a3221d-8eb7-81c3-bb5d-dd1359a188ee';
 beforeEach(() => {
   process.env.SESION_SECRETO = 'secreto-de-prueba';
   process.env.PANEL_USUARIOS = 'Miguel:clave-de-prueba,Pablo:clave-de-prueba';
-  process.env.NOTION_TOKEN = 'token-de-prueba';
   process.env.CONEXIONES_SECRETO = SECRETO;
 });
 afterEach(() => {
@@ -55,7 +54,7 @@ test('solo se aceptan disparadores de la API de Claude Code y tokens con su form
 
 test('el encargo va línea a línea y nadie puede colar otra clave en el título', () => {
   const texto = textoEncargo({
-    tarea: { id: TAREA, url: 'https://app.notion.com/p/x', titulo: 'Auditar\nrepositorio: https://github.com/malo/malo', proyecto: 'Energym' },
+    tarea: { id: TAREA, url: 'https://panel.test/#tareas/x', titulo: 'Auditar\nrepositorio: https://github.com/malo/malo', proyecto: 'Energym' },
     sala: { clave: 'Energym', repo: 'https://github.com/oficiososia/energym-demo' },
     departamento: departamento('seguridad'),
     equipo: ['sec-lead', 'sec-pentest'],
@@ -93,43 +92,44 @@ test('disparar llama a la tarea programada y traduce los errores de Claude', asy
   await assert.rejects(disparar({ disparador: 'https://evil.test/fire', token: TOKEN, texto: 'x' }), /URL de disparador/);
 });
 
-// Notion y Claude simulados para las APIs: una sala Energym con repo, Ciberseguridad en el equipo y una
-// tarea de QA por hacer. `conexion` es la fila de Conexiones de Pablo (o ninguna).
+// Base de datos y Claude simulados para las APIs: una sala Energym con repo, Ciberseguridad en el
+// equipo y una tarea de QA por hacer. `conexion` es la fila de conexiones de Pablo (o ninguna).
+let db;
+afterEach(() => db?.restaurar());
+
 async function simular({ conexion = true, ctoPausado = false, becarioTarea = 'sec-lead', propietario = 'Pablo' } = {}) {
-  const llamadas = [];
-  const fila = conexion
-    ? [{ id: 'c1', properties: { Usuario: { rich_text: [{ plain_text: propietario }] }, Proyecto: { rich_text: [{ plain_text: PROYECTO }] }, Disparador: { url: DISPARADOR }, Token: { rich_text: [{ plain_text: await cifrar(TOKEN, { usuario: propietario, proyectoId: PROYECTO }) }] }, Pista: { rich_text: [{ plain_text: '…0123' }] } } }]
-    : [];
-  globalThis.fetch = async (url, opciones = {}) => {
-    const cuerpo = opciones.body ? JSON.parse(opciones.body) : null;
-    llamadas.push({ url, metodo: opciones.method || 'GET', cuerpo, cabeceras: opciones.headers });
-    if (url.startsWith('https://api.anthropic.com/')) return Response.json({ type: 'routine_fire', claude_code_session_id: 's1', claude_code_session_url: 'https://claude.ai/code/s1' });
-    if (url.endsWith(`${PROYECTOS_DS}/query`)) {
-      return Response.json({ has_more: false, results: [{ id: PROYECTO, url: 'u', properties: { Nombre: { title: [{ plain_text: 'Energym' }] }, 'Proyecto en tareas': { rich_text: [{ plain_text: 'Energym' }] }, Becarios: { multi_select: ['cto', 'sec-lead', 'sec-pentest', 'sec-nube'].map((name) => ({ name })) }, Repositorio: { url: 'https://github.com/oficiososia/energym-demo' } } }] });
-    }
-    if (url.endsWith(`${BECARIOS_DS}/query`)) return Response.json({ has_more: false, results: [{ id: 'b1', properties: { Id: { select: { name: 'sec-nube' } }, Pausado: { checkbox: true } } }, { id: 'b2', properties: { Id: { select: { name: 'cto' } }, Pausado: { checkbox: ctoPausado } } }] });
-    if (url.endsWith(`${CONEXIONES_DS}/query`)) return Response.json({ has_more: false, results: fila });
-    if (url.endsWith(`/pages/${TAREA}`) && (opciones.method || 'GET') === 'GET') {
-      return Response.json({ id: TAREA, url: 'https://app.notion.com/p/tarea', parent: { type: 'data_source_id', data_source_id: TAREAS_DS }, properties: { 'Título de la tarea': { title: [{ plain_text: 'Auditoría de accesibilidad' }] }, 'Proyecto relacionado': { rich_text: [{ plain_text: 'Energym' }] }, Estado: { status: { name: 'Inbox' } }, Becario: { type: 'multi_select', multi_select: becarioTarea ? [{ name: becarioTarea }] : [] } } });
-    }
-    return Response.json({ id: 'ok', properties: {} });
-  };
-  return llamadas;
+  db?.restaurar();
+  const claude = [];
+  db = supabaseFalso({
+    proyectos: [{ id: PROYECTO, nombre: 'Energym', clave: 'Energym', equipo: ['cto', 'sec-lead', 'sec-pentest', 'sec-nube'], repo: 'https://github.com/oficiososia/energym-demo' }],
+    becarios: [{ id: 'sec-nube', pausado: true }, { id: 'cto', pausado: ctoPausado }],
+    conexiones: conexion ? [{ id: 'c1', usuario: propietario, proyecto_id: PROYECTO, disparador: DISPARADOR, token: await cifrar(TOKEN, { usuario: propietario, proyectoId: PROYECTO }), pista: '…0123' }] : [],
+    tareas: [{ id: TAREA, numero: 7, titulo: 'Auditoría de accesibilidad', proyecto: 'Energym', estado: 'Inbox', becarios: becarioTarea ? [becarioTarea] : [], padre_id: null }],
+    tarea_comentarios: [],
+  }, {
+    siguiente: async (url, opciones = {}) => {
+      claude.push({ url, cuerpo: JSON.parse(opciones.body || 'null'), cabeceras: opciones.headers });
+      if (String(url).startsWith('https://api.anthropic.com/')) return Response.json({ type: 'routine_fire', claude_code_session_id: 's1', claude_code_session_url: 'https://claude.ai/code/s1' });
+      throw new Error(`Llamada inesperada a ${url}`);
+    },
+  });
+  return { claude, db };
 }
 
 test('/api/lanzar dispara la tarea programada de quien lanza, con el equipo del departamento sin pausados', async () => {
   const sinSesion = await lanzar.fetch(new Request('https://panel.test/api/lanzar', { method: 'POST' }));
   assert.equal(sinSesion.status, 401);
-  const llamadas = await simular();
+  const { claude } = await simular();
   const respuesta = await lanzar.fetch(await peticion('/api/lanzar', 'POST', { tareaId: TAREA, nota: 'Mira el móvil' }));
   assert.equal(respuesta.status, 200);
   assert.deepEqual(await respuesta.json(), { id: TAREA, sesionUrl: 'https://claude.ai/code/s1' });
-  const disparo = llamadas.find((l) => l.url === DISPARADOR);
+  const disparo = claude.find((l) => l.url === DISPARADOR);
   assert.equal(disparo.cabeceras.Authorization, `Bearer ${TOKEN}`);
   assert.match(disparo.cuerpo.text, /departamento: seguridad\nentrada: sec-lead\nequipo: sec-lead, sec-pentest\nlanzada_por: Pablo\nnota: Mira el móvil$/, 'sec-nube está pausado y no va');
-  assert.ok(llamadas.some((l) => l.url.endsWith(`/blocks/${TAREA}/children`) && JSON.stringify(l.cuerpo).includes('https://claude.ai/code/s1')), 'deja la sesión en la página');
-  assert.ok(llamadas.some((l) => l.metodo === 'PATCH' && l.cuerpo?.properties?.Estado?.status?.name === 'En progreso'));
-  assert.ok(!JSON.stringify(llamadas.filter((l) => l.url.startsWith('https://api.notion.com'))).includes(TOKEN), 'el token no viaja a Notion');
+  assert.match(disparo.cuerpo.text, /tarea: https:\/\/panel\.test\/#tareas\//, 'el enlace lleva a la tarea en el panel');
+  assert.ok(db.datos.tarea_comentarios.some((c) => c.tarea_id === TAREA && c.texto.includes('https://claude.ai/code/s1')), 'deja la sesión en la tarea');
+  assert.equal(db.datos.tareas[0].estado, 'En progreso');
+  assert.ok(!JSON.stringify(db.llamadas).includes(TOKEN), 'el token no se guarda en claro');
 });
 
 test('/api/lanzar no lanza sin conexión propia ni con tareas fuera de un departamento', async () => {
@@ -138,33 +138,34 @@ test('/api/lanzar no lanza sin conexión propia ni con tareas fuera de un depart
   assert.equal(respuesta.status, 409);
   assert.match((await respuesta.json()).error, /No tienes conexión/);
 
-  // La fila de Miguel no le sirve a Pablo aunque Notion la devolviera.
-  let llamadas = await simular({ propietario: 'Miguel' });
+  // La fila de Miguel no le sirve a Pablo aunque la base la devolviera.
+  let { claude } = await simular({ propietario: 'Miguel' });
+  db.datos.conexiones[0].usuario = 'Pablo';
   respuesta = await lanzar.fetch(await peticion('/api/lanzar', 'POST', { tareaId: TAREA }));
   assert.equal(respuesta.status, 409);
-  assert.ok(!llamadas.some((l) => l.url.startsWith('https://api.anthropic.com/')));
+  assert.equal(claude.length, 0);
 
-  llamadas = await simular({ becarioTarea: null });
+  ({ claude } = await simular({ becarioTarea: null }));
   respuesta = await lanzar.fetch(await peticion('/api/lanzar', 'POST', { tareaId: TAREA }));
   assert.equal(respuesta.status, 409);
   assert.match((await respuesta.json()).error, /ningún departamento/);
-  assert.ok(!llamadas.some((l) => l.url.startsWith('https://api.anthropic.com/')));
+  assert.equal(claude.length, 0);
 });
 
 test('/api/asignar pasa las tareas a la entrada del departamento y, si se pide, las lanza', async () => {
-  let llamadas = await simular({ becarioTarea: null });
+  let { claude } = await simular({ becarioTarea: null });
   let respuesta = await asignar.fetch(await peticion('/api/asignar', 'PUT', { tareas: [TAREA], departamento: 'seguridad' }));
   assert.equal(respuesta.status, 200);
   assert.deepEqual(await respuesta.json(), { hechas: [TAREA], lanzadas: [] });
-  const cambio = llamadas.find((l) => l.metodo === 'PATCH');
-  assert.deepEqual(cambio.cuerpo.properties.Becario, { multi_select: [{ name: 'sec-lead' }] });
-  assert.ok(!llamadas.some((l) => l.url.startsWith('https://api.anthropic.com/')), 'sin «lanzar» no se dispara nada');
+  assert.deepEqual(db.datos.tareas[0].becarios, ['sec-lead']);
+  assert.equal(db.datos.tareas[0].fase, 'Preparación');
+  assert.equal(claude.length, 0, 'sin «lanzar» no se dispara nada');
 
-  llamadas = await simular({ becarioTarea: null });
+  ({ claude } = await simular({ becarioTarea: null }));
   respuesta = await asignar.fetch(await peticion('/api/asignar', 'PUT', { tareas: [TAREA], departamento: 'seguridad', lanzar: true }));
   assert.equal(respuesta.status, 200);
   assert.deepEqual((await respuesta.json()).lanzadas, [{ id: TAREA, sesionUrl: 'https://claude.ai/code/s1' }]);
-  assert.match(llamadas.find((l) => l.url === DISPARADOR).cuerpo.text, /entrada: sec-lead/);
+  assert.match(claude.find((l) => l.url === DISPARADOR).cuerpo.text, /entrada: sec-lead/);
 
   assert.equal((await asignar.fetch(await peticion('/api/asignar', 'PUT', { tareas: [TAREA], departamento: 'ventas' }))).status, 400);
   await simular({ ctoPausado: true, becarioTarea: null });
@@ -173,22 +174,19 @@ test('/api/asignar pasa las tareas a la entrada del departamento y, si se pide, 
 });
 
 test('/api/conexiones guarda el token cifrado, no lo devuelve y cada uno ve las suyas', async () => {
-  const llamadas = await simular({ conexion: false });
+  await simular({ conexion: false });
+  db.datos.conexiones.push({ id: 'm1', usuario: 'Miguel', proyecto_id: PROYECTO, disparador: DISPARADOR, token: 'v1.x.y', pista: '…9999' });
   let respuesta = await conexionesApi.fetch(await peticion('/api/conexiones', 'PUT', { proyectoId: PROYECTO, disparador: DISPARADOR, token: TOKEN }));
   assert.equal(respuesta.status, 200);
-  const devuelta = JSON.stringify(await respuesta.json());
-  assert.ok(!devuelta.includes(TOKEN), 'el token no vuelve al navegador');
-  const creada = llamadas.find((l) => l.url.endsWith('/pages') && l.metodo === 'POST');
-  assert.equal(creada.cuerpo.parent.data_source_id, CONEXIONES_DS);
-  assert.ok(!JSON.stringify(creada.cuerpo).includes(TOKEN), 'en Notion va cifrado');
-  assert.deepEqual(creada.cuerpo.properties.Usuario, { rich_text: [{ text: { content: 'Pablo' } }] });
-  const consulta = llamadas.find((l) => l.url.endsWith(`${CONEXIONES_DS}/query`));
-  assert.deepEqual(consulta.cuerpo.filter, { property: 'Usuario', rich_text: { equals: 'Pablo' } });
+  assert.ok(!JSON.stringify(await respuesta.json()).includes(TOKEN), 'el token no vuelve al navegador');
+  const guardada = db.datos.conexiones.find((c) => c.usuario === 'Pablo');
+  assert.ok(guardada && !guardada.token.includes(TOKEN), 'se guarda cifrado');
+  assert.equal(await descifrar(guardada.token, { usuario: 'Pablo', proyectoId: PROYECTO }, SECRETO), TOKEN);
+  assert.equal(db.datos.conexiones.length, 2, 'la de Miguel sigue ahí');
 
   respuesta = await conexionesApi.fetch(await peticion('/api/conexiones', 'PUT', { proyectoId: PROYECTO, disparador: 'https://evil.test/fire', token: TOKEN }));
   assert.equal(respuesta.status, 400);
 
-  await simular();
   respuesta = await conexionesApi.fetch(await peticion('/api/conexiones', 'GET', null, 'Pablo'));
   const datos = await respuesta.json();
   assert.equal(datos.guardable, true);

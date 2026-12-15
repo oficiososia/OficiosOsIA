@@ -1,14 +1,14 @@
-// La pestaña «Becarios»: la ficha de cada becario (base «Becarios» de Notion) y en qué
-// oficinas trabaja (columna «Becarios» de la base «Proyectos», que guarda /api/equipos).
+// La pestaña «Becarios»: la ficha de cada becario (tabla «becarios») y en qué
+// oficinas trabaja (columna «equipo» de la tabla «proyectos», que guarda /api/equipos).
 import { combinarBecarios, DEPARTAMENTOS, validarBecario } from '../lib/becarios.js';
 import { ErrorConfiguracion, ErrorPeticion, json, leerJson, rutaPanel } from '../lib/http.js';
-import { ErrorNotion, guardarBecario, leerBecarios, leerProyectos } from '../lib/notion.js';
+import { ErrorDatos, guardarBecario, leerBecarios, leerProyectos } from '../lib/datos.js';
 import { proyectosBase } from '../lib/oficina.js';
 
 const motivo = (resultado) => {
   if (resultado.status === 'fulfilled') return null;
   const error = resultado.reason;
-  if (error instanceof ErrorConfiguracion || error instanceof ErrorNotion) return error.message;
+  if (error instanceof ErrorConfiguracion || error instanceof ErrorDatos) return error.message;
   throw error;
 };
 

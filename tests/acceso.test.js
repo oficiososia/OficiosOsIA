@@ -10,12 +10,13 @@ import becariosApi from '../api/becarios.js';
 import chat from '../api/chat.js';
 import middleware, { config } from '../middleware.js';
 import { cookieSesion, firmar } from '../lib/sesion.js';
-import { BECARIOS_DS, TAREAS_DS } from '../lib/notion.js';
+import { supabaseFalso } from './supabase-falso.js';
 
 beforeEach(() => {
   process.env.SESION_SECRETO = 'secreto-de-prueba';
   process.env.PANEL_USUARIOS = 'Miguel:clave-de-prueba,Pablo:clave-de-prueba';
   delete process.env.NOTION_TOKEN;
+  delete process.env.SUPABASE_URL;
 });
 
 const protegida = (ruta) => config.matcher.some((p) => new RegExp(`^${p}$`).test(ruta));
@@ -75,13 +76,15 @@ test('las funciones del panel exigen sesión', async () => {
   assert.equal(respuesta.status, 401);
 });
 
-test('sin NOTION_TOKEN la oficina se abre vacía con un aviso', async () => {
+test('sin Supabase configurado la oficina se abre vacía con un aviso', async () => {
+  delete process.env.SUPABASE_URL;
+  delete process.env.SUPABASE_SECRET_KEY;
   const cookie = cookieSesion(await firmar('Pablo', process.env.SESION_SECRETO)).split(';')[0];
   const respuesta = await oficina.fetch(new Request('https://panel.test/api/oficina', { headers: { cookie } }));
   assert.equal(respuesta.status, 200);
   const datos = await respuesta.json();
   assert.equal(datos.usuario, 'Pablo');
-  assert.match(datos.avisos[0], /NOTION_TOKEN/);
+  assert.match(datos.avisos[0], /SUPABASE_URL/);
   assert.ok(datos.proyectos.some((p) => p.nombre === 'Energym'));
 });
 
@@ -95,21 +98,23 @@ test('/api/peticiones exige sesión, valida y guarda la petición a nombre de qu
   assert.equal((await pedir({ proyecto: { clave: 'Energym' }, peticion: '   ' })).status, 400);
   assert.equal((await pedir({ peticion: 'Algo' })).status, 400);
 
-  process.env.NOTION_TOKEN = 'token-de-prueba';
-  const fetchOriginal = globalThis.fetch;
-  let enviado;
-  globalThis.fetch = async (_url, opciones) => {
-    enviado = JSON.parse(opciones.body);
-    return Response.json({ id: 'nueva', url: 'https://app.notion.com/p/nueva', properties: {} });
-  };
+  const db = supabaseFalso();
   try {
-    const respuesta = await pedir({ proyecto: { nombre: 'Energym', clave: 'Energym' }, peticion: 'Reservas de clases' });
+    const respuesta = await pedir({ proyecto: { nombre: 'Energym', clave: 'Energym' }, peticion: 'Reservas de clases\nY recordatorios', pedidaPor: 'Pablo' });
     assert.equal(respuesta.status, 201);
-    assert.deepEqual(enviado.properties['Pedida por'], { rich_text: [{ text: { content: 'Miguel' } }] });
+    const [fila] = db.datos.peticiones;
+    assert.equal(fila.pedida_por, 'Miguel', 'firma quien tiene la sesión');
+    assert.equal(fila.titulo, 'Reservas de clases');
+    assert.equal(fila.texto, 'Reservas de clases\nY recordatorios');
+    assert.equal(fila.estado, 'Pendiente');
+    const enviar = (id) => peticiones.fetch(new Request('https://panel.test/api/peticiones', { method: 'PATCH', headers: { cookie, 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) }));
+    assert.equal((await enviar(fila.id)).status, 409, 'solo se envían las guardadas');
   } finally {
-    globalThis.fetch = fetchOriginal;
+    db.restaurar();
   }
 });
+
+const TAREA = '40a3221d-8eb7-81c3-bb5d-dd1359a188ee';
 
 test('/api/asignar exige sesión, rechaza tareas que no valen y siempre se las pasa al CTO', async () => {
   const sinSesion = await asignar.fetch(new Request('https://panel.test/api/asignar', { method: 'PUT' }));
@@ -119,114 +124,83 @@ test('/api/asignar exige sesión, rechaza tareas que no valen y siempre se las p
     asignar.fetch(new Request('https://panel.test/api/asignar', { method: 'PUT', headers: { cookie, 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) }));
   assert.equal((await pedir({ tareas: [] })).status, 400);
   assert.equal((await pedir({ tareas: ['no-es-un-id'] })).status, 400);
-  assert.equal((await pedir({ cambios: [{ tareaId: '40a3221d-8eb7-81c3-bb5d-dd1359a188ee', becario: 'frontend' }] })).status, 400, 'ya no se elige becario');
+  assert.equal((await pedir({ cambios: [{ tareaId: TAREA, becario: 'frontend' }] })).status, 400, 'ya no se elige becario');
 
-  process.env.NOTION_TOKEN = 'token-de-prueba';
-  const fetchOriginal = globalThis.fetch;
-  const enviados = [];
-  globalThis.fetch = async (url, opciones) => {
-    if (opciones.method === 'PATCH') {
-      enviados.push(JSON.parse(opciones.body).properties);
-      return Response.json({ id: 'ok' });
-    }
-    if (url.endsWith('/query')) return Response.json({ results: [], has_more: false });
-    return Response.json({ parent: { type: 'data_source_id', data_source_id: TAREAS_DS }, properties: { Estado: { status: { name: 'Inbox' } }, Becario: { select: null } } });
-  };
+  const db = supabaseFalso({ tareas: [{ id: TAREA, titulo: 'Reservas', proyecto: 'Energym', estado: 'Inbox', becarios: [], padre_id: null }] });
   try {
-    const id = '40a3221d-8eb7-81c3-bb5d-dd1359a188ee';
-    const respuesta = await pedir({ tareas: [id, id], becario: 'frontend' });
+    const respuesta = await pedir({ tareas: [TAREA, TAREA.replace(/-/g, '')], becario: 'frontend' });
     assert.equal(respuesta.status, 200);
-    assert.deepEqual((await respuesta.json()).hechas, [id]);
-    assert.equal(enviados.length, 1, 'una tarea repetida se pasa una sola vez');
-    assert.deepEqual(enviados[0].Becario, { select: { name: 'cto' } }, 'empieza el CTO aunque pidan otro becario');
-    assert.deepEqual(enviados[0].Fase, { select: { name: 'Preparación' } });
+    assert.deepEqual((await respuesta.json()).hechas, [TAREA], 'con o sin guiones es la misma tarea');
+    assert.equal(db.llamadas.filter((l) => l.metodo === 'PATCH').length, 1);
+    const [tarea] = db.datos.tareas;
+    assert.deepEqual(tarea.becarios, ['cto'], 'empieza el CTO aunque pidan otro becario');
+    assert.equal(tarea.fase, 'Preparación');
+    assert.equal(tarea.estado, 'Por hacer');
   } finally {
-    globalThis.fetch = fetchOriginal;
+    db.restaurar();
   }
 });
 
 test('/api/asignar no pasa nada si el CTO está pausado', async () => {
-  process.env.NOTION_TOKEN = 'token-de-prueba';
   const cookie = cookieSesion(await firmar('Pablo', process.env.SESION_SECRETO)).split(';')[0];
-  const fetchOriginal = globalThis.fetch;
-  const llamadas = [];
-  globalThis.fetch = async (url, opciones) => {
-    llamadas.push(`${opciones.method} ${url}`);
-    return Response.json({ results: [{ id: 'b1', properties: { Id: { select: { name: 'cto' } }, Pausado: { checkbox: true } } }], has_more: false });
-  };
+  const db = supabaseFalso({ becarios: [{ id: 'cto', pausado: true }], tareas: [{ id: TAREA, estado: 'Inbox', becarios: [] }] });
   try {
     const respuesta = await asignar.fetch(new Request('https://panel.test/api/asignar', {
-      method: 'PUT', headers: { cookie, 'Content-Type': 'application/json' }, body: JSON.stringify({ tareas: ['40a3221d-8eb7-81c3-bb5d-dd1359a188ee'] }),
+      method: 'PUT', headers: { cookie, 'Content-Type': 'application/json' }, body: JSON.stringify({ tareas: [TAREA] }),
     }));
     assert.equal(respuesta.status, 409);
     assert.match((await respuesta.json()).error, /CTO está pausado/);
-    assert.deepEqual(llamadas, [`POST https://api.notion.com/v1/data_sources/${BECARIOS_DS}/query`], 'no toca ninguna tarea');
+    assert.ok(!db.llamadas.some((l) => l.tabla === 'tareas'), 'no toca ninguna tarea');
   } finally {
-    globalThis.fetch = fetchOriginal;
+    db.restaurar();
   }
 });
 
 test('/api/becarios exige sesión, valida la ficha y la guarda', async () => {
   const sinSesion = await becariosApi.fetch(new Request('https://panel.test/api/becarios'));
   assert.equal(sinSesion.status, 401);
-  process.env.NOTION_TOKEN = 'token-de-prueba';
   const cookie = cookieSesion(await firmar('Miguel', process.env.SESION_SECRETO)).split(';')[0];
   const pedir = (cuerpo) => becariosApi.fetch(new Request('https://panel.test/api/becarios', { method: 'PUT', headers: { cookie, 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) }));
   const ficha = { id: 'qa-tecnico', nombre: 'Lupa', papel: 'Regresión', pausado: true, instrucciones: '', avatar: { peinado: 'largo', accesorios: ['gafas'], piel: '#e0ac69', pelo: '#121212', ropa: '#c9473f', detalle: '#ffb000' } };
   assert.equal((await pedir({ ...ficha, id: 'jefe' })).status, 400);
   assert.equal((await pedir({ ...ficha, avatar: { ...ficha.avatar, piel: 'rosa' } })).status, 400);
 
-  const fetchOriginal = globalThis.fetch;
-  let guardado = null;
-  globalThis.fetch = async (url, opciones) => {
-    if (url.endsWith('/query')) return Response.json({ results: [], has_more: false });
-    guardado = JSON.parse(opciones.body);
-    return Response.json({ id: 'nuevo', url: 'https://app.notion.com/p/nuevo', properties: { ...guardado.properties, Nombre: { title: [{ plain_text: 'Lupa' }] }, Id: { select: { name: 'qa-tecnico' } }, Pausado: { checkbox: true } } });
-  };
+  const db = supabaseFalso({ becarios: [{ id: 'qa-tecnico', nombre: 'Viejo' }] });
   try {
     const respuesta = await pedir(ficha);
     assert.equal(respuesta.status, 200);
     const { becario } = await respuesta.json();
     assert.equal(becario.nombre, 'Lupa');
     assert.equal(becario.pausado, true);
-    assert.equal(guardado.parent.data_source_id, BECARIOS_DS);
+    assert.equal(db.datos.becarios.length, 1, 'actualiza la fila que ya había');
+    assert.deepEqual(db.datos.becarios[0].accesorios, ['gafas']);
   } finally {
-    globalThis.fetch = fetchOriginal;
+    db.restaurar();
   }
 });
 
 test('/api/chat exige sesión, valida el mensaje y lo firma con el usuario de la sesión', async () => {
   const sinSesion = await chat.fetch(new Request('https://panel.test/api/chat'));
   assert.equal(sinSesion.status, 401);
-  process.env.NOTION_TOKEN = 'token-de-prueba';
   const cookie = cookieSesion(await firmar('Miguel', process.env.SESION_SECRETO)).split(';')[0];
   const pedir = (cuerpo) => chat.fetch(new Request('https://panel.test/api/chat', { method: 'POST', headers: { cookie, 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) }));
   assert.equal((await pedir({ texto: '   ' })).status, 400);
   assert.equal((await pedir({ texto: 'x'.repeat(2001) })).status, 400);
   assert.equal((await pedir({ texto: 'Hola', proyecto: 7 })).status, 400);
 
-  const fetchOriginal = globalThis.fetch;
-  let enviado = null;
-  globalThis.fetch = async (url, opciones) => {
-    if (url.endsWith('/query')) {
-      return Response.json({ results: [
-        { id: 'r', properties: { De: { select: { name: 'equipo' } }, Estado: { select: { name: 'Respuesta' } } } },
-        { id: 'p', properties: { De: { select: { name: 'persona' } }, Estado: { select: { name: 'Pendiente' } } } },
-      ], has_more: false });
-    }
-    enviado = JSON.parse(opciones.body);
-    return Response.json({ id: 'nuevo', properties: enviado.properties });
-  };
+  const db = supabaseFalso({ chat: [{ id: 'r', texto: 'Va bien', de: 'equipo', estado: 'Respuesta', creado_en: '2026-12-01' }] });
   try {
     const respuesta = await pedir({ texto: ' ¿Cómo va JPR? ', proyecto: 'JPR', autor: 'Pablo' });
     assert.equal(respuesta.status, 201);
-    assert.deepEqual(enviado.properties.Autor, { rich_text: [{ text: { content: 'Miguel' } }] }, 'el autor sale de la sesión, no del cuerpo');
-    assert.deepEqual(enviado.properties.Texto, { rich_text: [{ text: { content: '¿Cómo va JPR?' } }] });
+    const nuevo = db.datos.chat.at(-1);
+    assert.equal(nuevo.autor, 'Miguel', 'el autor sale de la sesión, no del cuerpo');
+    assert.equal(nuevo.texto, '¿Cómo va JPR?');
+    assert.equal(nuevo.estado, 'Pendiente');
     const lista = await chat.fetch(new Request('https://panel.test/api/chat', { headers: { cookie } }));
     const datos = await lista.json();
     assert.equal(datos.mensajes.length, 2);
     assert.equal(datos.pendientes, 1);
   } finally {
-    globalThis.fetch = fetchOriginal;
+    db.restaurar();
   }
 });

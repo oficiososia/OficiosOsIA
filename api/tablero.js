@@ -1,5 +1,5 @@
 import { json, rutaPanel } from '../lib/http.js';
-import { leerProyectos, tareasTablero } from '../lib/notion.js';
+import { leerProyectos, tareasTablero } from '../lib/datos.js';
 import { mapaSalas } from '../lib/oficina.js';
 import { construirTablero } from '../lib/tablero.js';
 import { DEPARTAMENTOS } from '../lib/becarios.js';
