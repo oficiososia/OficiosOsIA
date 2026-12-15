@@ -81,3 +81,20 @@ test('editar cambia solo lo que llega y la ficha trae subtareas y comentarios', 
   assert.equal((await pedir('DELETE', `/api/tareas?comentario=${comentario.id}`)).status, 200);
   assert.equal(db.datos.tarea_comentarios.length, 0);
 });
+
+test('/api/proyectos crea y edita proyectos validando repositorio y color', async () => {
+  const { default: proyectos } = await import('../api/proyectos.js');
+  const cookie = cookieSesion(await firmar('Pablo', process.env.SESION_SECRETO)).split(';')[0];
+  const pedir = (metodo, cuerpo) => proyectos.fetch(new Request('https://panel.test/api/proyectos', { method: metodo, headers: { cookie, 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) }));
+  assert.equal((await pedir('POST', { nombre: ' ' })).status, 400);
+  assert.equal((await pedir('POST', { nombre: 'X', repo: 'https://gitlab.com/a/b' })).status, 400);
+  assert.equal((await pedir('POST', { nombre: 'X', color: 'rojo' })).status, 400);
+  let r = await pedir('POST', { nombre: 'Cristalería', repo: 'https://github.com/a/b', color: '#aabbcc', orden: '2' });
+  assert.equal(r.status, 201);
+  const { proyecto } = await r.json();
+  assert.equal(proyecto.clave, 'Cristalería', 'sin clave, la clave es el nombre');
+  assert.equal(proyecto.orden, 2);
+  r = await pedir('PATCH', { id: proyecto.id, nombre: 'Cristalería Ruiz', clave: 'Cristalería' });
+  assert.equal((await r.json()).proyecto.nombre, 'Cristalería Ruiz');
+  assert.equal((await pedir('PATCH', { nombre: 'Sin id' })).status, 400);
+});

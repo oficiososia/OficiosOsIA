@@ -46,6 +46,7 @@
       <div class="pestanas-oficina" role="tablist" aria-label="Oficinas" data-pestanas-oficina></div>
       <div class="barra-oficina__info">
         <span class="actualizado" data-actualizado></span>
+        <button type="button" class="boton-texto" data-nuevo-proyecto>＋ Proyecto</button>
         <button type="button" class="boton-texto" data-recargar>Actualizar</button>
       </div>
     </div>
@@ -130,6 +131,7 @@
       <label class="filtro">Becario<select data-filtro-becario><option value="">Todos</option></select></label>
       <span class="barra-tablero__info">
         <span class="actualizado" data-actualizado-tablero></span>
+        <button type="button" class="btn btn--ghost btn--mini" data-migrar hidden>Traer de Notion</button>
         <button type="button" class="btn btn--amber btn--mini" data-nueva-tarea>＋ Nueva tarea</button>
       </span>
     </div>
@@ -253,6 +255,48 @@
     <button type="button" class="dialogo__cerrar" data-cerrar aria-label="Cerrar">×</button>
   </div>
   <div class="dialogo__cuerpo ficha" data-cuerpo></div>
+</dialog>
+
+<dialog class="dialogo" data-dialogo-proyecto aria-labelledby="dialogo-proyecto-titulo">
+  <form method="dialog" data-form-proyecto>
+    <div class="dialogo__cabecera">
+      <h2 id="dialogo-proyecto-titulo" data-titulo>Nuevo proyecto</h2>
+      <button type="button" class="dialogo__cerrar" data-cerrar aria-label="Cerrar">×</button>
+    </div>
+    <div class="dialogo__cuerpo">
+      <input type="hidden" name="id">
+      <label class="campo">Nombre<input name="nombre" required maxlength="120" autocomplete="off" placeholder="Energym"></label>
+      <label class="campo">Clave en las tareas (opcional)<input name="clave" maxlength="120" autocomplete="off" placeholder="El texto del campo «proyecto» de sus tareas; si hay varios, separados por comas"></label>
+      <label class="campo">Repositorio de GitHub<input name="repo" type="url" autocomplete="off" placeholder="https://github.com/oficiososia/energym"></label>
+      <div class="campo-fila">
+        <label class="campo">Color<input name="color" type="color" value="#ffb000"></label>
+        <label class="campo">Orden<input name="orden" type="number" min="0" step="1" placeholder="1"></label>
+      </div>
+      <label class="campo">Logo (enlace, opcional)<input name="logo" autocomplete="off" placeholder="https://…/logo.png"></label>
+      <p class="dialogo__nota">El equipo de becarios se elige después con el botón «Equipo» de su oficina.</p>
+      <p class="error" data-error-proyecto role="alert" hidden></p>
+    </div>
+    <div class="dialogo__pie">
+      <button type="button" class="btn btn--ghost" data-cerrar>Cancelar</button>
+      <button type="submit" class="btn btn--amber">Guardar proyecto</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="dialogo" data-dialogo-migrar aria-labelledby="dialogo-migrar-titulo">
+  <div class="dialogo__cabecera">
+    <h2 id="dialogo-migrar-titulo">Traer todo de Notion</h2>
+    <button type="button" class="dialogo__cerrar" data-cerrar aria-label="Cerrar">×</button>
+  </div>
+  <div class="dialogo__cuerpo">
+    <p class="dialogo__nota">Copia a la base de datos del panel todo lo que hay en Notion: proyectos, fichas de los becarios, tareas con su descripción, peticiones, chat, conexiones y registro de entregas. Notion no se toca. Si lo repites, actualiza lo copiado sin duplicarlo (salvo las descripciones que ya hayas editado en el panel, que no se pisan).</p>
+    <ul class="migrar" data-pasos-migrar></ul>
+    <p class="error" data-error-migrar role="alert" hidden></p>
+  </div>
+  <div class="dialogo__pie">
+    <button type="button" class="btn btn--ghost" data-cerrar>Cerrar</button>
+    <button type="button" class="btn btn--amber" data-empezar-migrar>Copiar ahora</button>
+  </div>
 </dialog>
 
 <dialog class="dialogo" data-dialogo-nueva-tarea aria-labelledby="dialogo-nueva-tarea-titulo">

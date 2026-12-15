@@ -13,7 +13,11 @@ create extension if not exists pgcrypto;
 create or replace function public.panel_editada() returns trigger
 language plpgsql as $$
 begin
-  new.editada_en := now();
+  -- Si algo cambia y el cambio no trae su propia fecha de edición, se pone la de ahora. (La
+  -- copia desde Notion trae la suya para no dejar todas las tareas como editadas hoy.)
+  if new.editada_en is not distinct from old.editada_en and new is distinct from old then
+    new.editada_en := now();
+  end if;
   return new;
 end $$;
 

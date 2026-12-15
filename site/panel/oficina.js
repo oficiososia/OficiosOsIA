@@ -52,6 +52,48 @@ function guardarSala(clave) {
   try { localStorage.setItem(CLAVE_SALA, clave); } catch {}
 }
 
+// ── Crear y editar proyectos ──
+const dialogoProyecto = document.querySelector('[data-dialogo-proyecto]');
+const formProyecto = document.querySelector('[data-form-proyecto]');
+const errorProyecto = document.querySelector('[data-error-proyecto]');
+
+function abrirProyecto(p) {
+  formProyecto.reset();
+  errorProyecto.hidden = true;
+  dialogoProyecto.querySelector('[data-titulo]').textContent = p ? `Editar ${p.nombre}` : 'Nuevo proyecto';
+  formProyecto.id.value = p?.id || '';
+  formProyecto.nombre.value = p?.nombre || '';
+  formProyecto.clave.value = p ? (p.claveTexto || p.claves?.join(', ') || '') : '';
+  formProyecto.repo.value = p?.repo || '';
+  formProyecto.color.value = /^#[0-9a-f]{6}$/i.test(p?.color || '') ? p.color : '#ffb000';
+  formProyecto.orden.value = p?.orden ?? '';
+  formProyecto.logo.value = p?.logo || '';
+  dialogoProyecto.showModal();
+  formProyecto.nombre.focus();
+}
+
+async function guardarProyecto(e) {
+  e.preventDefault();
+  const boton = formProyecto.querySelector('[type="submit"]');
+  boton.disabled = true;
+  errorProyecto.hidden = true;
+  const f = formProyecto;
+  const cuerpo = { nombre: f.nombre.value, clave: f.clave.value, repo: f.repo.value || null, color: f.color.value, orden: f.orden.value, logo: f.logo.value || null };
+  try {
+    const { proyecto } = f.id.value
+      ? await api('/api/proyectos', { method: 'PATCH', body: { id: f.id.value, ...cuerpo } })
+      : await api('/api/proyectos', { method: 'POST', body: cuerpo });
+    dialogoProyecto.close();
+    salaActiva = proyecto.clave.split(',')[0].trim() || salaActiva;
+    cargarOficina();
+  } catch (error) {
+    errorProyecto.textContent = error.message;
+    errorProyecto.hidden = false;
+  } finally {
+    boton.disabled = false;
+  }
+}
+
 export async function cargarOficina() {
   salas.setAttribute('aria-busy', 'true');
   try {
@@ -286,7 +328,7 @@ function htmlSala(p, i) {
     <div class="sala__cabecera">${logoPequeno(p, tema)}<div><h2 class="sala__nombre">${escapar(p.nombre)}</h2>
     <p class="sala__meta">${tema.sector ? `<span>${escapar(tema.sector)}</span><span aria-hidden="true">·</span>` : ''}${meta.join('<span aria-hidden="true">·</span>')}</p></div>
     ${LEYENDA}${nube}<button type="button" class="sala__boton sala__boton--principal" data-asignar="${i}"><span class="texto-largo">Asignar tareas</span><span class="texto-corto">Asignar</span></button>
-    <button type="button" class="sala__boton" data-equipo="${i}">Equipo</button></div>
+    <button type="button" class="sala__boton" data-equipo="${i}">Equipo</button>${p.id ? `<button type="button" class="sala__boton" data-editar-proyecto="${i}">Editar</button>` : ''}</div>
     <div class="sala__suelo sala__suelo--${tema.suelo}">${decorado(p, tema)}<div class="habitaciones">${habitaciones.join('')}</div>${bandeja}</div></article>`;
 }
 
@@ -617,8 +659,13 @@ export function iniciarOficina() {
     const bandeja = e.target.closest('[data-bandeja]');
     if (bandeja) return abrirAsignar(Number(bandeja.dataset.bandeja));
     const asignar = e.target.closest('[data-asignar]');
-    if (asignar) abrirAsignar(Number(asignar.dataset.asignar));
+    if (asignar) return abrirAsignar(Number(asignar.dataset.asignar));
+    const editar = e.target.closest('[data-editar-proyecto]');
+    if (editar) abrirProyecto(datos.proyectos[Number(editar.dataset.editarProyecto)]);
   });
+  document.querySelector('[data-nuevo-proyecto]').addEventListener('click', () => abrirProyecto(null));
+  formProyecto.addEventListener('submit', guardarProyecto);
+  dialogoProyecto.querySelectorAll('[data-cerrar]').forEach((b) => b.addEventListener('click', () => dialogoProyecto.close()));
   for (const dialogo of [dialogoPuesto, dialogoEquipo, dialogoAsignar, dialogoLanzar]) {
     dialogo.addEventListener('click', (e) => {
       const lanzar = e.target.closest('[data-lanzar]');

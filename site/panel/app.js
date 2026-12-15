@@ -3,6 +3,7 @@ import { cargarBecarios, iniciarBecarios, mostrarSubBecarios } from './becarios.
 import { iniciarChat } from './chat.js';
 import { cargarConexiones, iniciarConexiones } from './conexiones.js';
 import { cargarEspacio, iniciarEspacio, salirDelEspacio } from './espacio.js';
+import { iniciarMigrar } from './migrar.js';
 import { cargarOficina, iniciarOficina } from './oficina.js';
 import { iniciarProducto, mostrarSubpestana } from './producto.js';
 import { cargarTablero, iniciarTablero } from './tablero.js';
@@ -58,6 +59,7 @@ iniciarProducto();
 iniciarChat();
 iniciarTablero();
 iniciarTarea();
+iniciarMigrar();
 iniciarBecarios();
 iniciarConexiones();
 iniciarEspacio();
