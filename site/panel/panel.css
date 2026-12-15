@@ -666,3 +666,64 @@
   .panel-cabecera__usuario { flex-direction: column; gap: 6px; font-size: 11px; text-align: center; }
   .panel-cabecera__usuario [data-usuario] { margin: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 }
+
+/* Ficha de tarea (#tareas/<id>) y nueva tarea */
+.btn--mini { font-size: 12px; padding: 6px 10px; }
+.barra-tablero__info .btn--mini { border: 0; }
+.tarjeta__clave { font-size: 11px; opacity: 0.6; font-weight: 400; letter-spacing: 0.02em; }
+.dialogo--tarea { width: min(860px, calc(100% - 32px)); display: none; flex-direction: column; overflow: hidden; }
+.dialogo--tarea[open] { display: flex; }
+.dialogo--tarea .dialogo__cabecera { flex: none; }
+.dialogo--tarea .dialogo__cabecera h2 { font-size: 15px; opacity: 0.75; letter-spacing: 0.04em; }
+.dialogo--tarea .dialogo__cuerpo { flex: 1; min-height: 0; overflow-y: auto; }
+.ficha__guardado { margin-left: auto; font-size: 12px; color: var(--ambar); }
+.ficha__guardado--error { color: #ff8a80; }
+.ficha__titulo { width: 100%; resize: none; overflow: hidden; background: transparent; border: 0; border-bottom: 2px solid transparent; color: var(--claro); font-family: var(--font-display); font-weight: 700; font-size: 24px; line-height: 1.25; letter-spacing: -0.02em; padding: 2px 0; outline: none; }
+.ficha__titulo:focus { border-bottom-color: var(--ambar); }
+.ficha__padre { margin: 0; font-size: 12px; opacity: 0.8; }
+.ficha__padre a, .ficha__subtareas a { color: var(--claro); }
+.ficha__campos { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px 14px; }
+.ficha__campo { display: flex; flex-direction: column; gap: 4px; font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.95; }
+.ficha__campo > span { opacity: 0.7; }
+.ficha__campo a { color: var(--ambar); text-transform: none; }
+.ficha__campo input, .ficha__campo select, .ficha__campo textarea { background: var(--noche); border: 2px solid var(--linea); color: var(--claro); padding: 7px 9px; font-size: 13px; border-radius: 0; outline: none; width: 100%; text-transform: none; letter-spacing: 0; font-family: inherit; }
+.ficha__campo input:focus, .ficha__campo select:focus, .ficha__campo textarea:focus, .ficha__editor:focus, .ficha__comentar textarea:focus, .ficha__nueva input:focus { border-color: var(--ambar); }
+.ficha__seccion { border-top: 2px solid var(--linea); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.ficha__seccion h3 { margin: 0; font-family: var(--font-display); font-size: 15px; display: flex; align-items: center; gap: 8px; }
+.ficha__cabeza { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ficha__num { font-size: 11px; opacity: 0.6; font-weight: 400; }
+.ficha__vacio { opacity: 0.6; }
+.ficha__md { overflow-wrap: anywhere; }
+.ficha__md > :first-child { margin-top: 0; }
+.ficha__md > :last-child { margin-bottom: 0; }
+.ficha__md p { margin: 0 0 8px; }
+.ficha__md h3, .ficha__md h4, .ficha__md h5 { margin: 14px 0 6px; font-family: var(--font-display); }
+.ficha__md ul, .ficha__md ol { margin: 0 0 8px; padding-left: 22px; }
+.ficha__md ul.md-tareas { list-style: none; padding-left: 4px; }
+.ficha__md pre { background: var(--noche); border: 1px solid var(--linea); padding: 10px; overflow-x: auto; font-size: 12px; }
+.ficha__md code { font-size: 12px; background: var(--noche); padding: 1px 4px; }
+.ficha__md pre code { padding: 0; background: none; }
+.ficha__md blockquote { margin: 0 0 8px; padding-left: 10px; border-left: 3px solid var(--linea); opacity: 0.85; }
+.ficha__md a { color: var(--ambar); }
+.ficha__editor, .ficha__comentar textarea, .ficha__nueva input { width: 100%; background: var(--noche); border: 2px solid var(--linea); color: var(--claro); padding: 8px 10px; font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; border-radius: 0; outline: none; resize: vertical; }
+.ficha__comentar textarea { font-family: inherit; }
+.ficha__acciones { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.ficha__subtareas, .ficha__comentarios, .ficha__entregas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ficha__subtareas li { display: flex; gap: 8px; align-items: baseline; }
+.etiqueta--hecha { border-color: #7fd18b; color: #7fd18b; }
+.dialogo--tarea form.ficha__nueva, .dialogo--tarea form.ficha__comentar { display: flex; flex-direction: row; gap: 8px; align-items: flex-end; max-height: none; }
+.ficha__comentarios li { border-left: 3px solid var(--linea); padding: 4px 0 4px 10px; }
+.ficha__comentarios header { font-size: 12px; margin-bottom: 2px; display: flex; gap: 8px; align-items: baseline; }
+.ficha__comentarios time, .ficha__entregas time, .ficha__pie { font-size: 11px; opacity: 0.6; }
+.ficha__borrar { margin-left: auto; background: none; border: 0; color: var(--claro); opacity: 0.5; cursor: pointer; font-size: 16px; line-height: 1; }
+.ficha__borrar:hover { opacity: 1; color: #ff8a80; }
+.ficha__entregas li { font-size: 12px; }
+.ficha__pie { margin: 0; }
+@media (max-width: 600px) {
+  .dialogo--tarea { width: 100%; max-width: 100%; height: 100%; max-height: 100%; margin: 0; border: 0; }
+  .ficha__campos { grid-template-columns: 1fr 1fr; }
+  .ficha__titulo { font-size: 20px; }
+}
+.ficha > * { flex-shrink: 0; }
+.ficha__nueva input, .ficha__comentar textarea { flex: 1; width: auto; min-width: 0; }
+.ficha__nueva .btn, .ficha__comentar .btn { flex: none; }

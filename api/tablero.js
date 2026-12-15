@@ -6,8 +6,8 @@ import { DEPARTAMENTOS } from '../lib/becarios.js';
 
 export default rutaPanel({
   async GET() {
-    // Si la base «Proyectos» no se puede leer, las tarjetas muestran el texto de la tarea tal cual.
+    // Si la tabla de proyectos no se puede leer, las tarjetas muestran el texto de la tarea tal cual.
     const [tareas, proyectos] = await Promise.all([tareasTablero(), leerProyectos().catch(() => null)]);
-    return json({ ...construirTablero(tareas, mapaSalas(proyectos)), departamentos: DEPARTAMENTOS.map(({ id, nombre }) => ({ id, nombre })) });
+    return json({ ...construirTablero(tareas, mapaSalas(proyectos)), proyectos: (proyectos || []).map((p) => p.clave || p.nombre), departamentos: DEPARTAMENTOS.map(({ id, nombre }) => ({ id, nombre })) });
   },
 });

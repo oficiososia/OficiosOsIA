@@ -6,6 +6,7 @@ import { cargarEspacio, iniciarEspacio, salirDelEspacio } from './espacio.js';
 import { cargarOficina, iniciarOficina } from './oficina.js';
 import { iniciarProducto, mostrarSubpestana } from './producto.js';
 import { cargarTablero, iniciarTablero } from './tablero.js';
+import { abrirTarea, cerrarTarea, iniciarTarea } from './tarea.js';
 import { api } from './util.js';
 
 const VISTAS = ['oficina', 'producto', 'tareas', 'becarios', 'conexiones', 'espacio'];
@@ -18,7 +19,13 @@ function mostrarVista() {
   const actual = VISTAS.includes(base) ? base : 'oficina';
   document.querySelectorAll('[data-vista]').forEach((v) => { v.hidden = v.dataset.vista !== actual; });
   document.body.classList.toggle('panel--fija', FIJAS.has(actual));
-  if (actual === 'tareas') cargarTablero();
+  if (actual === 'tareas') {
+    cargarTablero();
+    // «#tareas/<id>»: la ficha de esa tarea encima del tablero.
+    const id = location.hash.slice(1).split('/')[1];
+    if (id) abrirTarea(id);
+    else cerrarTarea();
+  } else cerrarTarea();
   if (actual === 'becarios') {
     mostrarSubBecarios();
     cargarBecarios();
@@ -50,6 +57,7 @@ iniciarOficina();
 iniciarProducto();
 iniciarChat();
 iniciarTablero();
+iniciarTarea();
 iniciarBecarios();
 iniciarConexiones();
 iniciarEspacio();
