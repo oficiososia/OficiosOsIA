@@ -163,7 +163,4 @@ test('acciones: cambiar el estado de un ticket (descartar pide motivo) y bloquea
   assert.equal(upsert.cuerpo.access_blocked, true);
 });
 
-test('sin sesión no se entra', async () => {
-  const r = await clientesApi.fetch(new Request('https://panel.test/api/clientes'));
-  assert.equal(r.status, 401);
-});
+

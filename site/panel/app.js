@@ -9,7 +9,6 @@ import { cargarOficina, iniciarOficina } from './oficina.js';
 import { iniciarProducto, mostrarSubpestana } from './producto.js';
 import { cargarTablero, iniciarTablero } from './tablero.js';
 import { abrirTarea, cerrarTarea, iniciarTarea } from './tarea.js';
-import { api } from './util.js';
 
 const VISTAS = ['oficina', 'producto', 'tareas', 'becarios', 'conexiones', 'espacio', 'clientes'];
 // La oficina, el tablero y el espacio ocupan la pantalla entera sin scroll de página; producto y becarios sí se desplazan.
@@ -51,11 +50,6 @@ function mostrarVista() {
 document.addEventListener('oficina:datos', (e) => {
   document.querySelector('[data-usuario]').textContent = e.detail.usuario || '';
   document.querySelector('[data-inicial]').textContent = (e.detail.usuario || '').trim().charAt(0).toUpperCase();
-});
-
-document.querySelector('[data-salir]').addEventListener('click', async () => {
-  await api('/api/logout', { method: 'POST' }).catch(() => {});
-  location.replace('/login');
 });
 
 window.addEventListener('hashchange', mostrarVista);
