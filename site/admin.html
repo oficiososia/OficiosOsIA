@@ -70,7 +70,7 @@
       <li><a class="acceso" href="#producto"><span class="acceso__num">03</span><h2>Producto</h2><p>Peticiones y chat con el equipo de producto.</p><span class="acceso__sub">Módulos</span></a></li>
       <li><a class="acceso" href="#tareas"><span class="acceso__num">04</span><h2>Tareas</h2><p>El tablero kanban de todos los proyectos.</p></a></li>
       <li><a class="acceso" href="#espacio"><span class="acceso__num">05</span><h2>Wiki</h2><p>Páginas, documentación e issues, por espacio.</p></a></li>
-      <li><a class="acceso" href="#apis"><span class="acceso__num">06</span><h2>APIs</h2><p>Las APIs del panel y de los proyectos.</p><span class="acceso__sub">Próximamente</span></a></li>
+      <li><a class="acceso" href="#apis"><span class="acceso__num">06</span><h2>APIs</h2><p>El gasto del mes en la API de Claude de cada cuenta.</p><span class="acceso__sub">Gasto Claude</span></a></li>
       <li><a class="acceso" href="#clientes"><span class="acceso__num">07</span><h2>Clientes</h2><p>Gasto, informes, logs, auditoría, tráfico web y reseñas de cada cliente.</p></a></li>
       <li><a class="acceso" href="#paneles"><span class="acceso__num">08</span><h2>Paneles</h2><p>Los usuarios y el control de los paneles de cada cliente.</p></a></li>
       <li><a class="acceso" href="#mockup"><span class="acceso__num">09</span><h2>MockUp</h2><p>Maquetas y prototipos.</p><span class="acceso__sub">Próximamente</span></a></li>
@@ -94,10 +94,12 @@
       <div>
         <p class="vista__eyebrow">06 · Integraciones</p>
         <h1 id="titulo-apis">APIs</h1>
-        <p>Las APIs del panel y de los proyectos.</p>
+        <p>El gasto del mes en la API de Claude de cada cuenta, leído de Anthropic.</p>
       </div>
+      <button type="button" class="boton-texto" data-recargar-apis>Actualizar</button>
     </div>
-    <p class="pronto">Próximamente. Este apartado se preparará en su propia tarea.</p>
+    <div class="avisos" data-avisos-apis></div>
+    <ul class="clientes cuentas-api" data-cuentas-api aria-busy="true"><li class="cargando">Leyendo el gasto…</li></ul>
   </section>
 
   <section class="vista" data-vista="configuracion" aria-labelledby="titulo-configuracion" hidden>

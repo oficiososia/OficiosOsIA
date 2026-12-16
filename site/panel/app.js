@@ -1,4 +1,5 @@
 // Arranque del panel: pestañas, usuario y salida.
+import { cargarApis, iniciarApis } from './apis.js';
 import { cargarBecarios, iniciarBecarios, mostrarSubBecarios } from './becarios.js';
 import { iniciarChat } from './chat.js';
 import { cargarClientes, iniciarClientes } from './clientes.js';
@@ -23,6 +24,8 @@ function mostrarVista() {
   const actual = VISTA_DE[base] || base;
   document.querySelectorAll('[data-vista]').forEach((v) => { v.hidden = v.dataset.vista !== actual; });
   document.body.classList.toggle('panel--fija', FIJAS.has(actual));
+  // «APIs» cabe entera en la pantalla del escritorio (en el móvil se desplaza).
+  document.body.classList.toggle('panel--apis', actual === 'apis');
   if (actual === 'tareas') {
     cargarTablero();
     // «#tareas/<id>»: la ficha de esa tarea encima del tablero.
@@ -35,6 +38,7 @@ function mostrarVista() {
     cargarBecarios();
   }
   if (actual === 'conexiones') cargarConexiones();
+  if (actual === 'apis') cargarApis();
   if (actual === 'producto') mostrarSubpestana();
   // «#clientes/<id>/<sección>» o «#paneles/<id>/<sección>»: un cliente abierto.
   if (actual === 'clientes') {
@@ -92,4 +96,5 @@ iniciarBecarios();
 iniciarConexiones();
 iniciarEspacio();
 iniciarClientes();
+iniciarApis();
 cargarOficina();
