@@ -9,9 +9,10 @@ import { iniciarMigrar } from './migrar.js';
 import { cargarOficina, iniciarOficina } from './oficina.js';
 import { iniciarProducto, mostrarSubpestana } from './producto.js';
 import { cargarTablero, iniciarTablero } from './tablero.js';
+import { iniciarSuperadmin } from './superadmin.js';
 import { abrirTarea, cerrarTarea, iniciarTarea } from './tarea.js';
 
-const VISTAS = ['dashboard', 'oficina', 'becarios', 'producto', 'modulos', 'tareas', 'espacio', 'apis', 'clientes', 'paneles', 'mockup', 'configuracion', 'conexiones'];
+const VISTAS = ['dashboard', 'oficina', 'becarios', 'producto', 'modulos', 'tareas', 'espacio', 'apis', 'clientes', 'paneles', 'mockup', 'configuracion', 'conexiones', 'superadmin'];
 // «Paneles» usa la misma vista que «Clientes», con sus propias secciones.
 const VISTA_DE = { paneles: 'clientes' };
 // La oficina, el tablero y el espacio ocupan la pantalla entera sin scroll de página; producto y becarios sí se desplazan.
@@ -97,4 +98,5 @@ iniciarConexiones();
 iniciarEspacio();
 iniciarClientes();
 iniciarApis();
+iniciarSuperadmin();
 cargarOficina();

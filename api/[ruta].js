@@ -16,12 +16,13 @@ import migrar from '../lib/api/migrar.js';
 import oficina from '../lib/api/oficina.js';
 import peticiones from '../lib/api/peticiones.js';
 import proyectos from '../lib/api/proyectos.js';
+import superadmin from '../lib/api/superadmin.js';
 import tablero from '../lib/api/tablero.js';
 import tareas from '../lib/api/tareas.js';
 
 export const RUTAS = {
   apis, asignar, becarios, chat, clientes, comentarios, conexiones, equipos, espacio, lanzar,
-  login, logout, migrar, oficina, peticiones, proyectos, tablero, tareas,
+  login, logout, migrar, oficina, peticiones, proyectos, superadmin, tablero, tareas,
 };
 
 export default {

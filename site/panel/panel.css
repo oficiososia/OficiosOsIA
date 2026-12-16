@@ -792,3 +792,28 @@
   .pestanas__icono { width: 12px; height: 12px; }
   .panel-cabecera .brand svg { height: 16px; width: auto; }
 }
+
+/* Ajustes → Superadmin de clientes */
+.superadmin__carga { display: flex; gap: 8px; align-items: center; flex: none; }
+.superadmin__elegir { cursor: pointer; }
+.superadmin__servicios { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.servicio { border: 1px solid var(--linea); padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.servicio h3 { margin: 0; font-size: 14px; }
+.servicio .alerta { color: var(--e-bloqueado); }
+.superadmin__prs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+.superadmin__prs li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; overflow-wrap: anywhere; }
+.superadmin__bloque { border-top: 1px solid var(--linea); padding-top: 8px; }
+.superadmin__bloque summary { cursor: pointer; font-size: 13px; padding: 4px 0; }
+.superadmin__bloque[open] { display: flex; flex-direction: column; gap: 10px; }
+.superadmin__tabla { width: 100%; border-collapse: collapse; font-size: 12px; }
+.superadmin__tabla th, .superadmin__tabla td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--linea); vertical-align: top; overflow-wrap: anywhere; }
+.superadmin__desliza { overflow: auto; max-height: 360px; }
+.superadmin__env { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+.superadmin__env li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.superadmin__entornos { border: 0; margin: 0; padding: 0; display: flex; gap: 12px; font-size: 12px; grid-column: 1 / -1; }
+.superadmin__sql textarea { min-height: 110px; font-family: var(--font-mono, monospace); }
+.superadmin__plantilla { font-size: 11px; line-height: 1.6; background: var(--noche); border: 1px solid var(--linea); padding: 10px; overflow-x: auto; white-space: pre; }
+@media (max-width: 900px) {
+  .superadmin__servicios { grid-template-columns: minmax(0, 1fr); }
+}
+.superadmin__tabla .btn { white-space: nowrap; }
