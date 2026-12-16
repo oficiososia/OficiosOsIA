@@ -91,6 +91,7 @@ test('las credenciales solo apuntan a Supabase, GitHub y Vercel', () => {
   assert.throws(() => validarCredenciales({ VERCEL_PROJECT: 'a/b?c' }), /VERCEL_PROJECT/);
   assert.throws(() => validarCredenciales({ SUPABASE_ACCESS_TOKEN: 'eyJ.anon.key' }), /sbp_/);
   assert.throws(() => validarCredenciales(null), /carga tu .env/);
+  assert.throws(() => validarCredenciales({ VERCEL_TEAM: 'prj_kKpoblv2W7' }), /Team ID/);
   const { cliente } = validarCredenciales({ ...CRED, GITHUB_REPO: 'https://github.com/a/b.git' });
   assert.equal(cliente.github_repo, 'a/b');
 });
