@@ -3,7 +3,7 @@
 // base del cliente se simulan con fetch.
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
-import clientesApi from '../api/clientes.js';
+import clientesApi from '../lib/api/clientes.js';
 import { cookieSesion, firmar } from '../lib/sesion.js';
 import { supabaseFalso } from './supabase-falso.js';
 

@@ -1,13 +1,13 @@
 // Middleware y funciones de login/logout: quién entra y qué rutas siguen públicas.
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
-import login from '../api/login.js';
-import logout from '../api/logout.js';
-import oficina from '../api/oficina.js';
-import peticiones from '../api/peticiones.js';
-import asignar from '../api/asignar.js';
-import becariosApi from '../api/becarios.js';
-import chat from '../api/chat.js';
+import login from '../lib/api/login.js';
+import logout from '../lib/api/logout.js';
+import oficina from '../lib/api/oficina.js';
+import peticiones from '../lib/api/peticiones.js';
+import asignar from '../lib/api/asignar.js';
+import becariosApi from '../lib/api/becarios.js';
+import chat from '../lib/api/chat.js';
 import middleware, { config } from '../middleware.js';
 import { cookieSesion, firmar } from '../lib/sesion.js';
 import { supabaseFalso } from './supabase-falso.js';
@@ -203,4 +203,15 @@ test('/api/chat exige sesión, valida el mensaje y lo firma con el usuario de la
   } finally {
     db.restaurar();
   }
+});
+
+test('una sola función reparte toda la API (límite de 12 funciones de Vercel)', async () => {
+  const { readdirSync } = await import('node:fs');
+  const { default: api, RUTAS } = await import('../api/[ruta].js');
+  assert.deepEqual(readdirSync(new URL('../api/', import.meta.url)), ['[ruta].js']);
+  const enLib = readdirSync(new URL('../lib/api/', import.meta.url)).map((f) => f.replace('.js', '')).sort();
+  assert.deepEqual(Object.keys(RUTAS).sort(), enLib, 'todas las rutas de lib/api están repartidas');
+  assert.equal((await api.fetch(new Request('https://panel.test/api/no-existe'))).status, 404);
+  assert.equal((await api.fetch(new Request('https://panel.test/api/toString'))).status, 404);
+  assert.equal((await api.fetch(new Request('https://panel.test/api/oficina'))).status, 401, 'llega a la ruta, que pide sesión');
 });

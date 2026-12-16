@@ -1,7 +1,7 @@
 // La ficha de tareas del panel: crear, editar, comentar y subtareas, contra la base simulada.
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
-import tareas from '../api/tareas.js';
+import tareas from '../lib/api/tareas.js';
 import { camposTarea, uuid } from '../lib/datos.js';
 import { cookieSesion, firmar } from '../lib/sesion.js';
 import { supabaseFalso } from './supabase-falso.js';
@@ -83,7 +83,7 @@ test('editar cambia solo lo que llega y la ficha trae subtareas y comentarios', 
 });
 
 test('/api/proyectos crea y edita proyectos validando repositorio y color', async () => {
-  const { default: proyectos } = await import('../api/proyectos.js');
+  const { default: proyectos } = await import('../lib/api/proyectos.js');
   const cookie = cookieSesion(await firmar('Pablo', process.env.SESION_SECRETO)).split(';')[0];
   const pedir = (metodo, cuerpo) => proyectos.fetch(new Request('https://panel.test/api/proyectos', { method: metodo, headers: { cookie, 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) }));
   assert.equal((await pedir('POST', { nombre: ' ' })).status, 400);

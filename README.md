@@ -38,6 +38,8 @@ Es un sitio estático en Vercel, sin paso de build, con funciones en `api/`:
 
 Todos los datos están en Postgres (Supabase), con `lib/datos.js` (tareas, proyectos, becarios, peticiones, chat y conexiones) y `lib/espacio.js` (el espacio); `lib/supabase.js` habla con la API REST. El esquema está en `sql/` y lo que tienen que saber los agentes, en [`docs/datos.md`](docs/datos.md).
 
+Todas las rutas de `/api` pasan por una sola función, `api/[ruta].js`, que reparte a `lib/api/<ruta>.js` (el plan gratuito de Vercel admite 12 funciones por despliegue). En la tabla, `api/x.js` es `lib/api/x.js`.
+
 El frontend está en `site/`: `index.html` y `site/panel/` (el panel), y `login.html`. Los avatares son propios (`site/panel/sprites.js`) y no usan sprites de terceros.
 
 Los departamentos y sus becarios por defecto están en `lib/becarios.js` (`DEPARTAMENTOS` y `BECARIOS`). Los agentes de todos los departamentos, y el skill `encargo` que trabaja en la nube, están en el marketplace de plugins [oficiososia/becarios](https://github.com/oficiososia/becarios).

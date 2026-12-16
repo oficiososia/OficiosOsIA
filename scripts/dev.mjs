@@ -41,10 +41,8 @@ async function estatico(ruta) {
 async function responder(request) {
   const url = new URL(request.url);
   if (url.pathname.startsWith('/api/')) {
-    const nombre = url.pathname.slice(5).replace(/[^a-z0-9-]/gi, '');
-    const fichero = join(raiz, 'api', `${nombre}.js`);
-    if (!existsSync(fichero)) return new Response('No encontrado', { status: 404 });
-    const { default: funcion } = await import(pathToFileURL(fichero));
+    // Igual que en Vercel: una sola función, api/[ruta].js, reparte cada /api/<ruta>.
+    const { default: funcion } = await import(pathToFileURL(join(raiz, 'api', '[ruta].js')));
     return funcion.fetch(request);
   }
   let cabeceras = new Headers();

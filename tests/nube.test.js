@@ -2,9 +2,9 @@
 // programada y las APIs que lo usan. La base de datos y Claude se simulan con fetch.
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
-import asignar from '../api/asignar.js';
-import conexionesApi from '../api/conexiones.js';
-import lanzar from '../api/lanzar.js';
+import asignar from '../lib/api/asignar.js';
+import conexionesApi from '../lib/api/conexiones.js';
+import lanzar from '../lib/api/lanzar.js';
 import { cifrar, descifrar } from '../lib/cifrado.js';
 import { departamento } from '../lib/becarios.js';
 import { disparar, textoEncargo, validarConexion, VERSION_ENCARGO } from '../lib/nube.js';
