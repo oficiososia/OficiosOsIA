@@ -748,14 +748,23 @@
 .acceso p { margin: 0; font-size: 13px; line-height: 1.6; opacity: 0.8; }
 .acceso__num { font-size: 11px; font-weight: 500; letter-spacing: 0.12em; color: var(--ambar); }
 .acceso__sub { margin-top: auto; padding-top: 8px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.6; }
+/* La barra lateral nunca se desplaza: los espacios se encogen con la altura de la pantalla
+   para que quepan todos los apartados y los subapartados del grupo abierto. */
 @media (min-width: 1025px) {
-  .pestanas { flex: 0 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: none; }
-  .pestanas a.pestanas__sub { padding: 6px 12px 6px 40px; margin-top: -2px; }
+  .panel-cabecera__dentro { padding-top: clamp(10px, 2.2vh, 22px); padding-bottom: clamp(8px, 1.6vh, 16px); gap: clamp(2px, 0.6vh, 6px); }
+  .panel-cabecera__lema { padding-bottom: clamp(6px, 2vh, 20px); margin-bottom: clamp(4px, 1.4vh, 14px); }
+  .panel-cabecera__usuario { padding-top: clamp(6px, 1.4vh, 14px); }
+  .pestanas { flex: 0 1 auto; min-height: 0; overflow: hidden; gap: clamp(0px, 0.4vh, 4px); }
+  .pestanas a { padding: clamp(3px, 1.1vh, 10px) 12px; }
+  .pestanas a.pestanas__sub { padding: clamp(1px, 0.55vh, 6px) 12px clamp(1px, 0.55vh, 6px) 40px; font-size: 12px; margin-top: -2px; }
 }
 @media (min-width: 1025px) and (max-width: 1599px) {
-  .pestanas { gap: 2px; }
-  .pestanas a { padding: 7px 2px 6px; gap: 4px; }
-  .pestanas a.pestanas__sub { padding: 5px 2px; font-size: 10px; margin-top: -4px; }
+  .panel-cabecera .brand { padding-bottom: clamp(6px, 1.8vh, 16px); margin-bottom: clamp(2px, 1vh, 10px); }
+  .pestanas { gap: 0; }
+  .pestanas a { padding: clamp(2px, 0.75vh, 7px) 2px clamp(2px, 0.65vh, 6px); gap: clamp(1px, 0.45vh, 4px); line-height: 1.1; }
+  .pestanas__icono { width: clamp(14px, 2.4vh, 20px); height: clamp(14px, 2.4vh, 20px); }
+  .pestanas a.pestanas__sub { padding: clamp(1px, 0.45vh, 5px) 2px; font-size: 10px; margin-top: 0; }
+  .panel-cabecera__usuario { gap: clamp(2px, 0.6vh, 6px); }
 }
 @media (max-width: 1024px) {
   .pestanas { overflow-x: auto; scrollbar-width: none; }
@@ -764,4 +773,22 @@
   .subnav:not([hidden]) { display: flex; flex: none; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 0 12px; }
   .subnav a { flex: none; padding: 7px 12px; border: 2px solid var(--linea); color: var(--claro); text-decoration: none; font-size: 13px; white-space: nowrap; }
   .subnav a[aria-current="page"] { color: var(--ambar); border-color: var(--ambar); background: var(--noche-2); }
+}
+/* Pantallas bajas: aún más compacta, sin lema y con letra algo menor. */
+@media (min-width: 1025px) and (max-height: 760px) {
+  .panel-cabecera__lema { display: none; }
+  .panel-cabecera .brand { padding-bottom: 8px; margin-bottom: 4px; border-bottom: 2px solid var(--linea); }
+  .pestanas { font-size: 14px; }
+  .pestanas a { line-height: 1.15; }
+  .pestanas a.pestanas__sub { font-size: 11px; line-height: 1.15; }
+  .panel-cabecera__usuario { padding-top: 6px; }
+}
+@media (min-width: 1025px) and (max-width: 1599px) and (max-height: 760px) {
+  .pestanas a { font-size: 10px; line-height: 1; }
+  .pestanas a.pestanas__sub { font-size: 9px; line-height: 1; }
+  .panel-cabecera__avatar { display: none; }
+}
+@media (min-width: 1025px) and (max-width: 1599px) and (max-height: 640px) {
+  .pestanas__icono { width: 12px; height: 12px; }
+  .panel-cabecera .brand svg { height: 16px; width: auto; }
 }
