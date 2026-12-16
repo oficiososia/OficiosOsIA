@@ -3,6 +3,11 @@ import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
 import apis from '../lib/api/apis.js';
 import { cuentasConfiguradas, resumir, vaciarCache } from '../lib/gasto-claude.js';
+import { cookieSesion, firmar } from '../lib/sesion.js';
+
+process.env.SESION_SECRETO ||= 'secreto-de-prueba';
+const conSesion = async (url) =>
+  new Request(url, { headers: { cookie: cookieSesion(await firmar('Pablo', process.env.SESION_SECRETO)).split(';')[0] } });
 
 const fetchOriginal = globalThis.fetch;
 const CLAVE_1 = 'sk-ant-admin01-abcdefghijklmnopqrstuvwxyz012345';
@@ -94,7 +99,7 @@ test('/api/apis consulta a Anthropic por cuenta, sigue las páginas y no devuelv
     if (!u.searchParams.get('page')) return Response.json({ data: [conClave(fila(`${hoy}01`, '10', 'claude-opus-5-5', 1234))], has_more: true, next_page: 'p2', data_refreshed_at: '2026-12-16T18:00:00Z' });
     return Response.json({ data: [conClave(fila(`${hoy}01`, '11', 'claude-haiku-5-5', 66))], has_more: false, next_page: null, data_refreshed_at: '2026-12-16T18:00:00Z' });
   };
-  const respuesta = await apis.fetch(new Request('https://panel.test/api/apis'));
+  const respuesta = await apis.fetch(await conSesion('https://panel.test/api/apis'));
   assert.equal(respuesta.status, 200);
   const texto = await respuesta.text();
   assert.ok(!texto.includes('sk-ant-admin'), 'la clave de administrador no sale del servidor');
@@ -116,14 +121,14 @@ test('/api/apis consulta a Anthropic por cuenta, sigue las páginas y no devuelv
   assert.equal(deEmpresa(), 4, 'dos páginas de coste, uso y claves');
 
   // La segunda vez sale de la caché salvo que se pida recargar.
-  await apis.fetch(new Request('https://panel.test/api/apis'));
+  await apis.fetch(await conSesion('https://panel.test/api/apis'));
   assert.equal(deEmpresa(), 4);
-  await apis.fetch(new Request('https://panel.test/api/apis?recargar=1'));
+  await apis.fetch(await conSesion('https://panel.test/api/apis?recargar=1'));
   assert.equal(deEmpresa(), 8);
 });
 
 test('sin cuentas configuradas explica qué poner en Vercel', async () => {
-  const { cuentas, avisos } = await (await apis.fetch(new Request('https://panel.test/api/apis'))).json();
+  const { cuentas, avisos } = await (await apis.fetch(await conSesion('https://panel.test/api/apis'))).json();
   assert.deepEqual(cuentas, []);
   assert.match(avisos[0], /CLAUDE_ADMIN_1_CLAVE/);
 });
