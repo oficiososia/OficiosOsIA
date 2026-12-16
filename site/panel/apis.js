@@ -27,6 +27,21 @@ const ESTADOS = {
   superado: ['estado--dudas', 'Límite superado'],
 };
 
+// En el escritorio la vista no se desplaza: cada tabla enseña las primeras filas y junta el resto.
+const FILAS = 3;
+function primeras(lista, nombreResto) {
+  if (lista.length <= FILAS + 1) return lista;
+  const resto = lista.slice(FILAS);
+  const suma = (k) => resto.reduce((t, f) => t + (f[k] || 0), 0);
+  const importe = suma('importe');
+  const llamadas = suma('llamadas');
+  return [...lista.slice(0, FILAS), {
+    modelo: `${nombreResto} (${resto.length})`, nombre: `${nombreResto} (${resto.length})`, pista: '', activa: null,
+    importe, llamadas, entrada: suma('entrada'), salida: suma('salida'), cacheLectura: suma('cacheLectura'), cacheEscritura: suma('cacheEscritura'),
+    porLlamada: llamadas ? importe / llamadas : null,
+  }];
+}
+
 const cifra = (titulo, valor, extra = '', clase = '') => `<div><dt>${titulo}</dt><dd class="${clase}">${valor}</dd>${extra ? `<p>${extra}</p>` : ''}</div>`;
 
 function grafica(dias) {
@@ -40,9 +55,10 @@ function grafica(dias) {
 function tablaModelos(modelos) {
   if (!modelos.length) return '<p class="tarjeta-cliente__sub">Aún no hay gasto este mes.</p>';
   return `<div class="tabla-scroll"><table class="tabla-cliente tabla-gasto">
-    <thead><tr><th>Modelo</th><th>Llamadas</th><th>Entrada</th><th>Caché (lee / escribe)</th><th>Salida</th><th>Coste</th><th>Por llamada</th></tr></thead>
-    <tbody>${modelos.map((m) => `<tr><td>${escapar(m.modelo)}</td><td>${entero(m.llamadas)}</td><td>${corto(m.entrada)}</td>
-      <td>${corto(m.cacheLectura)} / ${corto(m.cacheEscritura)}</td><td>${corto(m.salida)}</td><td><strong>${dinero(m.importe)}</strong></td><td>${porLlamada(m.porLlamada)}</td></tr>`).join('')}</tbody>
+    <thead><tr><th>Modelo</th><th>Llamadas</th><th>Tokens</th><th>Coste</th><th>Por llamada</th></tr></thead>
+    <tbody>${primeras(modelos, 'Otros modelos').map((m) => `<tr><td title="${escapar(m.modelo)}">${escapar(m.modelo)}</td><td>${entero(m.llamadas)}</td>
+      <td title="Entrada ${corto(m.entrada)} · caché ${corto(m.cacheLectura)} leída, ${corto(m.cacheEscritura)} escrita · salida ${corto(m.salida)}">${corto(m.entrada + m.cacheLectura + m.cacheEscritura + m.salida)}</td>
+      <td><strong>${dinero(m.importe)}</strong></td><td>${porLlamada(m.porLlamada)}</td></tr>`).join('')}</tbody>
   </table></div>`;
 }
 
@@ -50,7 +66,7 @@ function tablaClaves(claves) {
   if (!claves.length) return '<p class="tarjeta-cliente__sub">Ninguna clave ha gastado este mes.</p>';
   return `<div class="tabla-scroll"><table class="tabla-cliente tabla-gasto">
     <thead><tr><th>Clave de API</th><th>Llamadas</th><th>Coste</th><th>Por llamada</th></tr></thead>
-    <tbody>${claves.map((k) => `<tr><td>${escapar(k.nombre)}${k.pista ? `<br><small>${escapar(k.pista)}</small>` : ''}${k.activa === false ? ' <span class="estado estado--dudas">Inactiva</span>' : ''}</td>
+    <tbody>${primeras(claves, 'Otras claves').map((k) => `<tr><td title="${escapar(k.pista || k.nombre)}">${escapar(k.nombre)}${k.pista ? ` <small>${escapar(k.pista.slice(-4))}</small>` : ''}${k.activa === false ? ' <span class="estado estado--dudas">Inactiva</span>' : ''}</td>
       <td>${entero(k.llamadas)}</td><td><strong>${dinero(k.importe)}</strong></td><td>${porLlamada(k.porLlamada)}</td></tr>`).join('')}</tbody>
   </table></div>`;
 }
@@ -79,8 +95,8 @@ function htmlCuenta(c) {
       ${cifra('Tokens', corto(t.total), `${corto(t.entrada)} entrada · ${corto(t.salida)} salida · ${corto(t.cacheLectura)} caché`)}
     </dl>
     ${barraLimite}
-    <h3 class="gasto__titulo">Gasto por día</h3>
-    ${grafica(c.dias)}
+    <div class="cuenta-api__dias"><h3 class="gasto__titulo">Gasto por día</h3>
+    ${grafica(c.dias)}</div>
     <h3 class="gasto__titulo">Por modelo</h3>
     ${tablaModelos(c.modelos)}
     <h3 class="gasto__titulo">Por clave de API</h3>
