@@ -1,0 +1,358 @@
+// Pestaña «Clientes»: la gestión común de los admins de cliente. La lista enseña cada cliente
+// con su resumen; «#clientes/<id>/<sección>» abre uno con sus usuarios, tickets, auditoría,
+// tráfico, logs e informes. Todo se lee al momento de la base de datos de ese cliente.
+import { api, enlace, escapar } from './util.js';
+
+const vista = document.querySelector('[data-vista="clientes"]');
+const lista = vista.querySelector('[data-clientes]');
+const contenedorLista = vista.querySelector('[data-clientes-lista]');
+const avisos = vista.querySelector('[data-avisos-clientes]');
+const ficha = vista.querySelector('[data-cliente]');
+const cuerpo = vista.querySelector('[data-cliente-cuerpo]');
+const dialogo = document.querySelector('[data-dialogo-cliente]');
+const form = dialogo.querySelector('[data-form-cliente]');
+const errorForm = dialogo.querySelector('[data-error-cliente]');
+
+const SECCIONES = ['usuarios', 'tickets', 'auditoria', 'trafico', 'logs', 'informe'];
+const ESTADOS_TICKET = { nueva: 'Nueva', en_analisis: 'En análisis', aceptada: 'Aceptada', hecha: 'Hecha', descartada: 'Descartada' };
+const CLASE_TICKET = { nueva: 'pendiente', en_analisis: 'en-curso', aceptada: 'en-curso', hecha: 'hecha', descartada: 'descartada' };
+const ACCIONES = { login: 'Entra', logout: 'Sale', crear: 'Crea', actualizar: 'Cambia', eliminar: 'Borra' };
+
+let datos = null;
+let actual = { id: null, seccion: 'usuarios' };
+let peticion = 0;
+
+const num = (n) => (n == null ? '—' : Number(n).toLocaleString('es-ES'));
+const fecha = (iso, conHora = true) => (iso
+  ? new Date(iso).toLocaleString('es-ES', conHora ? { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' } : { day: 'numeric', month: 'short', year: 'numeric' })
+  : '—');
+const vacio = (texto) => `<p class="cliente__vacio">${escapar(texto)}</p>`;
+const sinModulo = (que) => vacio(`Este cliente no tiene ${que} en su admin.`);
+
+// ── Lista ──
+
+function htmlTarjeta(c) {
+  const r = c.resumen;
+  const oficina = datos.proyectos.find((p) => p.id === c.proyecto_id);
+  const cifras = r
+    ? `<dl class="tarjeta-cliente__cifras">
+        <div><dt>Usuarios</dt><dd>${num(r.usuarios)}</dd></div>
+        <div><dt>Tickets abiertos</dt><dd class="${r.ticketsAbiertos ? 'destaca' : ''}">${num(r.ticketsAbiertos)}</dd></div>
+        <div><dt>Incidencias</dt><dd class="${r.incidenciasAbiertas ? 'alerta' : ''}">${num(r.incidenciasAbiertas)}</dd></div>
+        <div><dt>Visitas 30 días</dt><dd>${num(r.visitas30)}</dd></div>
+        <div><dt>Accesos 7 días</dt><dd>${num(r.accesos7)}</dd></div>
+      </dl>`
+    : `<p class="tarjeta-cliente__error">${escapar(c.error || 'No se ha podido leer.')}</p>`;
+  return `<li><a class="tarjeta-cliente" href="#clientes/${escapar(c.id)}/usuarios">
+    <div class="tarjeta-cliente__cabeza"><h2>${escapar(c.nombre)}</h2>
+      <span class="estado ${r ? 'estado--activo' : 'estado--dudas'}">${r ? 'Conectado' : 'Sin conexión'}</span></div>
+    <p class="tarjeta-cliente__sub">${oficina ? `Oficina ${escapar(oficina.nombre)} · ` : ''}${escapar(c.supabase_url.replace('https://', ''))}</p>
+    ${cifras}</a></li>`;
+}
+
+function pintarLista() {
+  avisos.innerHTML = (datos.avisos || []).map((a) => `<div class="aviso">${escapar(a)}</div>`).join('');
+  lista.innerHTML = datos.clientes.length
+    ? datos.clientes.map(htmlTarjeta).join('')
+    : '<li class="cargando">Aún no hay clientes. Pulsa «＋ Cliente» y pega la URL y la clave secreta del Supabase de su admin.</li>';
+}
+
+async function cargarLista() {
+  lista.setAttribute('aria-busy', 'true');
+  try {
+    datos = await api('/api/clientes');
+    pintarLista();
+  } catch (error) {
+    avisos.innerHTML = `<div class="aviso"><strong>No se pueden leer los clientes.</strong> ${escapar(error.message)}</div>`;
+    if (!datos) lista.innerHTML = '';
+  } finally {
+    lista.setAttribute('aria-busy', 'false');
+  }
+}
+
+// ── Secciones de un cliente ──
+
+function htmlUsuarios(usuarios) {
+  if (!usuarios.length) return vacio('Este cliente no tiene usuarios.');
+  return `<div class="tabla-scroll"><table class="tabla-cliente">
+    <thead><tr><th>Usuario</th><th>Rol</th><th>Secciones</th><th>Último acceso</th><th>Alta</th><th></th></tr></thead>
+    <tbody>${usuarios.map((u) => `<tr data-usuario-cliente="${escapar(u.id)}">
+      <td><strong>${escapar(u.nombre || u.email)}</strong>${u.nombre ? `<br><small>${escapar(u.email)}</small>` : ''}</td>
+      <td>${u.superAdmin ? '<span class="estado estado--en-curso">Super admin</span> ' : ''}${escapar(u.roles.join(', ') || '—')}</td>
+      <td><small>${u.superAdmin ? 'Todas' : escapar(u.secciones.map((s) => s.clave + (s.editar ? '' : ' (ver)')).join(', ') || 'Ninguna')}</small></td>
+      <td>${fecha(u.ultimoAcceso)}</td>
+      <td>${fecha(u.creado, false)}</td>
+      <td>${u.superAdmin ? '' : `<button type="button" class="btn btn--ghost btn--mini" data-bloquear="${u.bloqueado ? '0' : '1'}">${u.bloqueado ? 'Desbloquear' : 'Bloquear'}</button>`}
+        ${u.bloqueado ? '<span class="estado estado--dudas">Bloqueado</span>' : ''}</td>
+    </tr>`).join('')}</tbody></table></div>
+    <p class="cliente__nota">Para dar de alta usuarios o cambiar sus permisos sigue valiendo la pantalla «Usuarios» de su admin; aquí se ve todo y se bloquea el acceso.</p>`;
+}
+
+function htmlTickets(tickets) {
+  if (tickets === null) return sinModulo('tickets');
+  if (!tickets.length) return vacio('No hay tickets.');
+  const opciones = (estado) => Object.entries(ESTADOS_TICKET).map(([v, t]) => `<option value="${v}"${v === estado ? ' selected' : ''}>${t}</option>`).join('');
+  return `<ul class="tickets">${tickets.map((t) => `<li class="ticket" data-ticket="${escapar(t.id)}">
+    <div class="ticket__cabeza"><strong>${escapar(t.titulo)}</strong>
+      <span class="estado estado--${CLASE_TICKET[t.estado] || 'pendiente'}">${escapar(ESTADOS_TICKET[t.estado] || t.estado)}</span>
+      ${['alta', 'urgente'].includes(t.prioridad) ? `<span class="estado estado--dudas">${escapar(t.prioridad)}</span>` : ''}</div>
+    <p class="ticket__meta">${escapar(t.creado_por_nombre || t.creado_por_email || 'Alguien')} · ${escapar(t.modulo)} · ${fecha(t.created_at)}${enlace(t.linear_url) ? ` · <a href="${enlace(t.linear_url)}" target="_blank" rel="noopener">Linear</a>` : ''}</p>
+    <details><summary>Ver descripción${t.analisis?.resumen ? ' y análisis' : ''}</summary>
+      <p class="ticket__texto">${escapar(t.descripcion)}</p>
+      ${t.analisis?.resumen ? `<p class="ticket__texto"><strong>Análisis de la IA:</strong> ${escapar(t.analisis.resumen)}</p>` : ''}</details>
+    <div class="ticket__acciones">
+      <label class="filtro">Estado <select data-estado-ticket>${opciones(t.estado)}</select></label>
+      ${t.estado === 'descartada' && t.motivo_descarte ? `<small>Motivo: ${escapar(t.motivo_descarte)}</small>` : ''}
+      <p class="error" data-error-ticket role="alert" hidden></p>
+    </div></li>`).join('')}</ul>`;
+}
+
+function htmlAuditoria(filas) {
+  if (filas === null) return sinModulo('auditoría');
+  if (!filas.length) return vacio('Nada en los últimos 30 días.');
+  return `<div class="tabla-scroll"><table class="tabla-cliente">
+    <thead><tr><th>Cuándo</th><th>Quién</th><th>Qué</th><th>Dónde</th></tr></thead>
+    <tbody>${filas.map((f) => `<tr><td>${fecha(f.created_at)}</td><td>${escapar(f.actor_email || 'Sistema')}</td>
+      <td>${escapar(ACCIONES[f.accion] || f.accion)}</td><td><small>${escapar(f.tabla || '')}${f.registro_id ? ` · ${escapar(String(f.registro_id).slice(0, 8))}` : ''}</small></td></tr>`).join('')}</tbody></table></div>
+    <p class="cliente__nota">Últimos 30 días (hasta 300 movimientos).</p>`;
+}
+
+const barras = (filas) => {
+  const max = Math.max(1, ...filas.map((f) => f.visitas));
+  return `<ol class="barras">${filas.map((f) => `<li><span class="barras__nombre" title="${escapar(f.nombre)}">${escapar(f.nombre)}</span>
+    <span class="barras__barra" style="--ancho:${Math.round((f.visitas / max) * 100)}%"></span><span class="barras__num">${num(f.visitas)}</span></li>`).join('')}</ol>`;
+};
+
+function htmlTrafico(t) {
+  if (t === null) return sinModulo('tráfico web');
+  if (!t.diario.length) return vacio('Sin visitas en los últimos 30 días (o aún no se ha sincronizado).');
+  const total = t.diario.reduce((s, d) => s + d.visitas, 0);
+  const max = Math.max(1, ...t.diario.map((d) => d.visitas));
+  const bloque = (titulo, filas) => (filas.length ? `<section class="trafico__bloque"><h3>${titulo}</h3>${barras(filas)}</section>` : '');
+  return `<p class="trafico__total"><strong>${num(total)}</strong> visitas en 30 días</p>
+    <div class="grafica" role="img" aria-label="Visitas por día">${t.diario.map((d) => `<span style="--alto:${Math.max(2, Math.round((d.visitas / max) * 100))}%" title="${escapar(d.fecha)}: ${num(d.visitas)} visitas"></span>`).join('')}</div>
+    <div class="trafico">${bloque('Páginas', t.paginas)}${bloque('Dispositivos', t.dispositivos)}${bloque('Países', t.paises)}${bloque('De dónde vienen', t.origenes)}</div>`;
+}
+
+function htmlLogs({ incidencias, fallos }) {
+  if (incidencias === null && !fallos.length) return sinModulo('logs');
+  const inc = incidencias === null ? '' : incidencias.length
+    ? `<div class="tabla-scroll"><table class="tabla-cliente"><thead><tr><th>Incidencia</th><th>Gravedad</th><th>Estado</th><th>Veces</th><th>Última</th></tr></thead>
+      <tbody>${incidencias.map((i) => `<tr><td><strong>${escapar(i.titulo)}</strong><br><small>${escapar(i.tipo)} · ${escapar(i.fuente)} · ${escapar(i.entorno)}</small></td>
+        <td><span class="estado ${['error', 'critico'].includes(i.gravedad) ? 'estado--dudas' : ''}">${escapar(i.gravedad)}</span></td><td>${escapar(i.estado)}</td>
+        <td>${num(i.ocurrencias)}</td><td>${fecha(i.ultima_vez)}</td></tr>`).join('')}</tbody></table></div>`
+    : vacio('Sin incidencias en la web.');
+  const fal = fallos.length
+    ? `<h3>Fallos internos del admin</h3><ul class="lista-simple">${fallos.map((f) => `<li>${fecha(f.created_at)} · <strong>${escapar(f.tipo)}</strong>${f.usuario ? ` · ${escapar(f.usuario)}` : ''}${f.ultimo_error ? `<br><small>${escapar(f.ultimo_error)}</small>` : ''}</li>`).join('')}</ul>`
+    : '';
+  return `${incidencias === null ? '' : '<h3>Incidencias de la web</h3>'}${inc}${fal}`;
+}
+
+const mesAnterior = () => {
+  const d = new Date();
+  d.setDate(1);
+  d.setMonth(d.getMonth() - 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+};
+const FILAS_INFORME = [
+  ['accesos', 'Accesos al admin'], ['usuariosActivos', 'Usuarios que entraron'], ['cambios', 'Cambios guardados'],
+  ['ticketsNuevos', 'Tickets nuevos'], ['ticketsHechos', 'Tickets resueltos'], ['visitas', 'Visitas a la web'], ['incidenciasNuevas', 'Incidencias nuevas en la web'],
+];
+
+function htmlInforme(inf, mes) {
+  return `<form class="informe__form" data-form-informe><label class="filtro">Mes <input type="month" name="mes" value="${escapar(mes)}" required></label>
+      <button type="submit" class="btn btn--ghost btn--mini">Ver</button>
+      ${inf ? '<button type="button" class="btn btn--amber btn--mini" data-csv-informe>Descargar CSV</button>' : ''}</form>
+    ${inf ? `<table class="tabla-cliente informe"><tbody>${FILAS_INFORME.map(([k, t]) => `<tr><th>${t}</th><td>${num(inf[k])}</td></tr>`).join('')}</tbody></table>
+      <p class="cliente__nota">«—» es que este cliente no tiene ese módulo.</p>` : ''}`;
+}
+
+let ultimoInforme = null;
+
+async function cargarSeccion() {
+  const { id, seccion } = actual;
+  const yo = ++peticion;
+  vista.querySelectorAll('[data-sub-cliente]').forEach((b) => {
+    const activa = b.dataset.subCliente === seccion;
+    b.setAttribute('aria-selected', String(activa));
+    b.tabIndex = activa ? 0 : -1;
+  });
+  cuerpo.setAttribute('aria-busy', 'true');
+  cuerpo.innerHTML = '<p class="cargando">Leyendo su base de datos…</p>';
+  try {
+    if (seccion === 'informe') {
+      const mes = actual.mes || mesAnterior();
+      const r = await api(`/api/clientes?id=${encodeURIComponent(id)}&vista=informe&mes=${mes}`);
+      if (yo !== peticion) return;
+      ultimoInforme = r.informe;
+      cuerpo.innerHTML = htmlInforme(r.informe, mes);
+      return;
+    }
+    const r = await api(`/api/clientes?id=${encodeURIComponent(id)}&vista=${seccion}`);
+    if (yo !== peticion) return;
+    const pintores = { usuarios: htmlUsuarios, tickets: htmlTickets, auditoria: htmlAuditoria, trafico: htmlTrafico, logs: htmlLogs };
+    cuerpo.innerHTML = pintores[seccion](r.datos);
+  } catch (error) {
+    if (yo !== peticion) return;
+    cuerpo.innerHTML = `<div class="aviso"><strong>No se ha podido leer.</strong> ${escapar(error.message)}</div>`;
+  } finally {
+    if (yo === peticion) cuerpo.setAttribute('aria-busy', 'false');
+  }
+}
+
+function pintarCabecera(c) {
+  vista.querySelector('[data-cliente-nombre]').textContent = c.nombre;
+  vista.querySelector('[data-cliente-enlaces]').innerHTML = [
+    enlace(c.web) ? `<a href="${enlace(c.web)}" target="_blank" rel="noopener">Web</a>` : '',
+    enlace(c.admin_url) ? `<a href="${enlace(c.admin_url)}" target="_blank" rel="noopener">Su admin</a>` : '',
+  ].filter(Boolean).join(' · ');
+}
+
+// «#clientes» o «#clientes/<id>/<sección>».
+export async function cargarClientes(id = '', seccion = '') {
+  if (!id) {
+    actual = { id: null, seccion: 'usuarios' };
+    ficha.hidden = true;
+    contenedorLista.hidden = false;
+    await cargarLista();
+    return;
+  }
+  contenedorLista.hidden = true;
+  ficha.hidden = false;
+  if (!datos) await cargarLista();
+  const cliente = datos?.clientes.find((c) => c.id === id);
+  if (!cliente) {
+    cuerpo.innerHTML = '<div class="aviso">Ese cliente no existe.</div>';
+    return;
+  }
+  pintarCabecera(cliente);
+  const cambia = actual.id !== id || actual.seccion !== seccion;
+  actual = { ...actual, id, seccion: SECCIONES.includes(seccion) ? seccion : 'usuarios' };
+  if (cambia) cargarSeccion();
+}
+
+// ── Acciones ──
+
+async function cambiarEstadoTicket(select) {
+  const li = select.closest('[data-ticket]');
+  const error = li.querySelector('[data-error-ticket]');
+  let motivo = null;
+  if (select.value === 'descartada') {
+    motivo = prompt('¿Por qué se descarta? Lo verá quien lo envió.');
+    if (!motivo) { cargarSeccion(); return; }
+  }
+  select.disabled = true;
+  error.hidden = true;
+  try {
+    await api('/api/clientes', { method: 'POST', body: { id: actual.id, accion: 'ticket', ticketId: li.dataset.ticket, estado: select.value, motivo } });
+    cargarSeccion();
+  } catch (err) {
+    error.textContent = err.message;
+    error.hidden = false;
+    select.disabled = false;
+  }
+}
+
+async function bloquear(boton) {
+  const fila = boton.closest('[data-usuario-cliente]');
+  const bloquearlo = boton.dataset.bloquear === '1';
+  if (bloquearlo && !confirm('¿Bloquear a este usuario? No podrá entrar en el admin del cliente hasta que lo desbloquees.')) return;
+  boton.disabled = true;
+  try {
+    await api('/api/clientes', { method: 'POST', body: { id: actual.id, accion: 'bloqueo', usuarioId: fila.dataset.usuarioCliente, bloquear: bloquearlo } });
+    cargarSeccion();
+  } catch (err) {
+    alert(err.message);
+    boton.disabled = false;
+  }
+}
+
+function descargarCsv() {
+  const cliente = datos.clientes.find((c) => c.id === actual.id);
+  const filas = [['Cliente', 'Mes', ...FILAS_INFORME.map(([, t]) => t)], [cliente.nombre, ultimoInforme.mes, ...FILAS_INFORME.map(([k]) => ultimoInforme[k] ?? '')]];
+  const csv = filas.map((f) => f.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([`﻿${csv}`], { type: 'text/csv;charset=utf-8' }));
+  a.download = `informe-${cliente.nombre.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${ultimoInforme.mes}.csv`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function abrirDialogo(cliente = null) {
+  form.reset();
+  errorForm.hidden = true;
+  dialogo.querySelector('[data-titulo]').textContent = cliente ? `Editar ${cliente.nombre}` : 'Nuevo cliente';
+  const select = form.elements.proyectoId;
+  select.innerHTML = `<option value="">Sin oficina</option>${(datos?.proyectos || []).map((p) => `<option value="${escapar(p.id)}">${escapar(p.nombre)}</option>`).join('')}`;
+  form.elements.id.value = cliente?.id || '';
+  form.elements.nombre.value = cliente?.nombre || '';
+  select.value = cliente?.proyecto_id || '';
+  form.elements.supabaseUrl.value = cliente?.supabase_url || '';
+  form.elements.web.value = cliente?.web || '';
+  form.elements.adminUrl.value = cliente?.admin_url || '';
+  form.elements.clave.required = !cliente;
+  form.elements.clave.placeholder = cliente ? `Guardada (${cliente.pista}). Déjala vacía para no cambiarla.` : 'sb_secret_… o la service_role (eyJ…)';
+  dialogo.querySelector('[data-borrar-cliente]').hidden = !cliente;
+  dialogo.showModal();
+}
+
+async function guardarDialogo(e) {
+  e.preventDefault();
+  const boton = form.querySelector('button[type="submit"]');
+  const valores = Object.fromEntries(new FormData(form));
+  boton.disabled = true;
+  errorForm.hidden = true;
+  try {
+    const { cliente } = await api('/api/clientes', { method: 'PUT', body: { ...valores, id: valores.id || undefined } });
+    dialogo.close();
+    datos = null;
+    location.hash = `#clientes/${cliente.id}/usuarios`;
+    if (actual.id === cliente.id) { actual.id = null; cargarClientes(cliente.id, 'usuarios'); }
+  } catch (err) {
+    errorForm.textContent = err.message;
+    errorForm.hidden = false;
+  } finally {
+    boton.disabled = false;
+  }
+}
+
+async function borrarDialogo() {
+  const id = form.elements.id.value;
+  if (!id || !confirm('¿Quitar este cliente del panel? Su admin y su base de datos no se tocan; solo se olvida la conexión.')) return;
+  try {
+    await api('/api/clientes', { method: 'DELETE', body: { id } });
+    dialogo.close();
+    datos = null;
+    location.hash = '#clientes';
+  } catch (err) {
+    errorForm.textContent = err.message;
+    errorForm.hidden = false;
+  }
+}
+
+export function iniciarClientes() {
+  vista.querySelector('[data-nuevo-cliente]').addEventListener('click', () => abrirDialogo());
+  vista.querySelector('[data-editar-cliente]').addEventListener('click', () => abrirDialogo(datos?.clientes.find((c) => c.id === actual.id)));
+  vista.querySelector('[data-recargar-cliente]').addEventListener('click', cargarSeccion);
+  vista.querySelector('[data-subpestanas-cliente]').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-sub-cliente]');
+    if (b) location.hash = `#clientes/${actual.id}/${b.dataset.subCliente}`;
+  });
+  cuerpo.addEventListener('change', (e) => {
+    if (e.target.matches('[data-estado-ticket]')) cambiarEstadoTicket(e.target);
+  });
+  cuerpo.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-bloquear]');
+    if (b) bloquear(b);
+    if (e.target.closest('[data-csv-informe]')) descargarCsv();
+  });
+  cuerpo.addEventListener('submit', (e) => {
+    if (!e.target.matches('[data-form-informe]')) return;
+    e.preventDefault();
+    actual.mes = e.target.elements.mes.value;
+    cargarSeccion();
+  });
+  form.addEventListener('submit', guardarDialogo);
+  dialogo.querySelector('[data-borrar-cliente]').addEventListener('click', borrarDialogo);
+  dialogo.querySelectorAll('[data-cerrar]').forEach((b) => b.addEventListener('click', () => dialogo.close()));
+}

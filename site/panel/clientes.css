@@ -1,0 +1,68 @@
+/* Pestaña «Clientes»: tarjetas de cada cliente y su ficha con usuarios, tickets, auditoría, tráfico, logs e informes. */
+.clientes { list-style: none; margin: 20px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+.tarjeta-cliente { display: block; height: 100%; border: 2px solid var(--linea); background: var(--noche-2); padding: 16px 18px; color: var(--claro); text-decoration: none; }
+.tarjeta-cliente:hover, .tarjeta-cliente:focus-visible { border-color: var(--ambar); color: var(--claro); outline: none; }
+.tarjeta-cliente__cabeza { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.tarjeta-cliente h2 { margin: 0; font-family: var(--font-display); font-size: 20px; letter-spacing: -0.02em; }
+.tarjeta-cliente__sub { margin: 4px 0 14px; font-size: 12px; opacity: 0.7; overflow-wrap: anywhere; }
+.tarjeta-cliente__cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 10px; margin: 0; }
+.tarjeta-cliente__cifras div { border-top: 1px solid var(--linea); padding-top: 6px; }
+.tarjeta-cliente__cifras dt { font-size: 11px; opacity: 0.7; }
+.tarjeta-cliente__cifras dd { margin: 2px 0 0; font-family: var(--font-display); font-size: 22px; font-weight: 600; }
+.tarjeta-cliente__cifras .destaca { color: var(--ambar); }
+.tarjeta-cliente__cifras .alerta { color: #ff8a7a; }
+.tarjeta-cliente__error { margin: 0; font-size: 13px; color: #ff8a7a; }
+
+.cliente { margin-top: 16px; }
+.cliente__cabeza { display: flex; align-items: center; gap: 8px 20px; flex-wrap: wrap; margin-bottom: 14px; }
+.cliente__nombre { margin: 0; font-family: var(--font-display); font-size: 28px; letter-spacing: -0.03em; }
+.cliente__enlaces { font-size: 13px; }
+.cliente__botones { display: flex; gap: 8px; margin-left: auto; }
+.cliente [data-subpestanas-cliente] { overflow-x: auto; scrollbar-width: none; }
+.cliente__cuerpo { border: 2px solid var(--linea); border-top: 0; background: var(--noche-2); padding: 18px; min-height: 200px; }
+.cliente__cuerpo h3 { margin: 18px 0 10px; font-family: var(--font-display); font-size: 15px; }
+.cliente__cuerpo h3:first-child { margin-top: 0; }
+.cliente__vacio { margin: 0; font-size: 14px; opacity: 0.75; }
+.cliente__nota { margin: 12px 0 0; font-size: 12px; opacity: 0.7; }
+
+.tabla-scroll { overflow-x: auto; }
+.tabla-cliente { width: 100%; border-collapse: collapse; font-size: 13px; }
+.tabla-cliente th, .tabla-cliente td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--linea); vertical-align: top; }
+.tabla-cliente thead th { font-size: 11px; font-weight: 500; opacity: 0.7; white-space: nowrap; }
+.tabla-cliente small { opacity: 0.75; }
+.tabla-cliente td .estado { margin-left: 4px; }
+.tabla-cliente.informe { max-width: 520px; margin-top: 14px; }
+.tabla-cliente.informe td { text-align: right; font-family: var(--font-display); font-size: 16px; }
+
+.tickets { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.ticket { border: 1px solid var(--linea); padding: 12px 14px; background: var(--noche); }
+.ticket__cabeza { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ticket__meta { margin: 4px 0 6px; font-size: 12px; opacity: 0.75; }
+.ticket details summary { cursor: pointer; font-size: 12px; color: var(--ambar); }
+.ticket__texto { white-space: pre-wrap; font-size: 13px; line-height: 1.6; margin: 8px 0 0; }
+.ticket__acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; font-size: 12px; }
+.ticket__acciones .error { margin: 0; }
+
+.trafico__total { margin: 0 0 10px; font-size: 14px; }
+.trafico__total strong { font-family: var(--font-display); font-size: 26px; color: var(--ambar); }
+.grafica { display: flex; align-items: flex-end; gap: 2px; height: 120px; border-bottom: 1px solid var(--linea); margin-bottom: 18px; }
+.grafica span { flex: 1; height: var(--alto); background: var(--ambar); min-width: 3px; }
+.trafico { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
+.trafico__bloque h3 { margin-top: 0; }
+.barras { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+.barras li { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.barras__nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.barras__barra { height: 8px; width: var(--ancho); background: var(--ambar); }
+.barras__num { text-align: right; }
+
+.lista-simple { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.7; }
+.informe__form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.informe__form input { background: var(--noche); border: 2px solid var(--linea); color: var(--claro); padding: 6px 8px; font: inherit; font-size: 13px; color-scheme: dark; }
+.ticket select { background: var(--noche); border: 2px solid var(--linea); color: var(--claro); padding: 4px 6px; font-size: 12px; }
+
+@media (max-width: 640px) {
+  .clientes { grid-template-columns: 1fr; }
+  .cliente__botones { margin-left: 0; }
+  .cliente__cuerpo { padding: 12px; }
+  .cliente [data-subpestanas-cliente] [role="tab"] { flex: none; padding: 10px 12px; }
+}

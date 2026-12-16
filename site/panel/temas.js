@@ -1,5 +1,5 @@
 // Aspecto de cada oficina: color, suelo, mesas, decoración pixel-art y logo en la pared.
-// El color y el logo se pueden cambiar desde Notion (columnas «Color» y «Logo» de Proyectos).
+// El color y el logo se pueden cambiar en cada proyecto (columnas «color» y «logo»).
 import { enlace, escapar } from './util.js';
 
 const PALETA_BASE = { s: '#5c5f66', k: '#3b3e44', w: '#e8e4dc', f: '#8b8f96', g: '#2f5d3a', r: '#7a2032', o: '#e0b33a', x: '#a8801f', c: '#9fd3e6', h: '#eaf7fb', l: '#6bd17a', b: '#5b8bd9', y: '#f2d264', p: '#e58bb5', t: '#9ad4bd', m: '#6b4a2b' };

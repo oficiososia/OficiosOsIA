@@ -1,7 +1,7 @@
 // Chat con el equipo de producto (pestaña «Equipo de producto»). Miguel y Pablo preguntan
 // cómo van las tareas; el equipo contesta cuando se ejecuta /producto en Claude Code.
 import { sprite } from './sprites.js';
-import { api, enlace, escapar } from './util.js';
+import { api, enlaceTarea, escapar } from './util.js';
 
 const ROLES = { CTO: 'cto', PM: 'pm', PO: 'po' };
 const NOMBRES = { CTO: 'CTO', PM: 'Project Manager', PO: 'Product Owner' };
@@ -19,7 +19,6 @@ let mensajes = [];
 let titulos = new Map();
 
 const hora = (iso) => (iso ? new Date(iso).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
-const urlTarea = (id) => `https://app.notion.com/p/${id.replace(/-/g, '')}`;
 
 function htmlMensaje(m) {
   const rol = ROLES[m.autor?.toUpperCase()];
@@ -28,7 +27,7 @@ function htmlMensaje(m) {
     : `<span class="mensaje__autor">${escapar(m.autor || 'Tú')}</span>`;
   const meta = [m.proyecto && `<span class="etiqueta">${escapar(m.proyecto)}</span>`, `<time datetime="${escapar(m.creado || '')}">${escapar(hora(m.creado))}</time>`].filter(Boolean).join('');
   const tareas = m.tareas.length
-    ? `<ul class="mensaje__tareas">${m.tareas.map((id) => `<li><a href="${enlace(urlTarea(id))}" target="_blank" rel="noopener">${escapar(titulos.get(id.replace(/-/g, '')) || 'Ver tarea en Notion')}</a></li>`).join('')}</ul>`
+    ? `<ul class="mensaje__tareas">${m.tareas.map((id) => `<li>${enlaceTarea({ id }, titulos.get(id.replace(/-/g, '')) || 'Ver tarea')}</li>`).join('')}</ul>`
     : '';
   const espera = !m.deEquipo && m.estado === 'Pendiente' ? '<span class="mensaje__espera">Esperando respuesta del equipo</span>' : '';
   return `<li class="mensaje ${m.deEquipo ? 'mensaje--equipo' : 'mensaje--persona'}">

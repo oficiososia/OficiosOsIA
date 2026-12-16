@@ -24,7 +24,7 @@ function htmlProyecto(p) {
     : '<span class="estado estado--pausado">Sin conectar</span>';
   const detalle = c
     ? `<p class="conexion__detalle">Token ${escapar(c.pista)} · guardada el ${escapar(fecha(c.actualizada))}<br><code>${escapar(c.disparador.replace('https://api.anthropic.com/v1/claude_code/routines/', '…/'))}</code></p>`
-    : `<p class="conexion__detalle">Aún no puedes lanzar sus tareas en la nube.${p.repo ? '' : ' <strong>Ojo:</strong> este proyecto no tiene «Repositorio» en Notion y la sesión no sabría dónde trabajar.'}</p>`;
+    : `<p class="conexion__detalle">Aún no puedes lanzar sus tareas en la nube.${p.repo ? '' : ' <strong>Ojo:</strong> este proyecto no tiene repositorio y la sesión no sabría dónde trabajar.'}</p>`;
   return `<li class="conexion" data-proyecto="${escapar(p.id)}">
     <div class="conexion__cabeza"><div><h2 class="conexion__nombre">${escapar(p.nombre)}</h2>
       ${enlace(p.repo) ? `<a class="conexion__repo" href="${enlace(p.repo)}" target="_blank" rel="noopener">${escapar(repoCorto(p.repo))}</a>` : ''}</div>${estado}</div>
@@ -44,7 +44,7 @@ function pintar() {
   avisos.innerHTML = (datos.avisos || []).map((a) => `<div class="aviso">${escapar(a)}</div>`).join('');
   lista.innerHTML = datos.proyectos.length
     ? datos.proyectos.map(htmlProyecto).join('')
-    : '<li class="cargando">No hay proyectos en la base «Proyectos» de Notion.</li>';
+    : '<li class="cargando">Aún no hay proyectos.</li>';
 }
 
 export async function cargarConexiones() {
