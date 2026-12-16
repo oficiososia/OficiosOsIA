@@ -17,6 +17,7 @@ beforeEach(() => {
   process.env.PANEL_USUARIOS = 'Miguel:clave-de-prueba,Pablo:clave-de-prueba';
   delete process.env.NOTION_TOKEN;
   delete process.env.SUPABASE_URL;
+  delete process.env.SUPABASE_SECRET_KEY;
 });
 
 const protegida = (ruta) => config.matcher.some((p) => new RegExp(`^${p}$`).test(ruta));
@@ -48,23 +49,65 @@ test('con sesión válida, el middleware deja pasar sin indexar ni cachear', asy
 const pedirLogin = (cuerpo) =>
   login.fetch(new Request('https://panel.test/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) }));
 
-test('Miguel y Pablo entran con su contraseña y reciben la cookie de sesión', async () => {
-  for (const usuario of ['Miguel', 'pablo']) {
-    const respuesta = await pedirLogin({ usuario, contrasena: 'clave-de-prueba' });
-    assert.equal(respuesta.status, 200);
-    assert.match(respuesta.headers.get('set-cookie'), /^panel_sesion=/);
+// Supabase Auth falso: solo acepta pablo@ y miguel@ con «clave-de-prueba».
+function authFalso() {
+  const original = globalThis.fetch;
+  const llamadas = [];
+  globalThis.fetch = async (url, opciones = {}) => {
+    llamadas.push({ url: String(url), opciones });
+    const { email, password } = JSON.parse(opciones.body || '{}');
+    if (!String(url).endsWith('/auth/v1/token?grant_type=password') || password !== 'clave-de-prueba' || !/^(pablo|miguel)@/.test(email)) {
+      return Response.json({ error_code: 'invalid_credentials', msg: 'Invalid login credentials' }, { status: 400 });
+    }
+    const meta = email.startsWith('pablo') ? { nombre: 'Pablo' } : {};
+    return Response.json({ access_token: 'x', user: { email, user_metadata: meta } });
+  };
+  return { llamadas, restaurar: () => { globalThis.fetch = original; } };
+}
+
+const conSupabase = () => {
+  process.env.SUPABASE_URL = 'https://base.test';
+  process.env.SUPABASE_SECRET_KEY = 'sb_secret_prueba';
+};
+
+test('Miguel y Pablo entran con su correo de Supabase y reciben la cookie de sesión', async () => {
+  conSupabase();
+  delete process.env.SESION_SECRETO;
+  const auth = authFalso();
+  try {
+    const pablo = await pedirLogin({ correo: ' Pablo@oficios.test ', contrasena: 'clave-de-prueba' });
+    assert.equal(pablo.status, 200);
+    assert.deepEqual(await pablo.json(), { usuario: 'Pablo' }, 'el nombre sale de los metadatos');
+    assert.match(pablo.headers.get('set-cookie'), /^panel_sesion=/);
+    assert.equal(auth.llamadas[0].opciones.headers.apikey, 'sb_secret_prueba');
+    assert.equal(JSON.parse(auth.llamadas[0].opciones.body).email, 'pablo@oficios.test');
+    const miguel = await pedirLogin({ correo: 'miguel@oficios.test', contrasena: 'clave-de-prueba' });
+    assert.deepEqual(await miguel.json(), { usuario: 'Miguel' }, 'sin metadatos, la parte del correo');
+    const cookie = miguel.headers.get('set-cookie').split(';')[0];
+    const oficinaResp = await middleware(new Request('https://panel.test/admin', { headers: { cookie } }));
+    assert.equal(oficinaResp.headers.get('x-middleware-next'), '1', 'la cookie vale sin SESION_SECRETO');
+  } finally {
+    auth.restaurar();
   }
 });
 
 test('una contraseña incorrecta no da sesión', async () => {
-  const respuesta = await pedirLogin({ usuario: 'Pablo', contrasena: 'mal' });
-  assert.equal(respuesta.status, 401);
-  assert.equal(respuesta.headers.get('set-cookie'), null);
+  conSupabase();
+  const auth = authFalso();
+  try {
+    const respuesta = await pedirLogin({ correo: 'pablo@oficios.test', contrasena: 'mal' });
+    assert.equal(respuesta.status, 401);
+    assert.equal(respuesta.headers.get('set-cookie'), null);
+    assert.equal((await pedirLogin({ correo: '', contrasena: 'x' })).status, 400);
+  } finally {
+    auth.restaurar();
+  }
 });
 
-test('sin SESION_SECRETO el login se niega en vez de firmar con un secreto conocido', async () => {
+test('sin Supabase configurado el login se niega en vez de firmar con un secreto conocido', async () => {
   delete process.env.SESION_SECRETO;
-  const respuesta = await pedirLogin({ usuario: 'Pablo', contrasena: 'clave-de-prueba' });
+  delete process.env.SUPABASE_SECRET_KEY;
+  const respuesta = await pedirLogin({ correo: 'pablo@oficios.test', contrasena: 'clave-de-prueba' });
   assert.equal(respuesta.status, 503);
 });
 
