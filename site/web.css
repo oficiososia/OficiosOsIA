@@ -77,6 +77,12 @@ input, textarea, button { font: inherit; }
 .section { border-bottom: 2px solid var(--linea); }
 .section--light { background: var(--claro); color: var(--noche); border-bottom: 0; }
 .section--amber { background: var(--ambar); color: var(--noche); border-bottom: 0; }
+.section--grafito { background: var(--noche-2); }
+/* Pasos sobre fondo claro */
+.section--light .steps, .section--light .step { border-color: var(--noche); }
+.section--light .step__num { color: var(--ambar-oscuro); }
+.section--light .step__badge { background: var(--noche); color: var(--claro); }
+.section--light .step:first-child .step__badge { background: var(--ambar); color: var(--noche); }
 .section--light a { color: var(--ambar-oscuro); }
 .section__inner { padding-top: 96px; padding-bottom: 96px; display: flex; flex-direction: column; gap: 48px; }
 .head { display: grid; grid-template-columns: 1fr 2fr; gap: 32px; border-bottom: 2px solid var(--linea); padding-bottom: 24px; }
