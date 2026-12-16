@@ -9,10 +9,11 @@ import { iniciarMigrar } from './migrar.js';
 import { cargarOficina, iniciarOficina } from './oficina.js';
 import { iniciarProducto, mostrarSubpestana } from './producto.js';
 import { cargarTablero, iniciarTablero } from './tablero.js';
+import { iniciarSuperadmin } from './superadmin.js';
 import { abrirTarea, cerrarTarea, iniciarTarea } from './tarea.js';
 import { api } from './util.js';
 
-const VISTAS = ['dashboard', 'oficina', 'becarios', 'producto', 'modulos', 'tareas', 'espacio', 'apis', 'clientes', 'paneles', 'mockup', 'configuracion', 'conexiones'];
+const VISTAS = ['dashboard', 'oficina', 'becarios', 'producto', 'modulos', 'tareas', 'espacio', 'apis', 'clientes', 'paneles', 'mockup', 'configuracion', 'conexiones', 'superadmin'];
 // «Paneles» usa la misma vista que «Clientes», con sus propias secciones.
 const VISTA_DE = { paneles: 'clientes' };
 // La oficina, el tablero y el espacio ocupan la pantalla entera sin scroll de página; producto y becarios sí se desplazan.
@@ -27,6 +28,10 @@ function mostrarVista() {
   document.body.classList.toggle('panel--fija', FIJAS.has(actual));
   // «APIs» cabe entera en la pantalla del escritorio (en el móvil se desplaza).
   document.body.classList.toggle('panel--apis', actual === 'apis');
+  // «Superadmin de clientes» también cabe entera: un cliente cada vez y desplazamiento solo dentro de cada bloque.
+  document.body.classList.toggle('panel--superadmin', actual === 'superadmin');
+  // En Ajustes nada desplaza la página en el escritorio: «Nube» también cabe entera.
+  document.body.classList.toggle('panel--nube', actual === 'conexiones');
   if (actual === 'tareas') {
     cargarTablero();
     // «#tareas/<id>»: la ficha de esa tarea encima del tablero.
@@ -103,4 +108,5 @@ iniciarConexiones();
 iniciarEspacio();
 iniciarClientes();
 iniciarApis();
+iniciarSuperadmin();
 cargarOficina();

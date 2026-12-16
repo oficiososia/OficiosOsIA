@@ -46,6 +46,7 @@
       <a href="#mockup" data-pestana="mockup"><svg class="pestanas__icono" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="1" width="14" height="2"/><rect x="1" y="3" width="2" height="12"/><rect x="13" y="3" width="2" height="12"/><rect x="3" y="13" width="10" height="2"/><rect x="4" y="5" width="4" height="4"/><rect x="9" y="5" width="3" height="1"/><rect x="9" y="7" width="3" height="1"/><rect x="4" y="10" width="8" height="1"/></svg><span class="pestanas__num" aria-hidden="true">09</span><span class="texto-largo">MockUp</span><span class="texto-corto">MockUp</span></a>
       <a href="#configuracion" data-pestana="configuracion"><svg class="pestanas__icono" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="7" y="1" width="2" height="3"/><rect x="7" y="12" width="2" height="3"/><rect x="1" y="7" width="3" height="2"/><rect x="12" y="7" width="3" height="2"/><rect x="4" y="4" width="8" height="8"/><rect class="hueco" x="6" y="6" width="4" height="4"/></svg><span class="pestanas__num" aria-hidden="true">10</span><span class="texto-largo">Configuración</span><span class="texto-corto">Ajustes</span></a>
       <a href="#conexiones" data-pestana="conexiones" data-padre="configuracion" class="pestanas__sub"><span class="texto-largo">Nube</span><span class="texto-corto">Nube</span></a>
+      <a href="#superadmin" data-pestana="superadmin" data-padre="configuracion" class="pestanas__sub"><span class="texto-largo">Superadmin de clientes</span><span class="texto-corto">Superadmin</span></a>
     </nav>
     <div class="panel-cabecera__usuario">
       <span class="panel-cabecera__avatar" aria-hidden="true" data-inicial></span>
@@ -75,7 +76,7 @@
       <li><a class="acceso" href="#clientes"><span class="acceso__num">07</span><h2>Clientes</h2><p>Gasto, informes, logs, auditoría, tráfico web y reseñas de cada cliente.</p></a></li>
       <li><a class="acceso" href="#paneles"><span class="acceso__num">08</span><h2>Paneles</h2><p>Los usuarios y el control de los paneles de cada cliente.</p></a></li>
       <li><a class="acceso" href="#mockup"><span class="acceso__num">09</span><h2>MockUp</h2><p>Maquetas y prototipos.</p><span class="acceso__sub">Próximamente</span></a></li>
-      <li><a class="acceso" href="#configuracion"><span class="acceso__num">10</span><h2>Configuración</h2><p>Los ajustes del panel.</p><span class="acceso__sub">Nube</span></a></li>
+      <li><a class="acceso" href="#configuracion"><span class="acceso__num">10</span><h2>Configuración</h2><p>Los ajustes del panel.</p><span class="acceso__sub">Nube · Superadmin de clientes</span></a></li>
     </ul>
   </section>
 
@@ -113,6 +114,7 @@
     </div>
     <ul class="accesos">
       <li><a class="acceso" href="#conexiones"><h2>Nube</h2><p>Tu tarea programada de Claude Code en cada proyecto, para que las tareas que asignas se hagan en la nube con tu suscripción.</p></a></li>
+      <li><a class="acceso" href="#superadmin"><h2>Superadmin de clientes</h2><p>El Supabase, el GitHub y el Vercel de cada cliente desde aquí, con las credenciales del .env de tu portátil.</p></a></li>
     </ul>
   </section>
 
@@ -297,6 +299,47 @@
         </ol>
         <p>Cada lanzamiento abre una sesión en tu cuenta que puedes seguir y contestar desde la app de Claude. Gasta tu suscripción como una sesión normal. Hay un límite de 30 lanzamientos por hora en cada tarea programada y de 100 por cuenta. El token se guarda cifrado y no vuelve a salir del servidor.</p>
         <p class="enviada" data-prompt-copiado role="status" hidden></p>
+      </aside>
+    </div>
+  </section>
+  <!-- Superadmin de clientes: Supabase, GitHub y Vercel de cada cliente con las credenciales del .env local. -->
+  <section class="vista" data-vista="superadmin" aria-labelledby="titulo-superadmin" hidden>
+    <div class="vista__cabecera">
+      <div>
+        <p class="vista__eyebrow">10 · Configuración</p>
+        <h1 id="titulo-superadmin">Superadmin de clientes</h1>
+        <p>El Supabase, el GitHub y el Vercel de cada cliente, aunque estén en cuentas ajenas. Las credenciales salen del <code>.env</code> de tu portátil: el navegador lo lee, los tokens se quedan solo en esta pestaña y <strong>no se guardan en ningún sitio</strong>. Al cerrar o recargar, se olvidan.</p>
+      </div>
+      <div class="superadmin__carga">
+        <label class="btn btn--amber superadmin__elegir">Cargar .env<input type="file" data-env-archivo hidden></label>
+        <button type="button" class="btn btn--ghost" data-superadmin-ver-guia aria-expanded="false" hidden>Cómo es el .env</button>
+        <button type="button" class="btn btn--ghost" data-env-olvidar hidden>Olvidar</button>
+      </div>
+    </div>
+    <div class="avisos" data-avisos-superadmin></div>
+    <div class="superadmin__pestanas" role="tablist" aria-label="Clientes del .env" data-superadmin-pestanas hidden></div>
+    <div class="conexiones superadmin__cuerpo">
+      <ul class="conexiones__lista superadmin__lista" data-superadmin hidden></ul>
+      <aside class="como conexiones__guia superadmin__guia" data-superadmin-guia>
+        <p><strong>Carga tu .env para empezar</strong> (también puedes soltarlo aquí).</p>
+        <h2>Cómo es el .env</h2>
+        <p>Una línea por dato. Cada cliente lleva delante su prefijo y dos guiones bajos:</p>
+        <pre class="superadmin__plantilla">CRISTALERIABV__NOMBRE="Cristalería BV"
+CRISTALERIABV__SUPABASE_URL=https://xxxx.supabase.co
+CRISTALERIABV__SUPABASE_ACCESS_TOKEN=sbp_…
+CRISTALERIABV__GITHUB_REPO=cuenta/repo
+CRISTALERIABV__GITHUB_TOKEN=github_pat_…
+CRISTALERIABV__VERCEL_PROJECT=nombre-o-prj_…
+CRISTALERIABV__VERCEL_TEAM=slug-o-team_…
+CRISTALERIABV__VERCEL_TOKEN=…
+CRISTALERIABV__STRIPE_SECRET_KEY=…</pre>
+        <ol>
+          <li><strong>Supabase:</strong> <em>Personal Access Token</em> de su cuenta en supabase.com/dashboard/account/tokens.</li>
+          <li><strong>GitHub:</strong> token <em>fine-grained</em> solo para su repo, con lectura y escritura en Contents y Pull requests.</li>
+          <li><strong>Vercel:</strong> token de su cuenta en vercel.com/account/settings/tokens, limitado a su equipo.</li>
+          <li>Cualquier otra línea (Stripe, Resend…) sale como variable del .env y se puede subir a su Vercel con un clic.</li>
+        </ol>
+        <p>En el Mac el .env está oculto: en la ventana de elegir archivo pulsa <kbd>Cmd</kbd>+<kbd>Mayús</kbd>+<kbd>.</kbd> para verlo.</p>
       </aside>
     </div>
   </section>
