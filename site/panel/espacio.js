@@ -3,6 +3,7 @@
 // de datos (tabla, kanban o lista) o la fila de una base (propiedades, contenido y comentarios).
 // Rutas: #espacio · #espacio/<id> · #espacio/papelera
 import { controlPropiedad, identificador, pintarBase } from './base.js';
+import { cerrarCajas, pintarCaja } from './caja.js';
 import { crearEditor } from './editor.js';
 import { api, escapar } from './util.js';
 
@@ -24,12 +25,15 @@ const estado = {
   actual: null, // respuesta de GET ?id=
   editor: null,
   base: null,
+  caja: null,
   vistas: JSON.parse(localStorage.getItem('espacio:vistas') || '{}'),
   ruta: null,
 };
 
 const porId = () => new Map(estado.arbol.map((p) => [p.id, p]));
 const hijosDe = (id) => estado.arbol.filter((p) => (p.padre_id || null) === id).sort((a, b) => a.orden - b.orden);
+// Icono por defecto de cada tipo de página.
+const iconoDe = (p) => p.icono || (p.tipo === 'base' ? '🗂️' : p.tipo === 'caja' ? '🔐' : '📄');
 const ir = (id) => { location.hash = id ? `#espacio/${id}` : '#espacio'; };
 
 function aviso(texto, tipo = 'aviso') {
@@ -65,8 +69,8 @@ function pintarArbol() {
     return `<li data-nodo="${escapar(p.id)}" draggable="true">
       <div class="arbol__fila${p.id === actual ? ' arbol__fila--activa' : ''}" style="--nivel:${nivel}"${p.id === actual ? ' aria-current="page"' : ''}>
         <button type="button" class="arbol__flecha" data-plegar aria-label="${abierto ? 'Plegar' : 'Desplegar'}" aria-expanded="${abierto}"${hijos.length || p.tipo === 'pagina' ? '' : ' disabled'}>${hijos.length ? (abierto ? '▾' : '▸') : '·'}</button>
-        <a href="#espacio/${escapar(p.id)}" class="arbol__enlace"><span class="arbol__icono">${escapar(p.icono || (p.tipo === 'base' ? '🗂️' : '📄'))}</span><span class="arbol__titulo">${escapar(p.titulo || 'Sin título')}</span></a>
-        <button type="button" class="arbol__accion" data-subpagina aria-label="Añadir subpágina" title="Añadir subpágina"${p.tipo === 'base' ? ' hidden' : ''}>＋</button>
+        <a href="#espacio/${escapar(p.id)}" class="arbol__enlace"><span class="arbol__icono">${escapar(iconoDe(p))}</span><span class="arbol__titulo">${escapar(p.titulo || 'Sin título')}</span></a>
+        <button type="button" class="arbol__accion" data-subpagina aria-label="Añadir subpágina" title="Añadir subpágina"${p.tipo !== 'pagina' ? ' hidden' : ''}>＋</button>
         <button type="button" class="arbol__accion" data-archivar aria-label="Mover a la papelera" title="Mover a la papelera">🗑</button>
       </div>
       ${hijos.length && abierto ? `<ul>${hijos.map((h) => nodo(h, nivel + 1)).join('')}</ul>` : ''}
@@ -182,7 +186,7 @@ buscarEl.addEventListener('input', () => {
     try {
       const { resultados } = await api(`/api/espacio?buscar=${encodeURIComponent(q)}`);
       resultadosEl.innerHTML = resultados.length
-        ? resultados.map((r) => `<li><a href="#espacio/${escapar(r.id)}">${escapar(r.icono || (r.tipo === 'base' ? '🗂️' : '📄'))} ${escapar(r.titulo || 'Sin título')}${r.base_id ? ' <small>fila de una base</small>' : ''}</a></li>`).join('')
+        ? resultados.map((r) => `<li><a href="#espacio/${escapar(r.id)}">${escapar(iconoDe(r))} ${escapar(r.titulo || 'Sin título')}${r.base_id ? ' <small>fila de una base</small>' : ''}</a></li>`).join('')
         : '<li class="espacio__sin-resultados">Nada con ese título.</li>';
       resultadosEl.hidden = false;
     } catch (error) { aviso(error.message, 'error'); }
@@ -200,6 +204,7 @@ resultadosEl.addEventListener('click', (e) => {
 // Un guardado cada vez; los cambios que llegan mientras tanto se juntan en el siguiente.
 let pendientes = {};
 let enVuelo = null;
+let fallo = null;
 
 function guardarPagina(cambios) {
   Object.assign(pendientes, cambios);
@@ -223,9 +228,10 @@ async function vaciar() {
         nodo.icono = guardada.icono;
         pintarArbol();
       }
-      marcarGuardado(`Guardado · ${new Date(guardada.editada_en).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`);
+      marcarGuardado(`${guardada.tipo === 'caja' ? 'Guardado cifrado' : 'Guardado'} · ${new Date(guardada.editada_en).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`);
     } catch (error) {
       pendientes = {};
+      fallo = error;
       if (error.datos?.pagina) {
         aviso(error.message, 'error');
         estado.actual.pagina = error.datos.pagina;
@@ -245,12 +251,26 @@ async function soltarPagina() {
   estado.editor = null;
   estado.base?.destruir();
   estado.base = null;
+  estado.caja?.guardarYa();
   if (enVuelo) await enVuelo;
+  // Al salir de una caja fuerte se cierra: la llave se olvida.
+  estado.caja?.destruir();
+  estado.caja = null;
+  cerrarCajas();
+}
+
+// Guarda el sobre cifrado de la caja abierta por la misma cola que el resto de cambios (así
+// el título y el contenido no se pisan la versión). A diferencia de guardarPagina, un fallo se
+// devuelve a quien guarda: al crear la caja no se puede dar por buena si no se guardó.
+async function guardarCaja(caja) {
+  fallo = null;
+  await guardarPagina({ caja });
+  if (fallo) throw fallo;
 }
 
 // ── Pintar la página abierta ──
 function cabecera({ pagina, migas, base }) {
-  const ruta = [...migas.map((m) => `<a href="#espacio/${escapar(m.id)}">${escapar(m.icono || '📄')} ${escapar(m.titulo || 'Sin título')}</a>`)];
+  const ruta = [...migas.map((m) => `<a href="#espacio/${escapar(m.id)}">${escapar(iconoDe(m))} ${escapar(m.titulo || 'Sin título')}</a>`)];
   const id = base ? identificador(pagina, base) : '';
   return `<div class="pagina__barra">
       <nav class="pagina__migas" aria-label="Ruta">${ruta.join('<span aria-hidden="true">/</span>') || '<span>Espacio</span>'}</nav>
@@ -258,7 +278,7 @@ function cabecera({ pagina, migas, base }) {
       <button type="button" class="boton-texto" data-archivar-pagina>Papelera</button>
     </div>
     <div class="pagina__cabeza">
-      <button type="button" class="pagina__icono${!pagina.icono && pagina.base_id ? ' pagina__icono--vacio' : ''}" data-icono aria-label="Cambiar icono">${escapar(pagina.icono || (pagina.base_id ? '☺' : pagina.tipo === 'base' ? '🗂️' : '📄'))}</button>
+      <button type="button" class="pagina__icono${!pagina.icono && pagina.base_id ? ' pagina__icono--vacio' : ''}" data-icono aria-label="Cambiar icono">${escapar(pagina.icono || (pagina.base_id ? '☺' : iconoDe(pagina)))}</button>
       ${id ? `<span class="pagina__id">${escapar(id)}</span>` : ''}
       <h1 class="pagina__titulo" contenteditable="plaintext-only" spellcheck="true" data-titulo data-placeholder="Sin título">${escapar(pagina.titulo)}</h1>
     </div>`;
@@ -288,14 +308,18 @@ function pintarPagina() {
   const { pagina, base } = datos;
   estado.editor?.destruir();
   estado.base?.destruir();
+  // Si se vuelve a pintar la misma caja (p. ej. tras un aviso de versión), sigue abierta.
+  estado.caja?.destruir({ olvidar: false });
   estado.editor = null;
   estado.base = null;
+  estado.caja = null;
   const esBase = pagina.tipo === 'base';
-  principal.innerHTML = `<article class="pagina${esBase ? ' pagina--base' : ''}">
+  const esCaja = pagina.tipo === 'caja';
+  principal.innerHTML = `<article class="pagina${esBase ? ' pagina--base' : ''}${esCaja ? ' pagina--caja' : ''}">
     ${cabecera(datos)}
     ${base ? '<div class="pagina__propiedades" data-propiedades></div>' : ''}
-    ${esBase ? '<div class="base" data-base></div>' : '<div class="editor-bloques" data-editor></div>'}
-    ${esBase ? '' : comentarios(datos.comentarios || [])}
+    ${esBase ? '<div class="base" data-base></div>' : esCaja ? '<p class="caja__aviso-titulo">El título y el icono se ven sin contraseña; lo de dentro va cifrado.</p><div data-caja></div>' : '<div class="editor-bloques" data-editor></div>'}
+    ${esBase || esCaja ? '' : comentarios(datos.comentarios || [])}
   </article>`;
 
   const titulo = principal.querySelector('[data-titulo]');
@@ -316,7 +340,9 @@ function pintarPagina() {
 
   if (base) pintarPropiedades(principal.querySelector('[data-propiedades]'), pagina, base);
 
-  if (esBase) {
+  if (esCaja) {
+    estado.caja = pintarCaja(principal.querySelector('[data-caja]'), { pagina, guardar: guardarCaja, aviso });
+  } else if (esBase) {
     const vistaId = estado.vistas[pagina.id];
     estado.base = pintarBase(principal.querySelector('[data-base]'), {
       base: pagina,
@@ -419,7 +445,7 @@ function elegirIcono(boton) {
     const b = e.target.closest('[data-emoji]');
     if (!b) return;
     const icono = b.dataset.emoji;
-    boton.textContent = icono || (estado.actual.pagina.base_id ? '☺' : estado.actual.pagina.tipo === 'base' ? '🗂️' : '📄');
+    boton.textContent = icono || (estado.actual.pagina.base_id ? '☺' : iconoDe(estado.actual.pagina));
     boton.classList.toggle('pagina__icono--vacio', !icono && Boolean(estado.actual.pagina.base_id));
     guardarPagina({ icono });
     caja.remove();
@@ -441,8 +467,9 @@ function pintarInicio() {
       <button type="button" class="tarjeta-crear" data-crear-inicio="pagina"><span>📄</span><strong>Página</strong><small>Documento con bloques</small></button>
       <button type="button" class="tarjeta-crear" data-crear-inicio="base"><span>🗂️</span><strong>Base de datos</strong><small>Tabla y kanban, como Notion</small></button>
       <button type="button" class="tarjeta-crear" data-crear-inicio="issues"><span>🎯</span><strong>Issues</strong><small>Numeradas, como Linear</small></button>
+      <button type="button" class="tarjeta-crear" data-crear-inicio="caja"><span>🔐</span><strong>Caja fuerte</strong><small>Cifrada, se abre con contraseña</small></button>
     </div>
-    ${recientes.length ? `<h2>Editado hace poco</h2><ul class="espacio-inicio__recientes">${recientes.map((p) => `<li><a href="#espacio/${escapar(p.id)}">${escapar(p.icono || (p.tipo === 'base' ? '🗂️' : '📄'))} ${escapar(p.titulo || 'Sin título')}</a><small>${escapar(new Date(p.editada_en).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}</small></li>`).join('')}</ul>` : ''}
+    ${recientes.length ? `<h2>Editado hace poco</h2><ul class="espacio-inicio__recientes">${recientes.map((p) => `<li><a href="#espacio/${escapar(p.id)}">${escapar(iconoDe(p))} ${escapar(p.titulo || 'Sin título')}</a><small>${escapar(new Date(p.editada_en).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}</small></li>`).join('')}</ul>` : ''}
   </div>`;
   principal.querySelectorAll('[data-crear-inicio]').forEach((b) => b.addEventListener('click', () => crear({ plantilla: b.dataset.crearInicio, ...(b.dataset.crearInicio === 'issues' ? { prefijo: 'OSI' } : {}) }).catch((error) => aviso(error.message, 'error'))));
   principal.querySelector('[data-montar]')?.addEventListener('click', async (e) => {
@@ -459,7 +486,7 @@ async function pintarPapelera() {
   const lista = principal.querySelector('[data-papelera]');
   const { paginas } = await api('/api/espacio?papelera=1');
   lista.removeAttribute('aria-busy');
-  lista.innerHTML = paginas.length ? paginas.map((p) => `<li data-id="${escapar(p.id)}"><span>${escapar(p.icono || (p.tipo === 'base' ? '🗂️' : '📄'))} ${escapar(p.titulo || 'Sin título')}${p.base_id ? ' <small>fila de una base</small>' : ''}</span><small>${escapar(p.editada_por || '')} · ${escapar(new Date(p.editada_en).toLocaleDateString('es-ES'))}</small><button type="button" class="btn btn--ghost" data-restaurar>Restaurar</button><button type="button" class="boton-texto" data-borrar-del-todo>Borrar para siempre</button></li>`).join('') : '<li class="cargando">La papelera está vacía.</li>';
+  lista.innerHTML = paginas.length ? paginas.map((p) => `<li data-id="${escapar(p.id)}"><span>${escapar(iconoDe(p))} ${escapar(p.titulo || 'Sin título')}${p.base_id ? ' <small>fila de una base</small>' : ''}</span><small>${escapar(p.editada_por || '')} · ${escapar(new Date(p.editada_en).toLocaleDateString('es-ES'))}</small><button type="button" class="btn btn--ghost" data-restaurar>Restaurar</button><button type="button" class="boton-texto" data-borrar-del-todo>Borrar para siempre</button></li>`).join('') : '<li class="cargando">La papelera está vacía.</li>';
   lista.addEventListener('click', async (e) => {
     const li = e.target.closest('[data-id]');
     if (!li) return;
@@ -510,6 +537,7 @@ export async function cargarEspacio(ruta = '') {
 export function iniciarEspacio() {
   addEventListener('beforeunload', (e) => {
     estado.editor?.guardarYa();
+    estado.caja?.guardarYa();
     if (enVuelo || Object.keys(pendientes).length) e.preventDefault();
   });
 }
