@@ -1,9 +1,9 @@
 // La oficina: una sala por proyecto, dividida en habitaciones (producto y los departamentos del
-// equipo: arranque, desarrollo, QA y testers, ciberseguridad, marketing y soporte IT), con los becarios en sus mesas según las tareas de Notion.
+// equipo: arranque, desarrollo, QA y testers, ciberseguridad, marketing y soporte IT), con los becarios en sus mesas según sus tareas.
 // Se ve una sala cada vez, a pantalla completa, y se cambia con las pestañas.
 import { ponerAvatares, sprite } from './sprites.js';
 import { decorado, estiloTema, logoPequeno, temaDe } from './temas.js';
-import { api, enlace, escapar, hora, normalizar } from './util.js';
+import { api, enlace, enlaceTarea, escapar, hora, normalizar } from './util.js';
 
 const ESTADOS = { trabajando: 'Trabajando', bloqueado: 'En espera', 'en-cola': 'Durmiendo, con tareas pendientes', libre: 'Durmiendo, sin tareas' };
 // Sin nada en marcha, los becarios duermen en su mesa.
@@ -17,13 +17,14 @@ const LEYENDA = `<ul class="leyenda" aria-label="Leyenda">
   <li><span class="leyenda__marca leyenda__marca--trabajando"></span>Trabajando</li>
   <li><span class="leyenda__marca leyenda__marca--bloqueado"></span>En espera</li>
   <li><span class="leyenda__marca leyenda__marca--libre"></span>Durmiendo</li></ul>`;
-const ALTO_TEXTO = 84; // nombre, tarea (dos líneas) y fase bajo cada mesa
+const ALTO_TEXTO = 84; // nombre, tarea (dos líneas) y fase bajo cada mesa (estimación inicial)
 const ALTO_CARTEL = 30; // cartel con el nombre de cada habitación
 const HUECO = 10; // entre habitaciones
 // Si las mesas quedarían más pequeñas que esto (móvil, o muchos departamentos en una pantalla
 // baja), las habitaciones se apilan a lo ancho y el suelo se desplaza.
 const U_MINIMO = 46;
 const U_APILADA = 54;
+const ANCHO_APILADA = 120; // ancho de cada mesa apilada (--ancho-apilada en panel.css)
 const CLAVE_SALA = 'panel-sala';
 
 let datos = null;
@@ -51,6 +52,48 @@ function guardarSala(clave) {
   try { localStorage.setItem(CLAVE_SALA, clave); } catch {}
 }
 
+// ── Crear y editar proyectos ──
+const dialogoProyecto = document.querySelector('[data-dialogo-proyecto]');
+const formProyecto = document.querySelector('[data-form-proyecto]');
+const errorProyecto = document.querySelector('[data-error-proyecto]');
+
+function abrirProyecto(p) {
+  formProyecto.reset();
+  errorProyecto.hidden = true;
+  dialogoProyecto.querySelector('[data-titulo]').textContent = p ? `Editar ${p.nombre}` : 'Nuevo proyecto';
+  formProyecto.id.value = p?.id || '';
+  formProyecto.nombre.value = p?.nombre || '';
+  formProyecto.clave.value = p ? (p.claveTexto || p.claves?.join(', ') || '') : '';
+  formProyecto.repo.value = p?.repo || '';
+  formProyecto.color.value = /^#[0-9a-f]{6}$/i.test(p?.color || '') ? p.color : '#ffb000';
+  formProyecto.orden.value = p?.orden ?? '';
+  formProyecto.logo.value = p?.logo || '';
+  dialogoProyecto.showModal();
+  formProyecto.nombre.focus();
+}
+
+async function guardarProyecto(e) {
+  e.preventDefault();
+  const boton = formProyecto.querySelector('[type="submit"]');
+  boton.disabled = true;
+  errorProyecto.hidden = true;
+  const f = formProyecto;
+  const cuerpo = { nombre: f.nombre.value, clave: f.clave.value, repo: f.repo.value || null, color: f.color.value, orden: f.orden.value, logo: f.logo.value || null };
+  try {
+    const { proyecto } = f.id.value
+      ? await api('/api/proyectos', { method: 'PATCH', body: { id: f.id.value, ...cuerpo } })
+      : await api('/api/proyectos', { method: 'POST', body: cuerpo });
+    dialogoProyecto.close();
+    salaActiva = proyecto.clave.split(',')[0].trim() || salaActiva;
+    cargarOficina();
+  } catch (error) {
+    errorProyecto.textContent = error.message;
+    errorProyecto.hidden = false;
+  } finally {
+    boton.disabled = false;
+  }
+}
+
 export async function cargarOficina() {
   salas.setAttribute('aria-busy', 'true');
   try {
@@ -69,10 +112,10 @@ export async function cargarOficina() {
 }
 
 function pintar() {
-  const lista = (datos.avisos || []).map((a) => `<div class="aviso"><strong>Notion:</strong> ${escapar(a)}</div>`);
-  // Si Notion ya ha dado un aviso, ese explica también por qué no se leen los equipos.
+  const lista = (datos.avisos || []).map((a) => `<div class="aviso"><strong>Datos:</strong> ${escapar(a)}</div>`);
+  // Si la base de datos ya ha dado un aviso, ese explica también por qué no se leen los equipos.
   if (!datos.guardable && !lista.length) {
-    lista.push('<div class="aviso"><strong>Equipos sin guardar.</strong> El panel no encuentra la base «Proyectos» de Notion: cada sala muestra solo a los becarios con tareas.</div>');
+    lista.push('<div class="aviso"><strong>Equipos sin guardar.</strong> El panel no puede leer los proyectos: cada sala muestra solo a los becarios con tareas.</div>');
   }
   avisos.innerHTML = lista.join('');
   const claves = ['producto', ...datos.proyectos.map((p) => p.clave)];
@@ -108,11 +151,12 @@ function pintarSala() {
 }
 
 // Mejor rejilla de mesas para un hueco: la que deja las mesas más grandes.
-function rejilla(n, ancho, alto) {
+// `texto`: lo que ocupa el texto bajo cada mesa (nombre, tarea, fase, «Fuera del equipo»).
+function rejilla(n, ancho, alto, texto = ALTO_TEXTO) {
   let mejor = { cols: n, filas: 1, u: 0 };
   for (let cols = 1; cols <= n; cols++) {
     const filas = Math.ceil(n / cols);
-    const u = Math.min(alto / filas - ALTO_TEXTO, (ancho / cols) * 0.62);
+    const u = Math.min((alto - 8 * (filas - 1)) / filas - texto, (ancho / cols) * 0.72);
     if (u > mejor.u) mejor = { cols, filas, u };
   }
   return mejor;
@@ -130,14 +174,31 @@ function cortes(n, filas) {
 
 // Reparte las habitaciones en filas y las mesas de cada una para que la sala quepa entera, sin
 // scroll y con todas las mesas del mismo tamaño. Cada habitación es tan ancha como mesas tiene.
+// El alto del texto bajo las mesas depende de los nombres y las tareas: se reparte con una
+// estimación, se mide lo que ocupa de verdad y, si no cabía, se reparte otra vez con lo medido.
 function distribuir() {
+  const medido = repartir(ALTO_TEXTO);
+  if (medido > ALTO_TEXTO) repartir(medido);
+}
+
+// Lo más alto que ocupa el texto de una mesa (todo el puesto menos la escena).
+function altoTextoMesas(casa) {
+  let max = 0;
+  for (const puesto of casa.querySelectorAll('.puesto')) {
+    const escenaPuesto = puesto.querySelector('.escena');
+    if (escenaPuesto) max = Math.max(max, puesto.offsetHeight - escenaPuesto.offsetHeight);
+  }
+  return Math.ceil(max);
+}
+
+function repartir(altoTexto) {
   const casa = salas.querySelector('.habitaciones');
-  if (!casa) return;
+  if (!casa) return 0;
   const cuartos = [...casa.children];
   const mesas = cuartos.map((c) => Math.max(1, c.querySelector('.puestos')?.children.length || 1));
   const ancho = casa.clientWidth;
   const alto = casa.clientHeight;
-  if (!ancho || !alto) return;
+  if (!ancho || !alto) return 0;
   let mejor = null;
   for (let filas = 1; filas <= cuartos.length; filas++) {
     for (const reparto of cortes(cuartos.length, filas)) {
@@ -151,7 +212,7 @@ function distribuir() {
         const libre = ancho - HUECO * (cuantos - 1);
         for (const k of indices) {
           const w = Math.floor((libre * mesas[k]) / total);
-          const r = rejilla(mesas[k], w - 16, altoFila - ALTO_CARTEL - 12);
+          const r = rejilla(mesas[k], w - 16, altoFila - ALTO_CARTEL - 12, altoTexto);
           plan[k] = { ...r, w, h: Math.floor(altoFila) };
           u = Math.min(u, r.u);
         }
@@ -163,7 +224,7 @@ function distribuir() {
   const apilar = mejor.u < U_MINIMO;
   casa.classList.toggle('habitaciones--apiladas', apilar);
   if (apilar) {
-    const cols = Math.max(1, Math.floor((ancho - 16) / (U_APILADA * 1.5 + 8)));
+    const cols = Math.max(1, Math.floor((ancho - 16) / (ANCHO_APILADA + 8)));
     cuartos.forEach((c, k) => {
       c.style.width = '100%';
       c.style.height = '';
@@ -173,7 +234,7 @@ function distribuir() {
       lista.style.setProperty('--filas', Math.ceil(mesas[k] / Math.min(cols, mesas[k])));
       lista.style.setProperty('--u', `${U_APILADA}px`);
     });
-    return;
+    return 0;
   }
   const u = `${Math.round(Math.min(mejor.u, 170))}px`;
   cuartos.forEach((c, k) => {
@@ -186,6 +247,7 @@ function distribuir() {
     lista.style.setProperty('--filas', filas);
     lista.style.setProperty('--u', u);
   });
+  return altoTextoMesas(casa);
 }
 
 function escena(id, estado, extra = '') {
@@ -213,7 +275,7 @@ function htmlSalaProducto() {
   const sala = { producto: true, nombre: 'Sala de producto' };
   const tema = temaDe(sala);
   return `<article class="sala sala--producto sala--${tema.id}" style="${estiloTema(tema)}">
-    <div class="sala__cabecera">${logoPequeno(sala, tema)}<div><h2 class="sala__nombre">Sala de producto</h2><p class="sala__meta">PO, PM y CTO convierten lo que pides en tareas de Notion. También tienen habitación en cada oficina.</p></div>
+    <div class="sala__cabecera">${logoPequeno(sala, tema)}<div><h2 class="sala__nombre">Sala de producto</h2><p class="sala__meta">PO, PM y CTO convierten lo que pides en tareas. También tienen habitación en cada oficina.</p></div>
     ${LEYENDA}<a class="sala__boton" href="#producto/pedir">Pasar una petición →</a></div>
     <div class="sala__suelo sala__suelo--${tema.suelo}">${decorado(sala, tema)}
     <div class="habitaciones"><section class="habitacion habitacion--producto" aria-label="Producto"><h3 class="habitacion__cartel"><span>Producto</span></h3>
@@ -250,11 +312,10 @@ function htmlHabitacion(p, i, h) {
 function htmlSala(p, i) {
   const meta = [`${p.abiertas} ${p.abiertas === 1 ? 'tarea abierta' : 'tareas abiertas'}`];
   if (enlace(p.repo)) meta.push(`<a href="${enlace(p.repo)}" target="_blank" rel="noopener">${escapar(repoCorto(p.repo))}</a>`);
-  if (enlace(p.url)) meta.push(`<a href="${enlace(p.url)}" target="_blank" rel="noopener">Notion</a>`);
   const habitaciones = [htmlHabitacionProducto(p), ...p.habitaciones.map((h) => htmlHabitacion(p, i, h))];
   if (!p.habitaciones.length) {
     habitaciones.push(`<section class="habitacion habitacion--vacia"><h3 class="habitacion__cartel"><span>Sin departamentos</span></h3>
-      <p class="habitacion__vacia">${datos.guardable && p.id ? 'Pulsa «Equipo» para añadir departamentos a esta oficina.' : 'Añade el proyecto a la base «Proyectos» de Notion para darle departamentos.'}</p></section>`);
+      <p class="habitacion__vacia">${datos.guardable && p.id ? 'Pulsa «Equipo» para añadir departamentos a esta oficina.' : 'Crea este proyecto en la pestaña «Nube» → Proyectos para darle departamentos.'}</p></section>`);
   }
   const bandeja = p.sinBecario.length
     ? `<button type="button" class="bandeja" data-bandeja="${i}"><span class="bandeja__papeles" aria-hidden="true"></span>${p.sinBecario.length} sin departamento</button>`
@@ -267,7 +328,7 @@ function htmlSala(p, i) {
     <div class="sala__cabecera">${logoPequeno(p, tema)}<div><h2 class="sala__nombre">${escapar(p.nombre)}</h2>
     <p class="sala__meta">${tema.sector ? `<span>${escapar(tema.sector)}</span><span aria-hidden="true">·</span>` : ''}${meta.join('<span aria-hidden="true">·</span>')}</p></div>
     ${LEYENDA}${nube}<button type="button" class="sala__boton sala__boton--principal" data-asignar="${i}"><span class="texto-largo">Asignar tareas</span><span class="texto-corto">Asignar</span></button>
-    <button type="button" class="sala__boton" data-equipo="${i}">Equipo</button></div>
+    <button type="button" class="sala__boton" data-equipo="${i}">Equipo</button>${p.id ? `<button type="button" class="sala__boton" data-editar-proyecto="${i}">Editar</button>` : ''}</div>
     <div class="sala__suelo sala__suelo--${tema.suelo}">${decorado(p, tema)}<div class="habitaciones">${habitaciones.join('')}</div>${bandeja}</div></article>`;
 }
 
@@ -279,7 +340,7 @@ function htmlPuesto(pu, i, j) {
   const etiqueta = `${b.nombre}: ${ESTADOS[pu.estado]}${pu.actual ? `, «${pu.actual.titulo}»` : ''}`;
   const extra = pu.estado === 'en-cola' ? `<span class="pila">${pu.tareas.length}</span>` : DORMIDOS.has(pu.estado) ? '' : '<span class="globo"></span>';
   const marca = pu.pausado ? '<span class="puesto__fuera">Pausado</span>' : pu.asignado ? '' : '<span class="puesto__fuera">Fuera del equipo</span>';
-  return `<button type="button" class="puesto puesto--${pu.estado}${pu.asignado ? '' : ' puesto--fuera'}${pu.pausado ? ' puesto--pausado' : ''}" data-puesto="${i}:${j}" aria-label="${escapar(etiqueta)}${pu.pausado ? ' (pausado)' : ''}">
+  return `<button type="button" class="puesto puesto--${pu.estado}${pu.asignado ? '' : ' puesto--fuera'}${pu.pausado ? ' puesto--pausado' : ''}" data-puesto="${i}:${j}" aria-label="${escapar(etiqueta)}${pu.pausado ? ' (pausado)' : pu.asignado ? '' : ' (fuera del equipo)'}">
     ${escena(pu.becario, pu.estado, extra)}
     <span class="puesto__nombre">${escapar(b.nombre)}</span>${tarea}${marca}</button>`;
 }
@@ -300,7 +361,7 @@ const botonLanzar = (i, t) => `<button type="button" class="boton-nube" data-lan
 function htmlTareas(tareas, proyecto, i) {
   if (!tareas.length) return '<p class="dialogo__nota">No tiene tareas abiertas en este proyecto.</p>';
   return `<ul class="lista-tareas">${tareas.map((t) => {
-    const titulo = enlace(t.url) ? `<a href="${enlace(t.url)}" target="_blank" rel="noopener">${escapar(t.titulo)}</a>` : escapar(t.titulo);
+    const titulo = enlaceTarea(t);
     const clase = t.estado === 'En progreso' ? ' etiqueta--trabajando' : t.estado === 'En espera' ? ' etiqueta--bloqueado' : '';
     const etiquetas = [`<span class="etiqueta${clase}">${escapar(t.estado || 'Sin estado')}</span>`];
     if (t.fase) etiquetas.push(`<span class="etiqueta">${escapar(t.fase)}</span>`);
@@ -338,7 +399,7 @@ function tareasPorHacer(proyecto) {
 }
 
 function filaTarea(t, control, extra = '') {
-  const titulo = enlace(t.url) ? `<a href="${enlace(t.url)}" target="_blank" rel="noopener">${escapar(t.titulo)}</a>` : escapar(t.titulo);
+  const titulo = enlaceTarea(t);
   const etiquetas = [`<span class="etiqueta">${escapar(t.estado)}</span>`];
   if (t.prioridad) etiquetas.push(`<span class="etiqueta">Prioridad ${escapar(t.prioridad.toLowerCase())}</span>`);
   return `<li class="asignar__fila">${control}<div class="asignar__tarea">${titulo}<span class="etiquetas">${etiquetas.join('')}</span></div>${extra}</li>`;
@@ -468,10 +529,10 @@ function abrirEquipo(i) {
   dialogoEquipo.dataset.indice = i;
   dialogoEquipo.querySelector('[data-titulo]').textContent = `Equipo · ${proyecto.nombre}`;
   dialogoEquipo.querySelector('[data-nota]').textContent = !datos.guardable
-    ? 'Para guardar equipos falta la base «Proyectos» de Notion. Puedes ver la selección, pero aún no guardarla.'
+    ? 'Para guardar equipos falta la tabla de proyectos. Puedes ver la selección, pero aún no guardarla.'
     : !proyecto.id
-      ? 'Este proyecto aparece en las tareas pero no en la base «Proyectos» de Notion. Añádelo allí para asignarle un equipo.'
-      : 'Producto está siempre. Añade los departamentos que trabajan en esta oficina y elige quién de cada uno. Se guarda en Notion, en la base «Proyectos».';
+      ? 'Este proyecto aparece en las tareas pero no está creado como proyecto. Créalo para asignarle un equipo.'
+      : 'Producto está siempre. Añade los departamentos que trabajan en esta oficina y elige quién de cada uno. Se guarda en el proyecto.';
   const opciones = dialogoEquipo.querySelector('[data-opciones]');
   opciones.innerHTML = datos.departamentos.map((d) => {
     const miembros = datos.becarios.filter((b) => b.departamento === d.id);
@@ -598,8 +659,13 @@ export function iniciarOficina() {
     const bandeja = e.target.closest('[data-bandeja]');
     if (bandeja) return abrirAsignar(Number(bandeja.dataset.bandeja));
     const asignar = e.target.closest('[data-asignar]');
-    if (asignar) abrirAsignar(Number(asignar.dataset.asignar));
+    if (asignar) return abrirAsignar(Number(asignar.dataset.asignar));
+    const editar = e.target.closest('[data-editar-proyecto]');
+    if (editar) abrirProyecto(datos.proyectos[Number(editar.dataset.editarProyecto)]);
   });
+  document.querySelector('[data-nuevo-proyecto]').addEventListener('click', () => abrirProyecto(null));
+  formProyecto.addEventListener('submit', guardarProyecto);
+  dialogoProyecto.querySelectorAll('[data-cerrar]').forEach((b) => b.addEventListener('click', () => dialogoProyecto.close()));
   for (const dialogo of [dialogoPuesto, dialogoEquipo, dialogoAsignar, dialogoLanzar]) {
     dialogo.addEventListener('click', (e) => {
       const lanzar = e.target.closest('[data-lanzar]');
@@ -631,7 +697,7 @@ export function iniciarOficina() {
       pintarSala();
     }
   });
-  // Notion cambia mientras los becarios trabajan: se refresca cada minuto si se está mirando.
+  // Las tareas cambian mientras los becarios trabajan: se refresca cada minuto si se está mirando.
   setInterval(() => {
     if (document.visibilityState === 'visible' && ![dialogoPuesto, dialogoEquipo, dialogoAsignar, dialogoLanzar].some((d) => d.open)) cargarOficina();
   }, 60_000);

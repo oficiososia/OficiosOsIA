@@ -1,4 +1,4 @@
-// Equipo de producto: el panel guarda la petición en Notion y la lista con su estado.
+// Equipo de producto: el panel guarda la petición en la base de datos y la lista con su estado.
 // La PO, el PM y el CTO la procesan en Claude Code con el skill /producto.
 // Tres subpestañas para no hacer scroll: Nueva petición, Peticiones y Chat.
 import { sprite } from './sprites.js';

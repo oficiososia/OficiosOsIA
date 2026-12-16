@@ -2,7 +2,7 @@
   "name": "oficiososia-panel",
   "private": true,
   "type": "module",
-  "description": "Panel interno de OficiosOsIA: oficina de becarios y equipo de producto conectados con Notion.",
+  "description": "Panel interno de OficiosOsIA: oficina de becarios, tareas, espacio de documentos y equipo de producto, con su propia base de datos.",
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "test": "node --test"

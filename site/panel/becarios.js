@@ -1,5 +1,5 @@
 // Pestaña «Becarios»: la ficha de cada becario (nombre, papel, avatar, instrucciones y pausa,
-// en la base «Becarios» de Notion) y en qué oficinas trabaja (base «Proyectos»).
+// en la tabla de becarios) y en qué oficinas trabaja (tabla de proyectos).
 import { ACCESORIOS, PEINADOS, ponerAvatares, sprite, spriteAvatar } from './sprites.js';
 import { api, escapar } from './util.js';
 
@@ -71,8 +71,8 @@ export async function cargarBecarios() {
     const nuevos = await api('/api/becarios');
     // Mientras llegaba se ha podido empezar a editar o guardar algo: entonces se descarta.
     if (desde !== version || ocupada()) return;
-    avisos.innerHTML = (nuevos.avisos || []).map((a) => `<div class="aviso"><strong>Notion:</strong> ${escapar(a)}</div>`).join('');
-    // Si en Notion no ha cambiado nada, no se repinta: así no se pierde el foco ni la posición en la tabla.
+    avisos.innerHTML = (nuevos.avisos || []).map((a) => `<div class="aviso"><strong>Datos:</strong> ${escapar(a)}</div>`).join('');
+    // Si no ha cambiado nada, no se repinta: así no se pierde el foco ni la posición en la tabla.
     if (datos && JSON.stringify(nuevos) === JSON.stringify(datos)) return;
     datos = nuevos;
     ponerAvatares(datos.becarios);
@@ -142,7 +142,7 @@ const miembros = (dep) => datos.becarios.filter((b) => b.departamento === dep).m
 // están algunos de sus becarios.
 function pintarEquipos() {
   if (!datos.proyectos.length) {
-    equipos.innerHTML = '<p class="dialogo__nota">No se encuentra la base «Proyectos» de Notion, así que aún no se pueden elegir equipos.</p>';
+    equipos.innerHTML = '<p class="dialogo__nota">No se pueden leer los proyectos, así que aún no se pueden elegir equipos.</p>';
     return;
   }
   const deps = datos.departamentos || [];
@@ -190,7 +190,7 @@ export function mostrarSubBecarios(sub = leerSub(), enfocar = false) {
 
 function pintarMatriz() {
   if (!datos.proyectos.length) {
-    matriz.innerHTML = '<p class="dialogo__nota">No se encuentra la base «Proyectos» de Notion, así que aún no se pueden elegir oficinas.</p>';
+    matriz.innerHTML = '<p class="dialogo__nota">No se pueden leer los proyectos, así que aún no se pueden elegir oficinas.</p>';
     actualizarPie();
     return;
   }
@@ -239,7 +239,7 @@ async function guardarOficinas() {
   version++;
   let hechos = 0;
   try {
-    // De uno en uno: Notion limita a unas 3 peticiones por segundo.
+    // De uno en uno, para saber cuál falla si falla alguno.
     for (const p of cambiados) {
       const equipo = datos.becarios.map((b) => b.id).filter((id) => marcadas.get(p.id).has(id));
       await api('/api/equipos', { method: 'PUT', body: { proyectoId: p.id, equipo } });
@@ -316,7 +316,7 @@ function abrirEditor(id) {
     : 'No sale en las oficinas (salvo donde aún tenga tareas abiertas) y no se pone a trabajar.';
   const nota = dialogo.querySelector('[data-nota]');
   nota.hidden = datos.fichasGuardables;
-  nota.textContent = datos.fichasGuardables ? '' : 'El panel no puede leer la base «Becarios» de Notion: puedes probar cambios, pero no guardarlos.';
+  nota.textContent = datos.fichasGuardables ? '' : 'El panel no puede leer la tabla de becarios: puedes probar cambios, pero no guardarlos.';
   dialogo.querySelector('[data-guardar-becario]').disabled = !datos.fichasGuardables;
   dialogo.querySelector('[data-error-becario]').hidden = true;
   pintarOpciones(b.avatar);

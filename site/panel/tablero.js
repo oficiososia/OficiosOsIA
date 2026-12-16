@@ -1,4 +1,5 @@
 // Tareas: el kanban de OficiosOS dentro del panel, con una columna por fase del flujo de los becarios.
+// Cada tarjeta abre su ficha (#tareas/<id>) y «Nueva tarea» la crea en Inbox.
 import { sprite } from './sprites.js';
 import { temaDe } from './temas.js';
 import { api, enlace, escapar, hora } from './util.js';
@@ -23,7 +24,7 @@ function opciones(select, valores, etiqueta = (v) => v) {
 }
 
 function tarjeta(t) {
-  const titulo = enlace(t.url) ? `<a href="${enlace(t.url)}" target="_blank" rel="noopener">${escapar(t.titulo)}</a>` : escapar(t.titulo);
+  const titulo = `<a href="#tareas/${escapar(t.id)}">${t.clave ? `<span class="tarjeta__clave">${escapar(t.clave)}</span> ` : ''}${escapar(t.titulo)}</a>`;
   const etiquetas = [];
   if (t.estado && t.columna !== 'Cerrada') {
     const clase = t.estado === 'En progreso' ? ' etiqueta--trabajando' : t.estado === 'En espera' ? ' etiqueta--bloqueado' : '';
@@ -35,7 +36,7 @@ function tarjeta(t) {
   const becarios = t.becarios?.length
     ? `<span class="tarjeta__becarios">${t.becarios.map((id) => `<span class="tarjeta__becario">${sprite(id, { dormido: t.estado !== 'En progreso' })}${escapar(nombres[id] || id)}</span>`).join('')}</span>`
     : '';
-  const subtareas = t.subtareas ? `<span class="tarjeta__subtareas" title="Subtareas en Notion: no salen en el tablero">↳ ${t.subtareas} ${t.subtareas === 1 ? 'subtarea' : 'subtareas'}</span>` : '';
+  const subtareas = t.subtareas ? `<span class="tarjeta__subtareas" title="Las subtareas se ven en la ficha de la tarea">↳ ${t.subtareas} ${t.subtareas === 1 ? 'subtarea' : 'subtareas'}</span>` : '';
   const acento = temaDe({ nombre: t.sala || t.proyecto, claves: [t.proyecto] }).acento;
   return `<li class="tarjeta${t.estado === 'En espera' ? ' tarjeta--bloqueada' : ''}" style="--acento:${acento}">
     <span class="tarjeta__titulo">${titulo}</span>
@@ -54,7 +55,7 @@ function pintar() {
   const columnas = datos.columnas.filter((c) => (dep ? c.departamentos.includes(dep) : c.departamentos.includes('desarrollo') || tareas.some((t) => t.columna === c.id)));
   tablero.innerHTML = columnas.map((c) => {
     const suyas = tareas.filter((t) => t.columna === c.id);
-    return `<section class="columna columna--${slug(c.id)}" aria-label="${escapar(c.nombre)}">
+    return `<section class="columna columna--${slug(c.id)}${suyas.length ? '' : ' columna--vacia'}" aria-label="${escapar(c.nombre)}">
       <header class="columna__cabeza"><h2>${escapar(c.nombre)}</h2><span class="columna__num">${suyas.length}</span></header>
       <ul class="columna__lista">${suyas.map(tarjeta).join('') || '<li class="columna__vacia">Nada por aquí</li>'}</ul></section>`;
   }).join('');
@@ -82,7 +83,42 @@ export async function cargarTablero() {
   }
 }
 
+const dialogoNueva = document.querySelector('[data-dialogo-nueva-tarea]');
+const formNueva = document.querySelector('[data-form-nueva-tarea]');
+const errorNueva = document.querySelector('[data-error-nueva-tarea]');
+
+function abrirNueva() {
+  formNueva.reset();
+  errorNueva.hidden = true;
+  const proyectos = [...new Set([...(datos?.proyectos || []), ...(datos?.tareas || []).map((t) => t.proyecto)].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
+  formNueva.proyecto.innerHTML = `<option value="">Sin proyecto</option>${proyectos.map((p) => `<option${p === filtroProyecto.value ? ' selected' : ''}>${escapar(p)}</option>`).join('')}`;
+  dialogoNueva.showModal();
+  formNueva.titulo.focus();
+}
+
+async function crearNueva(e) {
+  e.preventDefault();
+  const boton = formNueva.querySelector('[type="submit"]');
+  boton.disabled = true;
+  errorNueva.hidden = true;
+  try {
+    const { tarea } = await api('/api/tareas', { method: 'POST', body: { tarea: { titulo: formNueva.titulo.value, proyecto: formNueva.proyecto.value, prioridad: formNueva.prioridad.value || null } } });
+    dialogoNueva.close();
+    cargarTablero();
+    location.hash = `#tareas/${tarea.id}`;
+  } catch (error) {
+    errorNueva.textContent = error.message;
+    errorNueva.hidden = false;
+  } finally {
+    boton.disabled = false;
+  }
+}
+
 export function iniciarTablero() {
+  document.querySelector('[data-nueva-tarea]').addEventListener('click', abrirNueva);
+  formNueva.addEventListener('submit', crearNueva);
+  dialogoNueva.querySelectorAll('[data-cerrar]').forEach((b) => b.addEventListener('click', () => dialogoNueva.close()));
+  document.addEventListener('tareas:cambio', () => !vista.hidden && cargarTablero());
   filtroProyecto.addEventListener('change', () => datos && pintar());
   filtroBecario.addEventListener('change', () => datos && pintar());
   filtroDepartamento.addEventListener('change', () => datos && pintar());
