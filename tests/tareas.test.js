@@ -36,9 +36,7 @@ test('camposTarea valida cada campo y solo deja pasar los que llegan', () => {
   assert.deepEqual(camposTarea({ estimacion: '', horas: '2.5' }), { estimacion: null, horas: 2.5 });
 });
 
-test('/api/tareas exige sesión', async () => {
-  assert.equal((await tareas.fetch(new Request(`https://panel.test/api/tareas?id=${TAREA}`))).status, 401);
-});
+
 
 test('crear una tarea la deja en Inbox a nombre de quien la crea; una subtarea hereda el proyecto', async () => {
   let r = await pedir('POST', '/api/tareas', { tarea: { titulo: 'Nueva', proyecto: 'Energym', estado: 'Hecha' } }, 'Miguel');

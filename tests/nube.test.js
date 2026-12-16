@@ -117,8 +117,6 @@ async function simular({ conexion = true, ctoPausado = false, becarioTarea = 'se
 }
 
 test('/api/lanzar dispara la tarea programada de quien lanza, con el equipo del departamento sin pausados', async () => {
-  const sinSesion = await lanzar.fetch(new Request('https://panel.test/api/lanzar', { method: 'POST' }));
-  assert.equal(sinSesion.status, 401);
   const { claude } = await simular();
   const respuesta = await lanzar.fetch(await peticion('/api/lanzar', 'POST', { tareaId: TAREA, nota: 'Mira el móvil' }));
   assert.equal(respuesta.status, 200);

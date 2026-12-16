@@ -7,10 +7,6 @@ export async function api(ruta, { method = 'GET', body } = {}) {
     headers: body ? { 'Content-Type': 'application/json' } : {},
     body: body ? JSON.stringify(body) : undefined,
   });
-  if (respuesta.status === 401) {
-    location.assign(`/login?volver=${encodeURIComponent(location.pathname + location.hash)}`);
-    throw new Error('Tu sesión ha caducado.');
-  }
   const datos = await respuesta.json().catch(() => ({}));
   if (!respuesta.ok) {
     const error = new Error(datos.error || `El servidor respondió ${respuesta.status}.`);
