@@ -21,24 +21,26 @@ beforeEach(() => {
 
 const protegida = (ruta) => config.matcher.some((p) => new RegExp(`^${p}$`).test(ruta));
 
-test('el panel está protegido y /entrenos, /legal y el login siguen públicos', () => {
-  for (const ruta of ['/', '/index.html', '/panel/app.js', '/panel/panel.css']) assert.ok(protegida(ruta), ruta);
-  for (const ruta of ['/login', '/login.html', '/entrenos', '/legal', '/api/login', '/logo/oficiososia-icono-app.svg', '/styles.css']) {
+test('el panel (/admin) está protegido; la web comercial, /entrenos, /legal y el login son públicos', () => {
+  for (const ruta of ['/admin', '/admin.html', '/panel/app.js', '/panel/panel.css']) assert.ok(protegida(ruta), ruta);
+  for (const ruta of ['/', '/index.html', '/web.css', '/web.js', '/login', '/login.html', '/entrenos', '/legal', '/api/login', '/logo/oficiososia-icono-app.svg', '/styles.css']) {
     assert.ok(!protegida(ruta), ruta);
   }
 });
 
 test('sin sesión, el middleware manda al login y recuerda adónde ibas', async () => {
-  const raiz = await middleware(new Request('https://panel.test/'));
-  assert.equal(raiz.status, 302);
-  assert.equal(raiz.headers.get('location'), 'https://panel.test/login');
+  const admin = await middleware(new Request('https://panel.test/admin'));
+  assert.equal(admin.status, 302);
+  assert.equal(new URL(admin.headers.get('location')).searchParams.get('volver'), '/admin');
+  const portada = await middleware(new Request('https://panel.test/'));
+  assert.equal(portada.headers.get('x-middleware-next'), '1', 'la web comercial no pide sesión');
   const panel = await middleware(new Request('https://panel.test/panel/app.js'));
   assert.equal(new URL(panel.headers.get('location')).searchParams.get('volver'), '/panel/app.js');
 });
 
 test('con sesión válida, el middleware deja pasar sin indexar ni cachear', async () => {
   const cookie = cookieSesion(await firmar('Pablo', process.env.SESION_SECRETO)).split(';')[0];
-  const respuesta = await middleware(new Request('https://panel.test/', { headers: { cookie } }));
+  const respuesta = await middleware(new Request('https://panel.test/admin', { headers: { cookie } }));
   assert.equal(respuesta.headers.get('x-middleware-next'), '1');
   assert.match(respuesta.headers.get('x-robots-tag') || '', /noindex/);
 });
