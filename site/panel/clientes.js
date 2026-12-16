@@ -1,6 +1,7 @@
-// Pestaña «Clientes»: la gestión común de los admins de cliente. La lista enseña cada cliente
-// con su resumen; «#clientes/<id>/<sección>» abre uno con sus usuarios, tickets, auditoría,
-// tráfico, logs e informes. Todo se lee al momento de la base de datos de ese cliente.
+// Apartados «Clientes» y «Paneles»: la gestión común de los admins de cliente. La lista enseña cada
+// cliente con su resumen; «#clientes/<id>/<sección>» abre uno con su gasto, informes, logs, auditoría,
+// tráfico, reseñas y tickets, y «#paneles/<id>/<sección>» con los usuarios y el control de su panel.
+// Todo se lee al momento de la base de datos de ese cliente.
 import { api, enlace, escapar } from './util.js';
 
 const vista = document.querySelector('[data-vista="clientes"]');
@@ -13,13 +14,32 @@ const dialogo = document.querySelector('[data-dialogo-cliente]');
 const form = dialogo.querySelector('[data-form-cliente]');
 const errorForm = dialogo.querySelector('[data-error-cliente]');
 
-const SECCIONES = ['usuarios', 'tickets', 'auditoria', 'trafico', 'logs', 'informe'];
+// Cada apartado de la barra lateral enseña sus secciones; «Tickets» queda dentro de Clientes.
+const GRUPOS = {
+  clientes: {
+    eyebrow: '07 · Clientes',
+    titulo: 'Clientes',
+    texto: 'Control de gasto, informes, logs, auditoría, tráfico web y reseñas de cada cliente, desde un mismo sitio.',
+    secciones: [['gasto', 'Control de gasto'], ['informe', 'Informes'], ['logs', 'Logs'], ['auditoria', 'Auditoría'], ['trafico', 'Tráfico web'], ['resenas', 'Reseñas'], ['tickets', 'Tickets']],
+    porDefecto: 'informe',
+  },
+  paneles: {
+    eyebrow: '08 · Paneles',
+    titulo: 'Paneles',
+    texto: 'Los usuarios y el control del panel de cada cliente. En el Super Admin de cada cliente solo quedan sus módulos (Control del Panel).',
+    secciones: [['usuarios', 'Usuarios'], ['control', 'Control paneles']],
+    porDefecto: 'usuarios',
+  },
+};
+// Secciones que aún no tienen contenido: se preparan cada una en su propia tarea.
+const PRONTO = { gasto: 'El control de gasto', resenas: 'Las reseñas' };
 const ESTADOS_TICKET = { nueva: 'Nueva', en_analisis: 'En análisis', aceptada: 'Aceptada', hecha: 'Hecha', descartada: 'Descartada' };
 const CLASE_TICKET = { nueva: 'pendiente', en_analisis: 'en-curso', aceptada: 'en-curso', hecha: 'hecha', descartada: 'descartada' };
 const ACCIONES = { login: 'Entra', logout: 'Sale', crear: 'Crea', actualizar: 'Cambia', eliminar: 'Borra' };
 
 let datos = null;
-let actual = { id: null, seccion: 'usuarios' };
+let actual = { grupo: 'clientes', id: null, seccion: 'informe' };
+let ultimoId = '';
 let peticion = 0;
 
 const num = (n) => (n == null ? '—' : Number(n).toLocaleString('es-ES'));
@@ -31,7 +51,7 @@ const sinModulo = (que) => vacio(`Este cliente no tiene ${que} en su admin.`);
 
 // ── Lista ──
 
-function htmlTarjeta(c) {
+function htmlTarjeta(c, grupo, seccion) {
   const r = c.resumen;
   const oficina = datos.proyectos.find((p) => p.id === c.proyecto_id);
   const cifras = r
@@ -43,25 +63,30 @@ function htmlTarjeta(c) {
         <div><dt>Accesos 7 días</dt><dd>${num(r.accesos7)}</dd></div>
       </dl>`
     : `<p class="tarjeta-cliente__error">${escapar(c.error || 'No se ha podido leer.')}</p>`;
-  return `<li><a class="tarjeta-cliente" href="#clientes/${escapar(c.id)}/usuarios">
+  return `<li><a class="tarjeta-cliente" href="#${grupo}/${escapar(c.id)}/${seccion}">
     <div class="tarjeta-cliente__cabeza"><h2>${escapar(c.nombre)}</h2>
       <span class="estado ${r ? 'estado--activo' : 'estado--dudas'}">${r ? 'Conectado' : 'Sin conexión'}</span></div>
     <p class="tarjeta-cliente__sub">${oficina ? `Oficina ${escapar(oficina.nombre)} · ` : ''}${escapar(c.supabase_url.replace('https://', ''))}</p>
     ${cifras}</a></li>`;
 }
 
-function pintarLista() {
-  avisos.innerHTML = (datos.avisos || []).map((a) => `<div class="aviso">${escapar(a)}</div>`).join('');
+function pintarLista(seccionPedida = '') {
+  const { grupo } = actual;
+  const conf = GRUPOS[grupo];
+  const seccion = conf.secciones.some(([s]) => s === seccionPedida) ? seccionPedida : conf.porDefecto;
+  const nombre = conf.secciones.find(([s]) => s === seccion)[1];
+  avisos.innerHTML = (datos.avisos || []).map((a) => `<div class="aviso">${escapar(a)}</div>`).join('')
+    + (seccionPedida && datos.clientes.length ? `<div class="aviso">Elige un cliente para ver <strong>${escapar(nombre)}</strong>.</div>` : '');
   lista.innerHTML = datos.clientes.length
-    ? datos.clientes.map(htmlTarjeta).join('')
+    ? datos.clientes.map((c) => htmlTarjeta(c, grupo, seccion)).join('')
     : '<li class="cargando">Aún no hay clientes. Pulsa «＋ Cliente» y pega la URL y la clave secreta del Supabase de su admin.</li>';
 }
 
-async function cargarLista() {
+async function cargarLista(seccionPedida = '') {
   lista.setAttribute('aria-busy', 'true');
   try {
     datos = await api('/api/clientes');
-    pintarLista();
+    pintarLista(seccionPedida);
   } catch (error) {
     avisos.innerHTML = `<div class="aviso"><strong>No se pueden leer los clientes.</strong> ${escapar(error.message)}</div>`;
     if (!datos) lista.innerHTML = '';
@@ -177,6 +202,18 @@ async function cargarSeccion() {
     b.setAttribute('aria-selected', String(activa));
     b.tabIndex = activa ? 0 : -1;
   });
+  if (PRONTO[seccion]) {
+    cuerpo.innerHTML = `<p class="pronto">${PRONTO[seccion]} de cada cliente llegará pronto. Se preparará en su propia tarea.</p>`;
+    cuerpo.setAttribute('aria-busy', 'false');
+    return;
+  }
+  if (seccion === 'control') {
+    const c = datos?.clientes.find((x) => x.id === id);
+    const admin = enlace(c?.admin_url);
+    cuerpo.innerHTML = `<p class="pronto">El control del panel desde aquí llegará pronto. Mientras tanto, sus módulos se gestionan en el Control del Panel de su Super Admin${admin ? `: <a href="${admin}" target="_blank" rel="noopener">abrir su admin</a>` : ''}.</p>`;
+    cuerpo.setAttribute('aria-busy', 'false');
+    return;
+  }
   cuerpo.setAttribute('aria-busy', 'true');
   cuerpo.innerHTML = '<p class="cargando">Leyendo su base de datos…</p>';
   try {
@@ -208,15 +245,39 @@ function pintarCabecera(c) {
   ].filter(Boolean).join(' · ');
 }
 
-// «#clientes» o «#clientes/<id>/<sección>».
-export async function cargarClientes(id = '', seccion = '') {
-  if (!id) {
-    actual = { id: null, seccion: 'usuarios' };
-    ficha.hidden = true;
-    contenedorLista.hidden = false;
-    await cargarLista();
+function pintarGrupo(grupo) {
+  const conf = GRUPOS[grupo];
+  vista.querySelector('[data-clientes-eyebrow]').textContent = conf.eyebrow;
+  vista.querySelector('[data-clientes-titulo]').textContent = conf.titulo;
+  vista.querySelector('[data-clientes-texto]').textContent = conf.texto;
+  const volver = vista.querySelector('[data-volver-clientes]');
+  volver.href = `#${grupo}`;
+  volver.textContent = '← Todos los clientes';
+  const sub = vista.querySelector('[data-subpestanas-cliente]');
+  if (sub.dataset.grupo !== grupo) {
+    sub.dataset.grupo = grupo;
+    sub.innerHTML = conf.secciones.map(([s, nombre]) => `<button type="button" role="tab" aria-selected="false" tabindex="-1" data-sub-cliente="${s}">${escapar(nombre)}</button>`).join('');
+  }
+}
+
+// «#clientes», «#clientes/<id>/<sección>» y «#clientes//<sección>» (lo mismo con «#paneles»).
+// Sin cliente pero con sección (desde la barra lateral), abre el último cliente visto o pide elegir uno.
+export async function cargarClientes(grupo = 'clientes', id = '', seccion = '') {
+  if (!GRUPOS[grupo]) grupo = 'clientes';
+  const cambiaGrupo = actual.grupo !== grupo;
+  pintarGrupo(grupo);
+  if (!id && seccion && ultimoId) {
+    location.replace(`#${grupo}/${ultimoId}/${seccion}`);
     return;
   }
+  if (!id) {
+    actual = { grupo, id: null, seccion: GRUPOS[grupo].porDefecto };
+    ficha.hidden = true;
+    contenedorLista.hidden = false;
+    await cargarLista(seccion);
+    return;
+  }
+  ultimoId = id;
   contenedorLista.hidden = true;
   ficha.hidden = false;
   if (!datos) await cargarLista();
@@ -226,8 +287,10 @@ export async function cargarClientes(id = '', seccion = '') {
     return;
   }
   pintarCabecera(cliente);
-  const cambia = actual.id !== id || actual.seccion !== seccion;
-  actual = { ...actual, id, seccion: SECCIONES.includes(seccion) ? seccion : 'usuarios' };
+  const conf = GRUPOS[grupo];
+  const valida = conf.secciones.some(([s]) => s === seccion) ? seccion : conf.porDefecto;
+  const cambia = cambiaGrupo || actual.id !== id || actual.seccion !== valida;
+  actual = { ...actual, grupo, id, seccion: valida };
   if (cambia) cargarSeccion();
 }
 
@@ -306,7 +369,7 @@ async function guardarDialogo(e) {
     const { cliente } = await api('/api/clientes', { method: 'PUT', body: { ...valores, id: valores.id || undefined } });
     dialogo.close();
     datos = null;
-    location.hash = `#clientes/${cliente.id}/usuarios`;
+    location.hash = `#${actual.grupo}/${cliente.id}`;
     if (actual.id === cliente.id) { actual.id = null; cargarClientes(cliente.id, 'usuarios'); }
   } catch (err) {
     errorForm.textContent = err.message;
@@ -323,7 +386,8 @@ async function borrarDialogo() {
     await api('/api/clientes', { method: 'DELETE', body: { id } });
     dialogo.close();
     datos = null;
-    location.hash = '#clientes';
+    ultimoId = '';
+    location.hash = `#${actual.grupo}`;
   } catch (err) {
     errorForm.textContent = err.message;
     errorForm.hidden = false;
@@ -336,7 +400,7 @@ export function iniciarClientes() {
   vista.querySelector('[data-recargar-cliente]').addEventListener('click', cargarSeccion);
   vista.querySelector('[data-subpestanas-cliente]').addEventListener('click', (e) => {
     const b = e.target.closest('[data-sub-cliente]');
-    if (b) location.hash = `#clientes/${actual.id}/${b.dataset.subCliente}`;
+    if (b) location.hash = `#${actual.grupo}/${actual.id}/${b.dataset.subCliente}`;
   });
   cuerpo.addEventListener('change', (e) => {
     if (e.target.matches('[data-estado-ticket]')) cambiarEstadoTicket(e.target);
