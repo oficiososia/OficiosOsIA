@@ -134,6 +134,19 @@ input, textarea, button { font: inherit; }
 .price__big { font-family: var(--font-display); font-weight: 700; font-size: 40px; letter-spacing: -0.04em; line-height: 1.05; }
 .price__big small { font-size: 18px; letter-spacing: 0; }
 
+/* Clientes: la web real en miniatura */
+.case__web { display: block; border: 2px solid var(--noche); background: #fff; text-decoration: none; color: var(--noche); }
+.case__bar { display: flex; align-items: center; gap: 5px; padding: 7px 10px; background: var(--noche); color: var(--claro); font-size: 11px; }
+.case__bar i { width: 7px; height: 7px; border-radius: 50%; background: var(--linea); flex: none; }
+.case__bar span { margin-left: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0.8; }
+.case__frame { display: block; position: relative; aspect-ratio: 4 / 3; overflow: hidden; }
+.case__frame iframe { position: absolute; top: 0; left: 0; width: 400%; height: 400%; border: 0; transform: scale(0.25); transform-origin: 0 0; pointer-events: none; }
+.case__frame--vacio { display: grid; place-items: center; background: var(--claro); }
+.case__frame--vacio svg { width: 40%; }
+.case__web:not(.case__web--vacia):hover { outline: 3px solid var(--ambar); outline-offset: 2px; }
+.case__link { font-size: 13px; font-weight: 500; }
+@media (min-width: 901px) { .case h3 { min-height: 2.4em; } }
+
 /* People */
 .person { flex-direction: row; gap: 20px; align-items: flex-start; }
 .person__avatar { flex: none; width: 64px; height: 64px; display: grid; place-items: center; background: var(--ambar); color: var(--noche); font-family: var(--font-display); font-weight: 700; font-size: 22px; }
