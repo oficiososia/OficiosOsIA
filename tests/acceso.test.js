@@ -55,6 +55,12 @@ function authFalso() {
   const llamadas = [];
   globalThis.fetch = async (url, opciones = {}) => {
     llamadas.push({ url: String(url), opciones });
+    if (String(url).includes('/auth/v1/admin/users')) {
+      return Response.json({ users: [
+        { email: 'pablo@oficios.test', user_metadata: { nombre: 'Pablo' } },
+        { email: 'miguel@oficios.test', user_metadata: {} },
+      ] });
+    }
     const { email, password } = JSON.parse(opciones.body || '{}');
     if (!String(url).endsWith('/auth/v1/token?grant_type=password') || password !== 'clave-de-prueba' || !/^(pablo|miguel)@/.test(email)) {
       return Response.json({ error_code: 'invalid_credentials', msg: 'Invalid login credentials' }, { status: 400 });
@@ -70,7 +76,7 @@ const conSupabase = () => {
   process.env.SUPABASE_SECRET_KEY = 'sb_secret_prueba';
 };
 
-test('Miguel y Pablo entran con su correo de Supabase y reciben la cookie de sesión', async () => {
+test('Miguel y Pablo entran con su nombre (o su correo) de Supabase y reciben la cookie de sesión', async () => {
   conSupabase();
   delete process.env.SESION_SECRETO;
   const auth = authFalso();
@@ -81,7 +87,11 @@ test('Miguel y Pablo entran con su correo de Supabase y reciben la cookie de ses
     assert.match(pablo.headers.get('set-cookie'), /^panel_sesion=/);
     assert.equal(auth.llamadas[0].opciones.headers.apikey, 'sb_secret_prueba');
     assert.equal(JSON.parse(auth.llamadas[0].opciones.body).email, 'pablo@oficios.test');
-    const miguel = await pedirLogin({ correo: 'miguel@oficios.test', contrasena: 'clave-de-prueba' });
+    const porNombre = await pedirLogin({ usuario: 'pablo', contrasena: 'clave-de-prueba' });
+    assert.deepEqual(await porNombre.json(), { usuario: 'Pablo' }, 'se entra con el nombre');
+    assert.equal(JSON.parse(auth.llamadas.at(-1).opciones.body).email, 'pablo@oficios.test');
+    assert.equal((await pedirLogin({ usuario: 'Nadie', contrasena: 'clave-de-prueba' })).status, 401);
+    const miguel = await pedirLogin({ usuario: 'Miguel', contrasena: 'clave-de-prueba' });
     assert.deepEqual(await miguel.json(), { usuario: 'Miguel' }, 'sin metadatos, la parte del correo');
     const cookie = miguel.headers.get('set-cookie').split(';')[0];
     const oficinaResp = await middleware(new Request('https://panel.test/admin', { headers: { cookie } }));
