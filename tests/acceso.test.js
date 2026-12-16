@@ -21,29 +21,28 @@ beforeEach(() => {
 
 const protegida = (ruta) => config.matcher.some((p) => new RegExp(`^${p}$`).test(ruta));
 
-test('el middleware pasa por el panel (/admin) y /login; deja fuera la web comercial, /entrenos y /legal', () => {
-  for (const ruta of ['/admin', '/admin.html', '/panel/app.js', '/panel/panel.css', '/login']) assert.ok(protegida(ruta), ruta);
-  for (const ruta of ['/', '/index.html', '/web.css', '/web.js', '/entrenos', '/legal', '/api/login', '/logo/oficiososia-icono-app.svg', '/styles.css']) {
+test('el panel (/admin) está protegido; la web comercial, /entrenos, /legal y el login son públicos', () => {
+  for (const ruta of ['/admin', '/admin.html', '/panel/app.js', '/panel/panel.css']) assert.ok(protegida(ruta), ruta);
+  for (const ruta of ['/', '/index.html', '/web.css', '/web.js', '/login', '/login.html', '/entrenos', '/legal', '/api/login', '/logo/oficiososia-icono-app.svg', '/styles.css']) {
     assert.ok(!protegida(ruta), ruta);
   }
 });
 
-test('sin sesión el panel se abre directamente, sin indexar ni cachear', async () => {
+test('sin sesión, el middleware manda al login y recuerda adónde ibas', async () => {
   const admin = await middleware(new Request('https://panel.test/admin'));
-  assert.equal(admin.headers.get('x-middleware-next'), '1');
-  assert.match(admin.headers.get('x-robots-tag') || '', /noindex/);
+  assert.equal(admin.status, 302);
+  assert.equal(new URL(admin.headers.get('location')).searchParams.get('volver'), '/admin');
   const portada = await middleware(new Request('https://panel.test/'));
-  assert.equal(portada.headers.get('x-middleware-next'), '1');
+  assert.equal(portada.headers.get('x-middleware-next'), '1', 'la web comercial no pide sesión');
+  const panel = await middleware(new Request('https://panel.test/panel/app.js'));
+  assert.equal(new URL(panel.headers.get('location')).searchParams.get('volver'), '/panel/app.js');
 });
 
-test('/login ya no existe: manda al panel o adonde ibas', async () => {
-  const login = await middleware(new Request('https://panel.test/login'));
-  assert.equal(login.status, 302);
-  assert.equal(new URL(login.headers.get('location')).pathname, '/admin');
-  const volver = await middleware(new Request('https://panel.test/login?volver=%2Fadmin%23tareas'));
-  assert.equal(new URL(volver.headers.get('location')).pathname, '/admin');
-  const fuera = await middleware(new Request('https://panel.test/login?volver=https://malo.test'));
-  assert.equal(new URL(fuera.headers.get('location')).host, 'panel.test');
+test('con sesión válida, el middleware deja pasar sin indexar ni cachear', async () => {
+  const cookie = cookieSesion(await firmar('Pablo', process.env.SESION_SECRETO)).split(';')[0];
+  const respuesta = await middleware(new Request('https://panel.test/admin', { headers: { cookie } }));
+  assert.equal(respuesta.headers.get('x-middleware-next'), '1');
+  assert.match(respuesta.headers.get('x-robots-tag') || '', /noindex/);
 });
 
 const pedirLogin = (cuerpo) =>
@@ -74,17 +73,9 @@ test('logout borra la cookie', async () => {
   assert.match(respuesta.headers.get('set-cookie'), /Max-Age=0/);
 });
 
-test('sin cookie las funciones del panel entran como el usuario por defecto', async () => {
-  delete process.env.SUPABASE_URL;
+test('las funciones del panel exigen sesión', async () => {
   const respuesta = await oficina.fetch(new Request('https://panel.test/api/oficina'));
-  assert.equal(respuesta.status, 200);
-  assert.equal((await respuesta.json()).usuario, 'Miguel', 'el primero de PANEL_USUARIOS');
-  process.env.PANEL_USUARIO = 'Pablo';
-  try {
-    assert.equal((await (await oficina.fetch(new Request('https://panel.test/api/oficina'))).json()).usuario, 'Pablo');
-  } finally {
-    delete process.env.PANEL_USUARIO;
-  }
+  assert.equal(respuesta.status, 401);
 });
 
 test('sin Supabase configurado la oficina se abre vacía con un aviso', async () => {
@@ -99,7 +90,10 @@ test('sin Supabase configurado la oficina se abre vacía con un aviso', async ()
   assert.ok(datos.proyectos.some((p) => p.nombre === 'Energym'));
 });
 
-test('/api/peticiones valida y guarda la petición a nombre de quien la pide', async () => {
+test('/api/peticiones exige sesión, valida y guarda la petición a nombre de quien la pide', async () => {
+  const sinSesion = await peticiones.fetch(new Request('https://panel.test/api/peticiones'));
+  assert.equal(sinSesion.status, 401);
+
   const cookie = cookieSesion(await firmar('Miguel', process.env.SESION_SECRETO)).split(';')[0];
   const pedir = (cuerpo) =>
     peticiones.fetch(new Request('https://panel.test/api/peticiones', { method: 'POST', headers: { cookie, 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) }));
@@ -124,7 +118,9 @@ test('/api/peticiones valida y guarda la petición a nombre de quien la pide', a
 
 const TAREA = '40a3221d-8eb7-81c3-bb5d-dd1359a188ee';
 
-test('/api/asignar rechaza tareas que no valen y siempre se las pasa al CTO', async () => {
+test('/api/asignar exige sesión, rechaza tareas que no valen y siempre se las pasa al CTO', async () => {
+  const sinSesion = await asignar.fetch(new Request('https://panel.test/api/asignar', { method: 'PUT' }));
+  assert.equal(sinSesion.status, 401);
   const cookie = cookieSesion(await firmar('Pablo', process.env.SESION_SECRETO)).split(';')[0];
   const pedir = (cuerpo) =>
     asignar.fetch(new Request('https://panel.test/api/asignar', { method: 'PUT', headers: { cookie, 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) }));
@@ -162,7 +158,9 @@ test('/api/asignar no pasa nada si el CTO está pausado', async () => {
   }
 });
 
-test('/api/becarios valida la ficha y la guarda', async () => {
+test('/api/becarios exige sesión, valida la ficha y la guarda', async () => {
+  const sinSesion = await becariosApi.fetch(new Request('https://panel.test/api/becarios'));
+  assert.equal(sinSesion.status, 401);
   const cookie = cookieSesion(await firmar('Miguel', process.env.SESION_SECRETO)).split(';')[0];
   const pedir = (cuerpo) => becariosApi.fetch(new Request('https://panel.test/api/becarios', { method: 'PUT', headers: { cookie, 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) }));
   const ficha = { id: 'qa-tecnico', nombre: 'Lupa', papel: 'Regresión', pausado: true, instrucciones: '', avatar: { peinado: 'largo', accesorios: ['gafas'], piel: '#e0ac69', pelo: '#121212', ropa: '#c9473f', detalle: '#ffb000' } };
@@ -183,7 +181,9 @@ test('/api/becarios valida la ficha y la guarda', async () => {
   }
 });
 
-test('/api/chat valida el mensaje y lo firma con el usuario de la sesión', async () => {
+test('/api/chat exige sesión, valida el mensaje y lo firma con el usuario de la sesión', async () => {
+  const sinSesion = await chat.fetch(new Request('https://panel.test/api/chat'));
+  assert.equal(sinSesion.status, 401);
   const cookie = cookieSesion(await firmar('Miguel', process.env.SESION_SECRETO)).split(';')[0];
   const pedir = (cuerpo) => chat.fetch(new Request('https://panel.test/api/chat', { method: 'POST', headers: { cookie, 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) }));
   assert.equal((await pedir({ texto: '   ' })).status, 400);
@@ -215,6 +215,5 @@ test('una sola función reparte toda la API (límite de 12 funciones de Vercel)'
   assert.deepEqual(Object.keys(RUTAS).sort(), enLib, 'todas las rutas de lib/api están repartidas');
   assert.equal((await api.fetch(new Request('https://panel.test/api/no-existe'))).status, 404);
   assert.equal((await api.fetch(new Request('https://panel.test/api/toString'))).status, 404);
-  delete process.env.SUPABASE_URL;
-  assert.equal((await api.fetch(new Request('https://panel.test/api/oficina'))).status, 200, 'llega a la ruta');
+  assert.equal((await api.fetch(new Request('https://panel.test/api/oficina'))).status, 401, 'llega a la ruta, que pide sesión');
 });
