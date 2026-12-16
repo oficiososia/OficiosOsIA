@@ -25,13 +25,27 @@
     </a>
     <p class="panel-cabecera__lema">Panel interno</p>
     <nav class="pestanas" aria-label="Secciones del panel">
-      <a href="#oficina" data-pestana="oficina"><svg class="pestanas__icono" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="4" y="3" width="8" height="6"/><rect class="hueco" x="5" y="4" width="6" height="4"/><rect x="1" y="10" width="14" height="2"/><rect x="2" y="12" width="2" height="3"/><rect x="12" y="12" width="2" height="3"/></svg><span class="pestanas__num" aria-hidden="true">01</span><span class="texto-largo">Oficina</span><span class="texto-corto">Oficina</span></a>
-      <a href="#producto" data-pestana="producto"><svg class="pestanas__icono" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="2" width="14" height="9"/><rect class="hueco" x="3" y="4" width="10" height="2"/><rect class="hueco" x="3" y="7" width="6" height="2"/><rect x="3" y="11" width="3" height="3"/></svg><span class="pestanas__num" aria-hidden="true">02</span><span class="texto-largo">Equipo de producto</span><span class="texto-corto">Producto</span></a>
-      <a href="#tareas" data-pestana="tareas"><svg class="pestanas__icono" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="2" width="4" height="12"/><rect x="6" y="2" width="4" height="8"/><rect x="11" y="2" width="4" height="5"/></svg><span class="pestanas__num" aria-hidden="true">03</span><span class="texto-largo">Tareas</span><span class="texto-corto">Tareas</span></a>
-      <a href="#becarios" data-pestana="becarios"><svg class="pestanas__icono" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="4" y="1" width="8" height="8"/><rect class="hueco" x="6" y="4" width="1" height="2"/><rect class="hueco" x="9" y="4" width="1" height="2"/><rect x="2" y="10" width="12" height="5"/></svg><span class="pestanas__num" aria-hidden="true">04</span><span class="texto-largo">Becarios</span><span class="texto-corto">Becarios</span></a>
-      <a href="#conexiones" data-pestana="conexiones"><svg class="pestanas__icono" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="5" y="3" width="6" height="3"/><rect x="3" y="6" width="11" height="3"/><rect x="1" y="9" width="14" height="4"/></svg><span class="pestanas__num" aria-hidden="true">05</span><span class="texto-largo">Conexiones</span><span class="texto-corto">Nube</span></a>
-      <a href="#espacio" data-pestana="espacio"><svg class="pestanas__icono" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="1" width="12" height="14"/><rect class="hueco" x="4" y="3" width="8" height="2"/><rect class="hueco" x="4" y="7" width="8" height="1"/><rect class="hueco" x="4" y="10" width="5" height="1"/></svg><span class="pestanas__num" aria-hidden="true">06</span><span class="texto-largo">Espacio</span><span class="texto-corto">Espacio</span></a>
+      <a href="#dashboard" data-pestana="dashboard"><svg class="pestanas__icono" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="1" width="6" height="8"/><rect x="9" y="1" width="6" height="4"/><rect x="9" y="7" width="6" height="8"/><rect x="1" y="11" width="6" height="4"/></svg><span class="pestanas__num" aria-hidden="true">01</span><span class="texto-largo">Dashboard</span><span class="texto-corto">Inicio</span></a>
+      <a href="#oficina" data-pestana="oficina"><svg class="pestanas__icono" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="4" y="3" width="8" height="6"/><rect class="hueco" x="5" y="4" width="6" height="4"/><rect x="1" y="10" width="14" height="2"/><rect x="2" y="12" width="2" height="3"/><rect x="12" y="12" width="2" height="3"/></svg><span class="pestanas__num" aria-hidden="true">02</span><span class="texto-largo">Oficina</span><span class="texto-corto">Oficina</span></a>
+      <a href="#becarios" data-pestana="becarios" data-padre="oficina" class="pestanas__sub"><span class="texto-largo">Becarios</span><span class="texto-corto">Becarios</span></a>
+      <a href="#producto" data-pestana="producto"><svg class="pestanas__icono" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="2" width="14" height="9"/><rect class="hueco" x="3" y="4" width="10" height="2"/><rect class="hueco" x="3" y="7" width="6" height="2"/><rect x="3" y="11" width="3" height="3"/></svg><span class="pestanas__num" aria-hidden="true">03</span><span class="texto-largo">Producto</span><span class="texto-corto">Producto</span></a>
+      <a href="#modulos" data-pestana="modulos" data-padre="producto" class="pestanas__sub"><span class="texto-largo">Módulos</span><span class="texto-corto">Módulos</span></a>
+      <a href="#tareas" data-pestana="tareas"><svg class="pestanas__icono" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="2" width="4" height="12"/><rect x="6" y="2" width="4" height="8"/><rect x="11" y="2" width="4" height="5"/></svg><span class="pestanas__num" aria-hidden="true">04</span><span class="texto-largo">Tareas</span><span class="texto-corto">Tareas</span></a>
+      <a href="#espacio" data-pestana="espacio"><svg class="pestanas__icono" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="1" width="12" height="14"/><rect class="hueco" x="4" y="3" width="8" height="2"/><rect class="hueco" x="4" y="7" width="8" height="1"/><rect class="hueco" x="4" y="10" width="5" height="1"/></svg><span class="pestanas__num" aria-hidden="true">05</span><span class="texto-largo">Wiki</span><span class="texto-corto">Wiki</span></a>
+      <a href="#apis" data-pestana="apis"><svg class="pestanas__icono" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="3" width="4" height="2"/><rect x="1" y="5" width="2" height="6"/><rect x="1" y="11" width="4" height="2"/><rect x="11" y="3" width="4" height="2"/><rect x="13" y="5" width="2" height="6"/><rect x="11" y="11" width="4" height="2"/><rect x="6" y="7" width="4" height="2"/></svg><span class="pestanas__num" aria-hidden="true">06</span><span class="texto-largo">APIs</span><span class="texto-corto">APIs</span></a>
       <a href="#clientes" data-pestana="clientes"><svg class="pestanas__icono" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="5" width="6" height="10"/><rect class="hueco" x="2" y="7" width="1" height="1"/><rect class="hueco" x="4" y="7" width="1" height="1"/><rect class="hueco" x="2" y="10" width="1" height="1"/><rect class="hueco" x="4" y="10" width="1" height="1"/><rect x="8" y="1" width="7" height="14"/><rect class="hueco" x="10" y="3" width="1" height="2"/><rect class="hueco" x="12" y="3" width="1" height="2"/><rect class="hueco" x="10" y="7" width="1" height="2"/><rect class="hueco" x="12" y="7" width="1" height="2"/></svg><span class="pestanas__num" aria-hidden="true">07</span><span class="texto-largo">Clientes</span><span class="texto-corto">Clientes</span></a>
+      <a href="#clientes//gasto" data-pestana="clientes/gasto" data-padre="clientes" class="pestanas__sub"><span class="texto-largo">Control de gasto</span><span class="texto-corto">Gasto</span></a>
+      <a href="#clientes//informe" data-pestana="clientes/informe" data-padre="clientes" class="pestanas__sub"><span class="texto-largo">Informes</span><span class="texto-corto">Informes</span></a>
+      <a href="#clientes//logs" data-pestana="clientes/logs" data-padre="clientes" class="pestanas__sub"><span class="texto-largo">Logs</span><span class="texto-corto">Logs</span></a>
+      <a href="#clientes//auditoria" data-pestana="clientes/auditoria" data-padre="clientes" class="pestanas__sub"><span class="texto-largo">Auditoría</span><span class="texto-corto">Auditoría</span></a>
+      <a href="#clientes//trafico" data-pestana="clientes/trafico" data-padre="clientes" class="pestanas__sub"><span class="texto-largo">Tráfico web</span><span class="texto-corto">Tráfico</span></a>
+      <a href="#clientes//resenas" data-pestana="clientes/resenas" data-padre="clientes" class="pestanas__sub"><span class="texto-largo">Reseñas</span><span class="texto-corto">Reseñas</span></a>
+      <a href="#paneles" data-pestana="paneles"><svg class="pestanas__icono" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="2" width="14" height="12"/><rect class="hueco" x="2" y="5" width="12" height="8"/><rect x="3" y="6" width="3" height="6"/><rect x="7" y="6" width="6" height="2"/><rect x="7" y="9" width="6" height="2"/></svg><span class="pestanas__num" aria-hidden="true">08</span><span class="texto-largo">Paneles</span><span class="texto-corto">Paneles</span></a>
+      <a href="#paneles//usuarios" data-pestana="paneles/usuarios" data-padre="paneles" class="pestanas__sub"><span class="texto-largo">Usuarios</span><span class="texto-corto">Usuarios</span></a>
+      <a href="#paneles//control" data-pestana="paneles/control" data-padre="paneles" class="pestanas__sub"><span class="texto-largo">Control paneles</span><span class="texto-corto">Control</span></a>
+      <a href="#mockup" data-pestana="mockup"><svg class="pestanas__icono" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="1" width="14" height="2"/><rect x="1" y="3" width="2" height="12"/><rect x="13" y="3" width="2" height="12"/><rect x="3" y="13" width="10" height="2"/><rect x="4" y="5" width="4" height="4"/><rect x="9" y="5" width="3" height="1"/><rect x="9" y="7" width="3" height="1"/><rect x="4" y="10" width="8" height="1"/></svg><span class="pestanas__num" aria-hidden="true">09</span><span class="texto-largo">MockUp</span><span class="texto-corto">MockUp</span></a>
+      <a href="#configuracion" data-pestana="configuracion"><svg class="pestanas__icono" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="7" y="1" width="2" height="3"/><rect x="7" y="12" width="2" height="3"/><rect x="1" y="7" width="3" height="2"/><rect x="12" y="7" width="3" height="2"/><rect x="4" y="4" width="8" height="8"/><rect class="hueco" x="6" y="6" width="4" height="4"/></svg><span class="pestanas__num" aria-hidden="true">10</span><span class="texto-largo">Configuración</span><span class="texto-corto">Ajustes</span></a>
+      <a href="#conexiones" data-pestana="conexiones" data-padre="configuracion" class="pestanas__sub"><span class="texto-largo">Nube</span><span class="texto-corto">Nube</span></a>
     </nav>
     <div class="panel-cabecera__usuario">
       <span class="panel-cabecera__avatar" aria-hidden="true" data-inicial></span>
@@ -42,6 +56,77 @@
 </header>
 
 <main class="panel-main">
+  <nav class="subnav" aria-label="Subapartados" data-subnav hidden></nav>
+  <!-- Dashboard: la entrada del panel, con un acceso a cada apartado. -->
+  <section class="vista" data-vista="dashboard" aria-labelledby="titulo-dashboard" hidden>
+    <div class="vista__cabecera">
+      <div>
+        <p class="vista__eyebrow">01 · Inicio</p>
+        <h1 id="titulo-dashboard">Dashboard</h1>
+        <p>Todo el panel de un vistazo. Entra en cada apartado desde aquí o desde la barra lateral.</p>
+      </div>
+    </div>
+    <ul class="accesos">
+      <li><a class="acceso" href="#oficina"><span class="acceso__num">02</span><h2>Oficina</h2><p>Las oficinas de cada proyecto con sus becarios trabajando.</p><span class="acceso__sub">Becarios</span></a></li>
+      <li><a class="acceso" href="#producto"><span class="acceso__num">03</span><h2>Producto</h2><p>Peticiones y chat con el equipo de producto.</p><span class="acceso__sub">Módulos</span></a></li>
+      <li><a class="acceso" href="#tareas"><span class="acceso__num">04</span><h2>Tareas</h2><p>El tablero kanban de todos los proyectos.</p></a></li>
+      <li><a class="acceso" href="#espacio"><span class="acceso__num">05</span><h2>Wiki</h2><p>Páginas, documentación e issues, por espacio.</p></a></li>
+      <li><a class="acceso" href="#apis"><span class="acceso__num">06</span><h2>APIs</h2><p>El gasto del mes en la API de Claude de cada cuenta.</p><span class="acceso__sub">Gasto Claude</span></a></li>
+      <li><a class="acceso" href="#clientes"><span class="acceso__num">07</span><h2>Clientes</h2><p>Gasto, informes, logs, auditoría, tráfico web y reseñas de cada cliente.</p></a></li>
+      <li><a class="acceso" href="#paneles"><span class="acceso__num">08</span><h2>Paneles</h2><p>Los usuarios y el control de los paneles de cada cliente.</p></a></li>
+      <li><a class="acceso" href="#mockup"><span class="acceso__num">09</span><h2>MockUp</h2><p>Maquetas y prototipos.</p><span class="acceso__sub">Próximamente</span></a></li>
+      <li><a class="acceso" href="#configuracion"><span class="acceso__num">10</span><h2>Configuración</h2><p>Los ajustes del panel.</p><span class="acceso__sub">Nube</span></a></li>
+    </ul>
+  </section>
+
+  <section class="vista" data-vista="modulos" aria-labelledby="titulo-modulos" hidden>
+    <div class="vista__cabecera">
+      <div>
+        <p class="vista__eyebrow">03 · Producto</p>
+        <h1 id="titulo-modulos">Módulos</h1>
+        <p>Los módulos de producto que ofrecemos a los clientes.</p>
+      </div>
+    </div>
+    <p class="pronto">Próximamente. Este apartado se preparará en su propia tarea.</p>
+  </section>
+
+  <section class="vista" data-vista="apis" aria-labelledby="titulo-apis" hidden>
+    <div class="vista__cabecera">
+      <div>
+        <p class="vista__eyebrow">06 · Integraciones</p>
+        <h1 id="titulo-apis">APIs</h1>
+        <p>El gasto del mes en la API de Claude de cada cuenta, leído de Anthropic.</p>
+      </div>
+      <button type="button" class="boton-texto" data-recargar-apis>Actualizar</button>
+    </div>
+    <div class="avisos" data-avisos-apis></div>
+    <ul class="clientes cuentas-api" data-cuentas-api aria-busy="true"><li class="cargando">Leyendo el gasto…</li></ul>
+  </section>
+
+  <section class="vista" data-vista="configuracion" aria-labelledby="titulo-configuracion" hidden>
+    <div class="vista__cabecera">
+      <div>
+        <p class="vista__eyebrow">10 · Ajustes</p>
+        <h1 id="titulo-configuracion">Configuración</h1>
+        <p>Los ajustes del panel.</p>
+      </div>
+    </div>
+    <ul class="accesos">
+      <li><a class="acceso" href="#conexiones"><h2>Nube</h2><p>Tu tarea programada de Claude Code en cada proyecto, para que las tareas que asignas se hagan en la nube con tu suscripción.</p></a></li>
+    </ul>
+  </section>
+
+  <section class="vista" data-vista="mockup" aria-labelledby="titulo-mockup" hidden>
+    <div class="vista__cabecera">
+      <div>
+        <p class="vista__eyebrow">09 · Prototipos</p>
+        <h1 id="titulo-mockup">MockUp</h1>
+        <p>Maquetas y prototipos de los proyectos.</p>
+      </div>
+    </div>
+    <p class="pronto">Próximamente. Este apartado se preparará en su propia tarea.</p>
+  </section>
+
   <!-- La oficina ocupa la pantalla entera: una sala cada vez y pestañas para cambiar. -->
   <section class="vista vista--fija" data-vista="oficina" aria-label="La oficina">
     <div class="barra-oficina">
@@ -61,7 +146,7 @@
   <section class="vista" data-vista="producto" aria-labelledby="titulo-producto" hidden>
     <div class="vista__cabecera vista__cabecera--sin-linea">
       <div>
-        <p class="vista__eyebrow">02 · Peticiones y chat</p>
+        <p class="vista__eyebrow">03 · Peticiones y chat</p>
         <h1 id="titulo-producto">Equipo de producto</h1>
         <p>Pide lo que necesitas, sigue tus peticiones y pregunta cómo van las tareas. El equipo trabaja cuando ejecutas <code>/producto</code> en Claude Code, con tu suscripción.</p>
       </div>
@@ -127,7 +212,7 @@
 
   <section class="vista vista--fija" data-vista="tareas" aria-labelledby="titulo-tareas" hidden>
     <div class="barra-tablero">
-      <div class="barra-tablero__titulo"><p class="vista__eyebrow">03 · Kanban</p><h1 id="titulo-tareas">Tareas</h1></div>
+      <div class="barra-tablero__titulo"><p class="vista__eyebrow">04 · Kanban</p><h1 id="titulo-tareas">Tareas</h1></div>
       <label class="filtro">Proyecto<select data-filtro-proyecto><option value="">Todos</option></select></label>
       <label class="filtro">Departamento<select data-filtro-departamento><option value="">Todos</option></select></label>
       <label class="filtro">Becario<select data-filtro-becario><option value="">Todos</option></select></label>
@@ -144,7 +229,7 @@
   <section class="vista" data-vista="becarios" aria-labelledby="titulo-becarios" hidden>
     <div class="vista__cabecera">
       <div>
-        <p class="vista__eyebrow">04 · Agentes</p>
+        <p class="vista__eyebrow">02 · Oficina</p>
         <h1 id="titulo-becarios">Becarios</h1>
         <p>Los agentes de los plugins de <a href="https://github.com/oficiososia/becarios" target="_blank" rel="noopener">oficiososia/becarios</a>, por departamentos: arranque, desarrollo, QA y testers, ciberseguridad, marketing y soporte IT. Aquí eliges su nombre, su papel, su aspecto, las instrucciones que siguen en todas sus tareas, si están pausados y en qué oficinas trabajan. Todo se guarda en la base de datos del panel.</p>
       </div>
@@ -194,8 +279,8 @@
   <section class="vista" data-vista="conexiones" aria-labelledby="titulo-conexiones" hidden>
     <div class="vista__cabecera">
       <div>
-        <p class="vista__eyebrow">05 · Nube</p>
-        <h1 id="titulo-conexiones">Conexiones</h1>
+        <p class="vista__eyebrow">10 · Configuración</p>
+        <h1 id="titulo-conexiones">Nube</h1>
         <p>Tu tarea programada de Claude Code en cada proyecto. Con ella, las tareas que asignas se hacen en la nube con <strong>tu suscripción de Claude</strong>, con los tokens de Vercel, Supabase y GitHub de ese proyecto que guardas en tu cuenta de Claude, hasta abrir el PR. Cada persona tiene las suyas: lo que guardes aquí solo lo usas tú.</p>
       </div>
     </div>
@@ -219,9 +304,9 @@
   <section class="vista" data-vista="clientes" aria-labelledby="titulo-clientes" hidden>
     <div class="vista__cabecera">
       <div>
-        <p class="vista__eyebrow">07 · Clientes</p>
-        <h1 id="titulo-clientes">Clientes</h1>
-        <p>Usuarios, tickets, auditoría, tráfico, logs e informes de los admins de cada cliente, desde un mismo sitio. En el Super Admin de cada cliente solo quedan sus módulos (Control del Panel).</p>
+        <p class="vista__eyebrow" data-clientes-eyebrow>07 · Clientes</p>
+        <h1 id="titulo-clientes" data-clientes-titulo>Clientes</h1>
+        <p data-clientes-texto>Control de gasto, informes, logs, auditoría, tráfico web y reseñas de cada cliente, desde un mismo sitio.</p>
       </div>
       <button type="button" class="btn btn--amber" data-nuevo-cliente>＋ Cliente</button>
     </div>
@@ -231,7 +316,7 @@
     </div>
     <div class="cliente" data-cliente hidden>
       <div class="cliente__cabeza">
-        <a href="#clientes" class="boton-texto">← Todos los clientes</a>
+        <a href="#clientes" class="boton-texto" data-volver-clientes>← Todos los clientes</a>
         <h2 class="cliente__nombre" data-cliente-nombre></h2>
         <div class="cliente__enlaces" data-cliente-enlaces></div>
         <div class="cliente__botones">
@@ -239,14 +324,7 @@
           <button type="button" class="btn btn--ghost btn--mini" data-recargar-cliente>Actualizar</button>
         </div>
       </div>
-      <div class="subpestanas" role="tablist" aria-label="Secciones del cliente" data-subpestanas-cliente>
-        <button type="button" role="tab" aria-selected="true" data-sub-cliente="usuarios">Usuarios</button>
-        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-sub-cliente="tickets">Tickets</button>
-        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-sub-cliente="auditoria">Auditoría</button>
-        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-sub-cliente="trafico">Tráfico</button>
-        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-sub-cliente="logs">Logs</button>
-        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-sub-cliente="informe">Informes</button>
-      </div>
+      <div class="subpestanas" role="tablist" aria-label="Secciones del cliente" data-subpestanas-cliente></div>
       <div class="cliente__cuerpo" role="tabpanel" data-cliente-cuerpo aria-live="polite"></div>
     </div>
   </section>

@@ -1,4 +1,5 @@
 // Arranque del panel: pestañas, usuario y salida.
+import { cargarApis, iniciarApis } from './apis.js';
 import { cargarBecarios, iniciarBecarios, mostrarSubBecarios } from './becarios.js';
 import { iniciarChat } from './chat.js';
 import { cargarClientes, iniciarClientes } from './clientes.js';
@@ -11,16 +12,21 @@ import { cargarTablero, iniciarTablero } from './tablero.js';
 import { abrirTarea, cerrarTarea, iniciarTarea } from './tarea.js';
 import { api } from './util.js';
 
-const VISTAS = ['oficina', 'producto', 'tareas', 'becarios', 'conexiones', 'espacio', 'clientes'];
+const VISTAS = ['dashboard', 'oficina', 'becarios', 'producto', 'modulos', 'tareas', 'espacio', 'apis', 'clientes', 'paneles', 'mockup', 'configuracion', 'conexiones'];
+// «Paneles» usa la misma vista que «Clientes», con sus propias secciones.
+const VISTA_DE = { paneles: 'clientes' };
 // La oficina, el tablero y el espacio ocupan la pantalla entera sin scroll de página; producto y becarios sí se desplazan.
 const FIJAS = new Set(['oficina', 'tareas', 'espacio']);
 
 function mostrarVista() {
   // «#producto/chat»: la vista y, detrás de la barra, la subpestaña.
-  const base = location.hash.slice(1).split('/')[0];
-  const actual = VISTAS.includes(base) ? base : 'oficina';
+  const partes = location.hash.slice(1).split('/');
+  const base = VISTAS.includes(partes[0]) ? partes[0] : 'dashboard';
+  const actual = VISTA_DE[base] || base;
   document.querySelectorAll('[data-vista]').forEach((v) => { v.hidden = v.dataset.vista !== actual; });
   document.body.classList.toggle('panel--fija', FIJAS.has(actual));
+  // «APIs» cabe entera en la pantalla del escritorio (en el móvil se desplaza).
+  document.body.classList.toggle('panel--apis', actual === 'apis');
   if (actual === 'tareas') {
     cargarTablero();
     // «#tareas/<id>»: la ficha de esa tarea encima del tablero.
@@ -33,19 +39,45 @@ function mostrarVista() {
     cargarBecarios();
   }
   if (actual === 'conexiones') cargarConexiones();
+  if (actual === 'apis') cargarApis();
   if (actual === 'producto') mostrarSubpestana();
-  // «#clientes/<id>/<sección>»: un cliente abierto.
+  // «#clientes/<id>/<sección>» o «#paneles/<id>/<sección>»: un cliente abierto.
   if (actual === 'clientes') {
-    const [, id = '', seccion = ''] = location.hash.slice(1).split('/');
-    cargarClientes(id, seccion);
+    const [, id = '', seccion = ''] = partes;
+    cargarClientes(base, id, seccion);
   }
   // «#espacio/<id>»: la página abierta del espacio.
   if (actual === 'espacio') cargarEspacio(location.hash.slice(1).split('/')[1] || '');
   else salirDelEspacio();
-  document.querySelectorAll('[data-pestana]').forEach((a) => {
-    if (a.dataset.pestana === actual) a.setAttribute('aria-current', 'page');
+  marcarPestana(base, partes[2] || '');
+}
+
+// Barra lateral: marca el apartado abierto y despliega los subapartados de su grupo.
+function marcarPestana(base, seccion) {
+  const enlaces = [...document.querySelectorAll('.pestanas [data-pestana]')];
+  const claves = new Set(enlaces.map((a) => a.dataset.pestana));
+  const clave = claves.has(`${base}/${seccion}`) ? `${base}/${seccion}` : base;
+  const elegido = enlaces.find((a) => a.dataset.pestana === clave);
+  const grupo = elegido?.dataset.padre || clave;
+  enlaces.forEach((a) => {
+    if (a.dataset.pestana === clave) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
+    a.classList.toggle('pestanas__padre-activo', a.dataset.pestana === grupo && clave !== grupo);
+    if (a.dataset.padre) a.hidden = a.dataset.padre !== grupo;
   });
+  // En el móvil los subapartados van en una tira encima de la vista (Clientes y Paneles ya llevan sus pestañas).
+  const hijos = ['clientes', 'paneles'].includes(grupo) ? [] : enlaces.filter((a) => a.dataset.padre === grupo);
+  const tira = document.querySelector('[data-subnav]');
+  tira.hidden = !hijos.length;
+  tira.innerHTML = hijos.length
+    ? [enlaces.find((a) => a.dataset.pestana === grupo), ...hijos].map((a) => {
+      const copia = document.createElement('a');
+      copia.href = a.getAttribute('href');
+      copia.textContent = a.querySelector('.texto-largo').textContent;
+      if (a.dataset.pestana === clave) copia.setAttribute('aria-current', 'page');
+      return copia.outerHTML;
+    }).join('')
+    : '';
 }
 
 document.addEventListener('oficina:datos', (e) => {
@@ -70,4 +102,5 @@ iniciarBecarios();
 iniciarConexiones();
 iniciarEspacio();
 iniciarClientes();
+iniciarApis();
 cargarOficina();
