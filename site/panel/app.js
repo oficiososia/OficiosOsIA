@@ -11,6 +11,7 @@ import { iniciarProducto, mostrarSubpestana } from './producto.js';
 import { cargarTablero, iniciarTablero } from './tablero.js';
 import { iniciarSuperadmin } from './superadmin.js';
 import { abrirTarea, cerrarTarea, iniciarTarea } from './tarea.js';
+import { api } from './util.js';
 
 const VISTAS = ['dashboard', 'oficina', 'becarios', 'producto', 'modulos', 'tareas', 'espacio', 'apis', 'clientes', 'paneles', 'mockup', 'configuracion', 'conexiones', 'superadmin'];
 // «Paneles» usa la misma vista que «Clientes», con sus propias secciones.
@@ -87,6 +88,11 @@ function marcarPestana(base, seccion) {
 document.addEventListener('oficina:datos', (e) => {
   document.querySelector('[data-usuario]').textContent = e.detail.usuario || '';
   document.querySelector('[data-inicial]').textContent = (e.detail.usuario || '').trim().charAt(0).toUpperCase();
+});
+
+document.querySelector('[data-salir]').addEventListener('click', async () => {
+  await api('/api/logout', { method: 'POST' }).catch(() => {});
+  location.replace('/login');
 });
 
 window.addEventListener('hashchange', mostrarVista);

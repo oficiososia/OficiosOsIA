@@ -12,7 +12,7 @@ Panel interno de Miguel y Pablo. La barra lateral agrupa los apartados, y los su
 
 - **Espacio** (`/admin#espacio`). El Notion y el Linear propios del panel, para tenerlo todo en un sitio (wikis, documentos y bases propias). A la izquierda, el árbol de páginas (se arrastran para meter una dentro de otra), la búsqueda y la papelera; a la derecha, la página abierta. Hay tres cosas: **páginas** con editor de bloques (texto, títulos, listas, tareas, citas, avisos, código, separadores y subpáginas; «/» abre el menú de bloques, los atajos de Markdown como `# `, `- `, `[] ` o ` ``` ` cambian el tipo, al seleccionar texto sale la barra de formato y cada bloque se arrastra por su asa), **bases de datos** con propiedades (texto, número, selección, selección múltiple, estado, fecha, persona, casilla y enlace) y vistas de tabla, kanban y lista con filtros y orden, e **issues** al estilo de Linear: una base con prefijo que numera sola (OSI-1, OSI-2…), con estado, prioridad, asignado, proyecto, etiquetas, ciclo, estimación, fecha límite y PR, y las vistas «Tablero», «Mis issues» (filtro `@yo` = quien mira) y «Todas». En una base, la tecla `C` crea una fila. Cada fila se abre como página, con sus propiedades, su contenido y comentarios. Todo se guarda solo; si dos personas editan la misma página a la vez, la segunda recibe un aviso y se carga lo guardado en vez de pisarlo. Lo borrado va a la papelera, desde donde se restaura o se borra para siempre. Los datos están en Supabase (tablas `espacio_paginas` y `espacio_comentarios`, `sql/espacio.sql`), no en Notion.
 
-La portada (`/`) es la **web comercial** de OficiosOsIA, pública y sin login (`site/index.html`, `site/web.css`, `site/web.js`): servicios, método, precios, clientes, equipo y contacto. Su botón «Admin» lleva al panel, en `/admin`, que se abre directamente: el panel ya no pide inicio de sesión (decisión de Pablo, 16-12-2026). Ojo: cualquiera con la URL lo ve y lo cambia.
+La portada (`/`) es la **web comercial** de OficiosOsIA, pública y sin login (`site/index.html`, `site/web.css`, `site/web.js`): servicios, método, precios, clientes, equipo y contacto. El panel está en `/admin` y pide iniciar sesión con un usuario de Supabase Auth (Miguel y Pablo).
 
 Siguen públicas, sin login, `/entrenos` y `/legal`: son la «Website URL» y la política de privacidad que revisan intervals.icu y Garmin.
 
@@ -22,8 +22,8 @@ Es un sitio estático en Vercel, sin paso de build, con funciones en `api/`:
 
 | Ruta | Qué hace |
 |---|---|
-| `middleware.js` | Marca el panel como no indexable ni cacheable y manda `/login` al panel. No pide sesión. |
-| `api/login.js`, `api/logout.js` | Ya no se usan desde el panel. Sin cookie, la API trabaja como el usuario por defecto (`PANEL_USUARIO`, si no el primero de `PANEL_USUARIOS`, si no «Pablo»). |
+| `middleware.js` | Exige sesión en todo salvo la web comercial (`/`, `web.css`, `web.js`), `/login`, `/entrenos`, `/legal`, `/logo/` y `styles.css`. |
+| `lib/api/login.js`, `lib/api/logout.js` | El login comprueba correo y contraseña contra Supabase Auth y crea la cookie de sesión (`panel_sesion`, firmada con HMAC, 7 días); el logout la borra. |
 | `api/oficina.js` | Lee las tareas abiertas, los proyectos y las fichas de los becarios, y monta las salas (`lib/oficina.js`). |
 | `api/equipos.js` | Guarda el equipo de becarios de un proyecto. |
 | `api/proyectos.js` | Crea y edita proyectos (oficinas): nombre, clave de sus tareas, repositorio, color, logo y orden. |
@@ -55,9 +55,7 @@ Se configuran en Vercel → proyecto → Settings → Environment Variables, par
 
 | Variable | Obligatoria | Valor |
 |---|---|---|
-| `PANEL_USUARIO` | No | Nombre con el que el panel firma comentarios, tareas y conexiones. Por defecto, el primero de `PANEL_USUARIOS` o «Pablo». |
-| `PANEL_USUARIOS` | No | Usuarios y contraseñas, separados por comas: `Miguel:<contraseña>,Pablo:<contraseña>`. |
-| `SESION_SECRETO` | No | Texto aleatorio largo para firmar las sesiones. Se genera con `openssl rand -base64 32`. Si cambia, se cierran todas las sesiones. |
+| `SESION_SECRETO` | No | Texto aleatorio largo para firmar las sesiones (`openssl rand -base64 32`). Si no está, se firma con `SUPABASE_SECRET_KEY`. Si cambia, se cierran todas las sesiones. |
 | `SUPABASE_URL` | Sí | La URL del proyecto de Supabase del panel (`https://<ref>.supabase.co`), en Supabase → Project Settings → API. |
 | `SUPABASE_SECRET_KEY` | Sí | Una clave secreta del proyecto (`sb_secret_…`, Project Settings → API Keys). También vale la antigua `service_role`. Nunca llega al navegador. |
 | `CONEXIONES_SECRETO` | Para lanzar en la nube | Texto aleatorio largo (32 caracteres o más) con el que se cifran los tokens de las conexiones. Se genera con `openssl rand -base64 32`. Si cambia, hay que volver a pegar los tokens en «Conexiones». |
@@ -132,7 +130,6 @@ npm run dev
 `npm run dev` levanta el panel en http://localhost:3000 imitando a Vercel (URLs limpias, middleware y funciones de `api/`). Lee las variables de un `.env.local`, que no se sube a Git:
 
 ```
-PANEL_USUARIOS=Miguel:<contraseña>,Pablo:<contraseña>
 SESION_SECRETO=un-texto-aleatorio-largo
 SUPABASE_URL=https://<ref>.supabase.co
 SUPABASE_SECRET_KEY=sb_secret_...
@@ -141,7 +138,7 @@ CONEXIONES_SECRETO=otro-texto-aleatorio-largo
 
 ## Seguridad
 
-- Las contraseñas viven solo en Vercel (`PANEL_USUARIOS`) y nunca en el repositorio, que es público. Conviene que sean largas: cualquiera que conozca la URL puede intentar entrar.
+- Los usuarios del panel son los de Supabase → Authentication → Users. Las contraseñas viven solo en Supabase y nunca en el repositorio, que es público. Conviene que sean largas y que el registro de usuarios nuevos esté desactivado en Supabase.
 - El panel escribe en su base de datos y puede lanzar sesiones con la suscripción de cada uno. Por eso todas las funciones de `api/` comprueban la sesión por su cuenta, además del middleware, y cada persona solo ve y usa sus conexiones.
 - Los tokens de Vercel, Supabase y GitHub de los proyectos no pasan por el panel ni por su base de datos: viven en el entorno de la nube de cada persona en claude.ai.
 
