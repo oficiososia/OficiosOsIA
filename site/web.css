@@ -337,3 +337,46 @@ input, textarea, button { font: inherit; }
   .js .reveal, .js .hero__copy > *, .js .chat, .js .chat .msg, .js .chat .chat__foot { opacity: 1 !important; transform: none !important; clip-path: none !important; }
   .js .head.reveal h2 { clip-path: none !important; }
 }
+
+
+/* ===== «Cómo trabajamos»: tarjetas que se apilan al hacer scroll ===== */
+.steps.stack { display: flex; flex-direction: column; gap: 24px; border: 0; padding-bottom: 8px; }
+.steps.stack .step { position: sticky; top: calc(var(--top-h, 64px) + 20px + var(--i, 0) * 14px); display: grid; grid-template-columns: 180px minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 40px; row-gap: 12px; align-items: start; min-height: 240px; padding: 32px; background: #fff; border: 2px solid var(--noche) !important; box-shadow: 0 -12px 30px rgba(24,25,27,.08); transform-origin: 50% 0; transform: scale(var(--s, 1)); filter: brightness(var(--b, 1)); font-size: 15px; }
+.steps.stack .step__num { grid-row: 1 / span 3; font-size: clamp(64px, 9vw, 120px); color: var(--ambar-oscuro); }
+.steps.stack .step__badge { justify-self: start; }
+.steps.stack .step h3 { font-size: clamp(24px, 3vw, 34px); letter-spacing: -0.03em; }
+.steps.stack .step p:last-child { max-width: 620px; }
+.steps.stack .step:nth-child(odd) { background: var(--noche); color: var(--claro); border-color: var(--noche) !important; }
+.steps.stack .step:nth-child(odd) .step__num { color: var(--ambar); }
+.steps.stack .step:nth-child(odd) .step__badge { background: var(--ambar); color: var(--noche); }
+.steps.stack .step:nth-child(even) .step__badge { background: var(--noche); color: var(--claro); }
+.steps.stack .step:hover { background: inherit; }
+.steps.stack .step:nth-child(odd):hover { background: var(--noche); }
+.steps.stack .step:nth-child(even):hover { background: #fff; }
+@media (max-width: 640px) {
+  .steps.stack { gap: 16px; }
+  .steps.stack .step { grid-template-columns: 1fr; min-height: 0; padding: 22px; row-gap: 10px; top: calc(var(--top-h, 64px) + 12px + var(--i, 0) * 10px); font-size: 14px; }
+  .steps.stack .step__num { grid-row: auto; font-size: 52px; }
+}
+
+/* ===== Hero en el móvil: que quepa y no se corte ===== */
+@media (max-width: 640px) {
+  .hero__grid { padding-top: 28px; padding-bottom: 48px; gap: 40px; }
+  .hero__copy { gap: 18px; }
+  .hero__title { font-size: clamp(32px, 10.2vw, 44px); line-height: 1.02; }
+  .hero__title br { display: none; }
+  .lead { font-size: 14px; line-height: 1.6; }
+  .actions { gap: 10px; }
+  .actions .btn--big { padding: 16px 18px; font-size: 14px; }
+  .hero__facts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; font-size: 11px; line-height: 1.35; }
+  .hero__facts strong { font-size: 17px; margin-bottom: 4px; }
+  .chat { max-width: none; margin-right: 8px; }
+}
+
+/* ===== Deslizables: dejar ver un trozo de la tarjeta de al lado ===== */
+@media (max-width: 640px) {
+  .swipe { scroll-padding-inline: var(--gutter); gap: 10px; }
+  .swipe > * { flex-basis: 78%; scroll-snap-align: center; }
+  .swipe > *:first-child { scroll-snap-align: start; }
+  .swipe > *:last-child { scroll-snap-align: end; }
+}
