@@ -66,3 +66,12 @@
   .cliente__cuerpo { padding: 12px; }
   .cliente [data-subpestanas-cliente] [role="tab"] { flex: none; padding: 10px 12px; }
 }
+
+/* Vista «APIs»: gasto de cada cuenta de Claude. */
+.gasto-limite { height: 10px; margin: 14px 0 4px; border: 1px solid var(--linea); background: var(--noche); }
+.gasto-limite__barra { display: block; height: 100%; width: var(--ancho); background: #7fd18b; }
+.gasto-limite__barra--aviso { background: var(--ambar); }
+.gasto-limite__barra--superado { background: #ff8a7a; }
+.gasto__titulo { margin: 18px 0 8px; font-size: 12px; font-weight: 500; opacity: 0.7; }
+.cuentas-api .grafica { height: 90px; margin-bottom: 4px; }
+.cuentas-api .tarjeta-cliente__cifras dd { font-size: 20px; white-space: nowrap; }

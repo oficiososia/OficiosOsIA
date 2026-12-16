@@ -1,5 +1,6 @@
 // Una sola función de Vercel para toda la API (/api/<ruta>): el plan gratuito de Vercel admite
 // como mucho 12 funciones por despliegue. Cada ruta vive en lib/api/<ruta>.js, como antes en api/.
+import apis from '../lib/api/apis.js';
 import asignar from '../lib/api/asignar.js';
 import becarios from '../lib/api/becarios.js';
 import chat from '../lib/api/chat.js';
@@ -19,7 +20,7 @@ import tablero from '../lib/api/tablero.js';
 import tareas from '../lib/api/tareas.js';
 
 export const RUTAS = {
-  asignar, becarios, chat, clientes, comentarios, conexiones, equipos, espacio, lanzar,
+  apis, asignar, becarios, chat, clientes, comentarios, conexiones, equipos, espacio, lanzar,
   login, logout, migrar, oficina, peticiones, proyectos, tablero, tareas,
 };
 

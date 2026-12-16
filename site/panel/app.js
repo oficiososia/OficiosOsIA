@@ -1,4 +1,5 @@
 // Arranque del panel: pestañas, usuario y salida.
+import { cargarApis, iniciarApis } from './apis.js';
 import { cargarBecarios, iniciarBecarios, mostrarSubBecarios } from './becarios.js';
 import { iniciarChat } from './chat.js';
 import { cargarClientes, iniciarClientes } from './clientes.js';
@@ -35,6 +36,7 @@ function mostrarVista() {
     cargarBecarios();
   }
   if (actual === 'conexiones') cargarConexiones();
+  if (actual === 'apis') cargarApis();
   if (actual === 'producto') mostrarSubpestana();
   // «#clientes/<id>/<sección>» o «#paneles/<id>/<sección>»: un cliente abierto.
   if (actual === 'clientes') {
@@ -92,4 +94,5 @@ iniciarBecarios();
 iniciarConexiones();
 iniciarEspacio();
 iniciarClientes();
+iniciarApis();
 cargarOficina();
