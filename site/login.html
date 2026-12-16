@@ -42,7 +42,7 @@
       <p>La oficina de los becarios y el equipo de producto.</p>
     </div>
     <form data-login>
-      <label>Correo<input name="correo" type="email" autocomplete="username" required autofocus></label>
+      <label>Usuario<input name="usuario" autocomplete="username" required autofocus></label>
       <label>Contraseña<input name="contrasena" type="password" autocomplete="current-password" required></label>
       <p class="login__error" data-error role="alert" hidden></p>
       <button type="submit">Entrar →</button>
@@ -64,7 +64,7 @@
       fetch('/api/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ correo: form.elements.correo.value, contrasena: form.elements.contrasena.value }),
+        body: JSON.stringify({ usuario: form.elements.usuario.value, contrasena: form.elements.contrasena.value }),
       })
         .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, datos: d }; }); })
         .then(function (res) {
