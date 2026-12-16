@@ -12,7 +12,10 @@ const archivo = vista.querySelector('[data-env-archivo]');
 const olvidar = vista.querySelector('[data-env-olvidar]');
 
 let clientes = [];
-const VACIO = '<li class="cargando">Carga tu .env para empezar (también puedes soltarlo aquí).</li>';
+let elegido = '';
+const pestanas = vista.querySelector('[data-superadmin-pestanas]');
+const guia = vista.querySelector('[data-superadmin-guia]');
+const botonGuia = vista.querySelector('[data-superadmin-ver-guia]');
 const ENTORNOS = [['production', 'Producción'], ['preview', 'Preview'], ['development', 'Desarrollo']];
 
 const fecha = (iso) => (iso ? new Date(iso).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—');
@@ -68,19 +71,20 @@ function htmlSql(c) {
   const columnas = [...new Set(filas.flatMap((f) => Object.keys(f)))];
   const celda = (v) => escapar(v !== null && typeof v === 'object' ? JSON.stringify(v) : v ?? 'null');
   return `<p class="conexion__detalle">${total} fila${total === 1 ? '' : 's'}${total > filas.length ? ` (se enseñan ${filas.length})` : ''}</p>
-    <div class="superadmin__desliza"><table class="superadmin__tabla"><thead><tr>${columnas.map((k) => `<th>${escapar(k)}</th>`).join('')}</tr></thead>
-    <tbody>${filas.map((f) => `<tr>${columnas.map((k) => `<td>${celda(f[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    <table class="superadmin__tabla"><thead><tr>${columnas.map((k) => `<th>${escapar(k)}</th>`).join('')}</tr></thead>
+    <tbody>${filas.map((f) => `<tr>${columnas.map((k) => `<td>${celda(f[k])}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 }
 
 function htmlCliente(c) {
   const faltan = ['SUPABASE_ACCESS_TOKEN', 'GITHUB_TOKEN', 'VERCEL_TOKEN'].filter((k) => !c.credenciales[k]);
-  return `<li class="conexion superadmin" data-prefijo="${escapar(c.prefijo)}">
+  return `<li class="conexion superadmin" data-prefijo="${escapar(c.prefijo)}"${c.prefijo === elegido ? '' : ' hidden'}>
     <div class="conexion__cabeza"><div><h2 class="conexion__nombre">${escapar(c.nombre)}</h2>
       <p class="conexion__detalle">Prefijo <code>${escapar(c.prefijo)}__</code>${faltan.length ? ` · faltan ${faltan.map(escapar).join(', ')}` : ''}</p></div>
       <button type="button" class="btn btn--ghost btn--mini" data-comprobar>Comprobar</button></div>
     <div class="superadmin__servicios" data-estado>${htmlEstado(c)}</div>
-    <details class="superadmin__bloque" data-bloque-variables><summary>Variables de Vercel</summary>
-      <div data-variables>${htmlVariables(c)}</div>
+    <div class="superadmin__bloques">
+    <section class="superadmin__bloque"><h3>Variables de Vercel</h3>
+      <div class="superadmin__desliza" data-variables>${htmlVariables(c)}</div>
       ${tiene(c, 'VERCEL_PROJECT', 'VERCEL_TOKEN') ? `<form class="conexion__form" data-form-variable>
         <label class="campo">Nombre<input name="nombre" autocomplete="off" spellcheck="false" placeholder="RESEND_API_KEY" required></label>
         <label class="campo">Valor<input name="valor" type="password" autocomplete="off" spellcheck="false" required></label>
@@ -88,14 +92,15 @@ function htmlCliente(c) {
         <div class="conexion__botones"><button type="submit" class="btn btn--amber btn--mini">Guardar en Vercel</button></div>
       </form>` : ''}
       <p class="conexion__detalle">Después de cambiar variables, redespliega producción para que las coja.</p>
-    </details>
-    <details class="superadmin__bloque"><summary>SQL en su Supabase</summary>
+    </section>
+    <section class="superadmin__bloque"><h3>SQL en su Supabase</h3>
       <form class="superadmin__sql" data-form-sql>
         <label class="campo">SQL<textarea name="sql" spellcheck="false" placeholder="select count(*) from auth.users;" required></textarea></label>
         <div class="conexion__botones"><button type="submit" class="btn btn--amber btn--mini"${tiene(c, 'SUPABASE_URL', 'SUPABASE_ACCESS_TOKEN') ? '' : ' disabled'}>Lanzar en producción</button></div>
       </form>
-      <div data-sql>${htmlSql(c)}</div>
-    </details>
+      <div class="superadmin__desliza" data-sql>${htmlSql(c)}</div>
+    </section>
+    </div>
     <p class="error" data-error-superadmin role="alert" hidden></p>
   </li>`;
 }
@@ -142,20 +147,41 @@ async function cargarVariables(c) {
   repintar(c, 'variables');
 }
 
+// Un cliente cada vez, con pestañas: así la vista cabe en la pantalla sin scroll.
+function pintarPestanas() {
+  pestanas.hidden = clientes.length < 2;
+  pestanas.innerHTML = clientes.map((c) => `<button type="button" role="tab" data-elegir="${escapar(c.prefijo)}" aria-selected="${c.prefijo === elegido}">${escapar(c.nombre)}</button>`).join('');
+}
+
+function elegir(prefijo) {
+  elegido = prefijo;
+  pintarPestanas();
+  lista.querySelectorAll('[data-prefijo]').forEach((li) => { li.hidden = li.dataset.prefijo !== prefijo; });
+  const c = clientes.find((x) => x.prefijo === prefijo);
+  if (c && !c.variables && !c.errorVariables) cargarVariables(c);
+}
+
 function pintarTodo() {
   olvidar.hidden = !clientes.length;
-  lista.innerHTML = clientes.length ? clientes.map(htmlCliente).join('') : VACIO;
+  botonGuia.hidden = !clientes.length;
+  vista.classList.toggle('superadmin--cargado', clientes.length > 0);
+  guia.hidden = clientes.length > 0;
+  lista.hidden = !clientes.length;
+  lista.innerHTML = clientes.map(htmlCliente).join('');
+  pintarPestanas();
 }
 
 async function cargarTexto(texto, nombreArchivo) {
   const { clientes: leidos, ignoradas } = leerEnv(texto);
   clientes = leidos.map((c) => ({ ...c, variables_env: c.variables, variables: null, estado: null, sql: null }));
+  elegido = clientes[0]?.prefijo || '';
   avisos.innerHTML = [
     `<div class="aviso">Cargado <strong>${escapar(nombreArchivo)}</strong>: ${clientes.length} cliente${clientes.length === 1 ? '' : 's'}. Solo está en esta pestaña.</div>`,
     ignoradas.length ? `<div class="aviso">Sin prefijo de cliente (no se usan): ${ignoradas.map(escapar).join(', ')}.</div>` : '',
   ].join('');
   pintarTodo();
   clientes.forEach(comprobar);
+  if (elegido) elegir(elegido);
 }
 
 // ── Acciones ──
@@ -234,13 +260,6 @@ async function alEnviar(e) {
   }
 }
 
-function alAbrir(e) {
-  const bloque = e.target;
-  if (!bloque.matches?.('[data-bloque-variables]') || !bloque.open) return;
-  const c = clienteDe(bloque);
-  if (c && !c.variables && !c.errorVariables) cargarVariables(c);
-}
-
 async function leerArchivo(file) {
   if (!file) return;
   if (file.size > 512 * 1024) {
@@ -254,12 +273,14 @@ export function iniciarSuperadmin() {
   archivo.addEventListener('change', () => { leerArchivo(archivo.files[0]); archivo.value = ''; });
   olvidar.addEventListener('click', () => {
     clientes = [];
+    elegido = '';
     avisos.innerHTML = '<div class="aviso">Credenciales olvidadas.</div>';
     pintarTodo();
   });
   lista.addEventListener('click', alClic);
   lista.addEventListener('submit', alEnviar);
-  lista.addEventListener('toggle', alAbrir, true);
+  pestanas.addEventListener('click', (e) => { const b = e.target.closest('[data-elegir]'); if (b) elegir(b.dataset.elegir); });
+  botonGuia.addEventListener('click', () => { guia.hidden = !guia.hidden; botonGuia.setAttribute('aria-expanded', String(!guia.hidden)); });
   vista.addEventListener('dragover', (e) => e.preventDefault());
   vista.addEventListener('drop', (e) => {
     e.preventDefault();

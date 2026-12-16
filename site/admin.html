@@ -311,13 +311,16 @@
       </div>
       <div class="superadmin__carga">
         <label class="btn btn--amber superadmin__elegir">Cargar .env<input type="file" data-env-archivo hidden></label>
+        <button type="button" class="btn btn--ghost" data-superadmin-ver-guia aria-expanded="false" hidden>Cómo es el .env</button>
         <button type="button" class="btn btn--ghost" data-env-olvidar hidden>Olvidar</button>
       </div>
     </div>
     <div class="avisos" data-avisos-superadmin></div>
-    <div class="conexiones">
-      <ul class="conexiones__lista" data-superadmin><li class="cargando">Carga tu .env para empezar (también puedes soltarlo aquí).</li></ul>
-      <aside class="como conexiones__guia">
+    <div class="superadmin__pestanas" role="tablist" aria-label="Clientes del .env" data-superadmin-pestanas hidden></div>
+    <div class="conexiones superadmin__cuerpo">
+      <ul class="conexiones__lista superadmin__lista" data-superadmin hidden></ul>
+      <aside class="como conexiones__guia superadmin__guia" data-superadmin-guia>
+        <p><strong>Carga tu .env para empezar</strong> (también puedes soltarlo aquí).</p>
         <h2>Cómo es el .env</h2>
         <p>Una línea por dato. Cada cliente lleva delante su prefijo y dos guiones bajos:</p>
         <pre class="superadmin__plantilla">CRISTALERIABV__NOMBRE="Cristalería BV"

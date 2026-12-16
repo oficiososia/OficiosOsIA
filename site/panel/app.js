@@ -27,6 +27,10 @@ function mostrarVista() {
   document.body.classList.toggle('panel--fija', FIJAS.has(actual));
   // «APIs» cabe entera en la pantalla del escritorio (en el móvil se desplaza).
   document.body.classList.toggle('panel--apis', actual === 'apis');
+  // «Superadmin de clientes» también cabe entera: un cliente cada vez y desplazamiento solo dentro de cada bloque.
+  document.body.classList.toggle('panel--superadmin', actual === 'superadmin');
+  // En Ajustes nada desplaza la página en el escritorio: «Nube» también cabe entera.
+  document.body.classList.toggle('panel--nube', actual === 'conexiones');
   if (actual === 'tareas') {
     cargarTablero();
     // «#tareas/<id>»: la ficha de esa tarea encima del tablero.
