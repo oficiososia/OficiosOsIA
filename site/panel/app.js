@@ -1,6 +1,7 @@
 // Arranque del panel: pestañas, usuario y salida.
 import { cargarBecarios, iniciarBecarios, mostrarSubBecarios } from './becarios.js';
 import { iniciarChat } from './chat.js';
+import { cargarClientes, iniciarClientes } from './clientes.js';
 import { cargarConexiones, iniciarConexiones } from './conexiones.js';
 import { cargarEspacio, iniciarEspacio, salirDelEspacio } from './espacio.js';
 import { iniciarMigrar } from './migrar.js';
@@ -10,7 +11,7 @@ import { cargarTablero, iniciarTablero } from './tablero.js';
 import { abrirTarea, cerrarTarea, iniciarTarea } from './tarea.js';
 import { api } from './util.js';
 
-const VISTAS = ['oficina', 'producto', 'tareas', 'becarios', 'conexiones', 'espacio'];
+const VISTAS = ['oficina', 'producto', 'tareas', 'becarios', 'conexiones', 'espacio', 'clientes'];
 // La oficina, el tablero y el espacio ocupan la pantalla entera sin scroll de página; producto y becarios sí se desplazan.
 const FIJAS = new Set(['oficina', 'tareas', 'espacio']);
 
@@ -33,6 +34,11 @@ function mostrarVista() {
   }
   if (actual === 'conexiones') cargarConexiones();
   if (actual === 'producto') mostrarSubpestana();
+  // «#clientes/<id>/<sección>»: un cliente abierto.
+  if (actual === 'clientes') {
+    const [, id = '', seccion = ''] = location.hash.slice(1).split('/');
+    cargarClientes(id, seccion);
+  }
   // «#espacio/<id>»: la página abierta del espacio.
   if (actual === 'espacio') cargarEspacio(location.hash.slice(1).split('/')[1] || '');
   else salirDelEspacio();
@@ -63,4 +69,5 @@ iniciarMigrar();
 iniciarBecarios();
 iniciarConexiones();
 iniciarEspacio();
+iniciarClientes();
 cargarOficina();

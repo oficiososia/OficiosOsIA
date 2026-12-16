@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="panel/panel.css">
 <link rel="stylesheet" href="panel/espacio.css">
+<link rel="stylesheet" href="panel/clientes.css">
 <script type="module" src="panel/app.js"></script>
 </head>
 <body class="panel">
@@ -30,6 +31,7 @@
       <a href="#becarios" data-pestana="becarios"><svg class="pestanas__icono" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="4" y="1" width="8" height="8"/><rect class="hueco" x="6" y="4" width="1" height="2"/><rect class="hueco" x="9" y="4" width="1" height="2"/><rect x="2" y="10" width="12" height="5"/></svg><span class="pestanas__num" aria-hidden="true">04</span><span class="texto-largo">Becarios</span><span class="texto-corto">Becarios</span></a>
       <a href="#conexiones" data-pestana="conexiones"><svg class="pestanas__icono" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="5" y="3" width="6" height="3"/><rect x="3" y="6" width="11" height="3"/><rect x="1" y="9" width="14" height="4"/></svg><span class="pestanas__num" aria-hidden="true">05</span><span class="texto-largo">Conexiones</span><span class="texto-corto">Nube</span></a>
       <a href="#espacio" data-pestana="espacio"><svg class="pestanas__icono" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="1" width="12" height="14"/><rect class="hueco" x="4" y="3" width="8" height="2"/><rect class="hueco" x="4" y="7" width="8" height="1"/><rect class="hueco" x="4" y="10" width="5" height="1"/></svg><span class="pestanas__num" aria-hidden="true">06</span><span class="texto-largo">Espacio</span><span class="texto-corto">Espacio</span></a>
+      <a href="#clientes" data-pestana="clientes"><svg class="pestanas__icono" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="5" width="6" height="10"/><rect class="hueco" x="2" y="7" width="1" height="1"/><rect class="hueco" x="4" y="7" width="1" height="1"/><rect class="hueco" x="2" y="10" width="1" height="1"/><rect class="hueco" x="4" y="10" width="1" height="1"/><rect x="8" y="1" width="7" height="14"/><rect class="hueco" x="10" y="3" width="1" height="2"/><rect class="hueco" x="12" y="3" width="1" height="2"/><rect class="hueco" x="10" y="7" width="1" height="2"/><rect class="hueco" x="12" y="7" width="1" height="2"/></svg><span class="pestanas__num" aria-hidden="true">07</span><span class="texto-largo">Clientes</span><span class="texto-corto">Clientes</span></a>
     </nav>
     <div class="panel-cabecera__usuario">
       <span class="panel-cabecera__avatar" aria-hidden="true" data-inicial></span>
@@ -211,6 +213,41 @@
         <p>Cada lanzamiento abre una sesión en tu cuenta que puedes seguir y contestar desde la app de Claude. Gasta tu suscripción como una sesión normal. Hay un límite de 30 lanzamientos por hora en cada tarea programada y de 100 por cuenta. El token se guarda cifrado y no vuelve a salir del servidor.</p>
         <p class="enviada" data-prompt-copiado role="status" hidden></p>
       </aside>
+    </div>
+  </section>
+  <!-- Clientes: la gestión común (usuarios, tickets, auditoría, tráfico, logs e informes) de cada admin de cliente. -->
+  <section class="vista" data-vista="clientes" aria-labelledby="titulo-clientes" hidden>
+    <div class="vista__cabecera">
+      <div>
+        <p class="vista__eyebrow">07 · Clientes</p>
+        <h1 id="titulo-clientes">Clientes</h1>
+        <p>Usuarios, tickets, auditoría, tráfico, logs e informes de los admins de cada cliente, desde un mismo sitio. En el Super Admin de cada cliente solo quedan sus módulos (Control del Panel).</p>
+      </div>
+      <button type="button" class="btn btn--amber" data-nuevo-cliente>＋ Cliente</button>
+    </div>
+    <div class="avisos" data-avisos-clientes></div>
+    <div data-clientes-lista>
+      <ul class="clientes" data-clientes aria-busy="true"><li class="cargando">Cargando clientes…</li></ul>
+    </div>
+    <div class="cliente" data-cliente hidden>
+      <div class="cliente__cabeza">
+        <a href="#clientes" class="boton-texto">← Todos los clientes</a>
+        <h2 class="cliente__nombre" data-cliente-nombre></h2>
+        <div class="cliente__enlaces" data-cliente-enlaces></div>
+        <div class="cliente__botones">
+          <button type="button" class="btn btn--ghost btn--mini" data-editar-cliente>Editar</button>
+          <button type="button" class="btn btn--ghost btn--mini" data-recargar-cliente>Actualizar</button>
+        </div>
+      </div>
+      <div class="subpestanas" role="tablist" aria-label="Secciones del cliente" data-subpestanas-cliente>
+        <button type="button" role="tab" aria-selected="true" data-sub-cliente="usuarios">Usuarios</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-sub-cliente="tickets">Tickets</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-sub-cliente="auditoria">Auditoría</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-sub-cliente="trafico">Tráfico</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-sub-cliente="logs">Logs</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-sub-cliente="informe">Informes</button>
+      </div>
+      <div class="cliente__cuerpo" role="tabpanel" data-cliente-cuerpo aria-live="polite"></div>
     </div>
   </section>
   <!-- Espacio propio (sustituye a Notion y Linear): árbol de páginas a la izquierda y la página abierta a la derecha. -->
@@ -438,6 +475,32 @@
     <div class="dialogo__pie">
       <button type="button" class="btn btn--ghost" data-cerrar>Cancelar</button>
       <button type="submit" class="btn btn--amber" data-guardar-becario>Guardar</button>
+    </div>
+  </form>
+</dialog>
+<dialog class="dialogo" data-dialogo-cliente aria-labelledby="dialogo-cliente-titulo">
+  <form method="dialog" data-form-cliente>
+    <div class="dialogo__cabecera">
+      <h2 id="dialogo-cliente-titulo" data-titulo>Nuevo cliente</h2>
+      <button type="button" class="dialogo__cerrar" data-cerrar aria-label="Cerrar">×</button>
+    </div>
+    <div class="dialogo__cuerpo">
+      <input type="hidden" name="id">
+      <label class="campo">Nombre<input name="nombre" required maxlength="120" autocomplete="off" placeholder="Cristalería BV"></label>
+      <label class="campo">Oficina (opcional)<select name="proyectoId" data-oficinas-cliente><option value="">Sin oficina</option></select></label>
+      <label class="campo">URL de su Supabase<input name="supabaseUrl" type="url" required autocomplete="off" spellcheck="false" placeholder="https://xxxx.supabase.co"></label>
+      <label class="campo">Clave secreta de su Supabase<input name="clave" type="password" autocomplete="off" spellcheck="false" placeholder="sb_secret_… o la service_role (eyJ…)"></label>
+      <p class="dialogo__nota" data-nota-clave>Está en Supabase → Project Settings → API Keys. Se guarda cifrada y no vuelve a salir del servidor. Antes de guardar se comprueba que entra.</p>
+      <div class="campo-fila">
+        <label class="campo">Su web (opcional)<input name="web" type="url" autocomplete="off" placeholder="https://cristaleriabv.es"></label>
+        <label class="campo">Su admin (opcional)<input name="adminUrl" type="url" autocomplete="off" placeholder="https://admin.cristaleriabv.es"></label>
+      </div>
+      <p class="error" data-error-cliente role="alert" hidden></p>
+    </div>
+    <div class="dialogo__pie">
+      <button type="button" class="btn btn--ghost" data-borrar-cliente hidden>Quitar del panel</button>
+      <button type="button" class="btn btn--ghost" data-cerrar>Cancelar</button>
+      <button type="submit" class="btn btn--amber">Guardar cliente</button>
     </div>
   </form>
 </dialog>
