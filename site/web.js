@@ -37,7 +37,7 @@ const aparecer = new IntersectionObserver((entradas) => {
 }, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' });
 for (const sel of grupos) {
   document.querySelectorAll(sel).forEach((el) => {
-    if (el.closest('.hero')) return;
+    if (el.closest('.hero') || el.parentElement.classList.contains('stack')) return;
     // En el móvil las tarjetas deslizables aparecen en bloque: la que está fuera de pantalla no debe quedarse oculta.
     if (el.parentElement.classList.contains('swipe') && matchMedia('(max-width: 640px)').matches) {
       if (!el.parentElement.classList.contains('reveal')) { el.parentElement.classList.add('reveal'); aparecer.observe(el.parentElement); }
@@ -80,6 +80,26 @@ let heroVisible = true, contactoVisible = false;
 new IntersectionObserver(([e]) => { heroVisible = e.isIntersecting; cta.classList.toggle('is-on', !heroVisible && !contactoVisible); }).observe(hero);
 new IntersectionObserver(([e]) => { contactoVisible = e.isIntersecting; cta.classList.toggle('is-on', !heroVisible && !contactoVisible); }).observe(contacto);
 
+// «Cómo trabajamos»: cada tarjeta se queda pegada y la de debajo la tapa; la tapada se encoge un poco.
+const pila = document.querySelector('.steps.stack');
+if (pila) {
+  const cartas = [...pila.children];
+  cartas.forEach((c, i) => c.style.setProperty('--i', i));
+  const apilar = () => {
+    cartas.forEach((c, i) => {
+      const sig = cartas[i + 1];
+      if (!sig || reducido) return;
+      const a = c.getBoundingClientRect(), b = sig.getBoundingClientRect();
+      const p = Math.min(Math.max((a.bottom - b.top) / a.height, 0), 1);
+      c.style.setProperty('--s', (1 - p * 0.06).toFixed(4));
+      c.style.setProperty('--b', (1 - p * 0.25).toFixed(3));
+    });
+  };
+  addEventListener('scroll', apilar, { passive: true });
+  addEventListener('resize', apilar);
+  apilar();
+}
+
 // Móvil: puntos bajo las tarjetas deslizables.
 document.querySelectorAll('.swipe').forEach((lista) => {
   const puntos = document.createElement('div');
@@ -89,7 +109,7 @@ document.querySelectorAll('.swipe').forEach((lista) => {
   lista.after(puntos);
   const marcar = () => {
     const paso = lista.children[0].getBoundingClientRect().width + 12;
-    const i = Math.round(lista.scrollLeft / paso);
+    const i = Math.min(lista.children.length - 1, Math.round(lista.scrollLeft / paso));
     [...puntos.children].forEach((p, j) => p.classList.toggle('is-on', j === i));
   };
   lista.addEventListener('scroll', marcar, { passive: true });
