@@ -1,4 +1,4 @@
-// Web comercial de OficiosOsIA: menú del móvil y formulario de contacto.
+// Web comercial de OficiosOsIA: menú del móvil, animaciones y formulario de contacto.
 // El formulario no tiene servidor: abre el correo del visitante con el mensaje ya escrito
 // para oficiososia@gmail.com. Si más adelante se quiere recibir sin correo (Resend, Notion…),
 // basta con cambiar enviar().
@@ -6,13 +6,94 @@ const CORREO = 'oficiososia@gmail.com';
 
 const menuBtn = document.querySelector('.menu-btn');
 const nav = document.getElementById('nav');
-menuBtn.addEventListener('click', () => {
-  const abierto = nav.classList.toggle('is-open');
-  menuBtn.setAttribute('aria-expanded', String(abierto));
-  menuBtn.textContent = abierto ? 'Cerrar' : 'Menú';
-});
-nav.addEventListener('click', (e) => {
-  if (e.target.closest('a') && nav.classList.contains('is-open')) menuBtn.click();
+const cabecera = document.querySelector('.top');
+const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function abrirMenu(abrir) {
+  nav.classList.toggle('is-open', abrir);
+  document.body.classList.toggle('menu-abierto', abrir);
+  menuBtn.setAttribute('aria-expanded', String(abrir));
+  menuBtn.setAttribute('aria-label', abrir ? 'Cerrar menú' : 'Abrir menú');
+}
+menuBtn.addEventListener('click', () => abrirMenu(!nav.classList.contains('is-open')));
+nav.addEventListener('click', (e) => { if (e.target.closest('a')) abrirMenu(false); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape') abrirMenu(false); });
+
+// Cabecera: sombra al bajar y barra de progreso de lectura.
+const progreso = document.querySelector('.progress');
+function alDesplazar() {
+  const max = document.documentElement.scrollHeight - innerHeight;
+  progreso.style.setProperty('--p', max > 0 ? (scrollY / max).toFixed(4) : 0);
+  cabecera.classList.toggle('is-scrolled', scrollY > 8);
+}
+addEventListener('scroll', alDesplazar, { passive: true });
+alDesplazar();
+document.documentElement.style.setProperty('--top-h', cabecera.offsetHeight + 'px');
+
+// Aparecer al hacer scroll, con un pequeño escalonado entre hermanos.
+const grupos = ['.head', '.grid > .cell', '.steps > .step', '.price__col', '.faq details', '.contact__copy', '.form', '.foot__grid > div'];
+const aparecer = new IntersectionObserver((entradas) => {
+  for (const e of entradas) if (e.isIntersecting) { e.target.classList.add('is-in'); aparecer.unobserve(e.target); }
+}, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' });
+for (const sel of grupos) {
+  document.querySelectorAll(sel).forEach((el) => {
+    if (el.closest('.hero')) return;
+    // En el móvil las tarjetas deslizables aparecen en bloque: la que está fuera de pantalla no debe quedarse oculta.
+    if (el.parentElement.classList.contains('swipe') && matchMedia('(max-width: 640px)').matches) {
+      if (!el.parentElement.classList.contains('reveal')) { el.parentElement.classList.add('reveal'); aparecer.observe(el.parentElement); }
+      return;
+    }
+    el.classList.add('reveal');
+    el.style.setProperty('--i', [...el.parentElement.children].indexOf(el) % 6);
+    aparecer.observe(el);
+  });
+}
+
+// El chat del hero se va escribiendo, con «escribiendo…» entre mensaje y mensaje.
+const chat = document.querySelector('.chat');
+if (chat) {
+  const msgs = [...chat.querySelectorAll('.msg')];
+  const pie = chat.querySelector('.chat__foot');
+  const escribiendo = document.createElement('div');
+  escribiendo.className = 'typing';
+  escribiendo.innerHTML = '<i></i><i></i><i></i>';
+  pie.before(escribiendo);
+  if (reducido) { msgs.forEach((m) => m.classList.add('is-in')); pie.classList.add('is-in'); }
+  else {
+    let t = 900;
+    msgs.forEach((m) => {
+      const sale = m.classList.contains('msg--out');
+      setTimeout(() => { m.before(escribiendo); escribiendo.classList.toggle('out', sale); escribiendo.classList.add('is-on'); }, t);
+      t += sale ? 1100 : 700;
+      setTimeout(() => { escribiendo.classList.remove('is-on'); m.classList.add('is-in'); }, t);
+      t += 350;
+    });
+    setTimeout(() => pie.classList.add('is-in'), t + 200);
+  }
+}
+
+// Móvil: botón fijo de reunión cuando ya has pasado el hero y no estás en contacto.
+const cta = document.querySelector('.cta-movil');
+const hero = document.querySelector('.hero');
+const contacto = document.getElementById('contacto');
+let heroVisible = true, contactoVisible = false;
+new IntersectionObserver(([e]) => { heroVisible = e.isIntersecting; cta.classList.toggle('is-on', !heroVisible && !contactoVisible); }).observe(hero);
+new IntersectionObserver(([e]) => { contactoVisible = e.isIntersecting; cta.classList.toggle('is-on', !heroVisible && !contactoVisible); }).observe(contacto);
+
+// Móvil: puntos bajo las tarjetas deslizables.
+document.querySelectorAll('.swipe').forEach((lista) => {
+  const puntos = document.createElement('div');
+  puntos.className = 'swipe-dots';
+  puntos.setAttribute('aria-hidden', 'true');
+  puntos.innerHTML = [...lista.children].map(() => '<i></i>').join('');
+  lista.after(puntos);
+  const marcar = () => {
+    const paso = lista.children[0].getBoundingClientRect().width + 12;
+    const i = Math.round(lista.scrollLeft / paso);
+    [...puntos.children].forEach((p, j) => p.classList.toggle('is-on', j === i));
+  };
+  lista.addEventListener('scroll', marcar, { passive: true });
+  marcar();
 });
 
 document.getElementById('anio').textContent = new Date().getFullYear();
