@@ -55,8 +55,8 @@
     var error = form.querySelector('[data-error]');
     var boton = form.querySelector('button');
     // Solo se vuelve a rutas del propio panel, nunca a otro dominio.
-    var volver = new URLSearchParams(location.search).get('volver') || '/';
-    if (volver.charAt(0) !== '/' || volver.charAt(1) === '/' || volver.charAt(1) === '\\') volver = '/';
+    var volver = new URLSearchParams(location.search).get('volver') || '/admin';
+    if (volver.charAt(0) !== '/' || volver.charAt(1) === '/' || volver.charAt(1) === '\\') volver = '/admin';
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       error.hidden = true;
