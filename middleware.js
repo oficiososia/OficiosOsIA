@@ -4,7 +4,7 @@
 import { next } from '@vercel/functions';
 
 export const config = {
-  matcher: ['/((?!$|index(?:\\.html)?$|web\\.(?:css|js)$|api/|entrenos|legal|logo/|styles\\.css|favicon\\.ico|robots\\.txt).*)'],
+  matcher: ['/((?!$|index(?:\\.html)?$|web\\.(?:css|js)$|api/|entrenos|legal|logo/|clientes-web/|styles\\.css|favicon\\.ico|robots\\.txt).*)'],
 };
 
 const PUBLICAS = new Set(['/', '/index', '/index.html', '/web.css', '/web.js']);
