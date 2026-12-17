@@ -1,8 +1,11 @@
 // Apartados «Clientes» y «Paneles»: la gestión común de los admins de cliente. La lista enseña cada
 // cliente con su resumen; «#clientes/<id>/<sección>» abre uno con su gasto, informes, logs, auditoría,
 // tráfico, reseñas y tickets, y «#paneles/<id>/<sección>» con los usuarios y el control de su panel.
-// Todo se lee al momento de la base de datos de ese cliente.
-import { api, enlace, escapar } from './util.js';
+// Todo se lee al momento de la base de datos de ese cliente. Los clientes y sus credenciales salen del
+// .env del portátil (credenciales.js): el cliente se identifica por su prefijo (CASATOMAS…) y cada
+// petición lleva solo las credenciales de ese cliente. El panel no guarda ninguna.
+import { alCambiarEnv, cargarArchivoEnv, clienteEnv, clientesEnv, envCargado, olvidarEnv } from './credenciales.js';
+import { api, enlace, escapar, normalizar } from './util.js';
 
 const vista = document.querySelector('[data-vista="clientes"]');
 const lista = vista.querySelector('[data-clientes]');
@@ -10,9 +13,8 @@ const contenedorLista = vista.querySelector('[data-clientes-lista]');
 const avisos = vista.querySelector('[data-avisos-clientes]');
 const ficha = vista.querySelector('[data-cliente]');
 const cuerpo = vista.querySelector('[data-cliente-cuerpo]');
-const dialogo = document.querySelector('[data-dialogo-cliente]');
-const form = dialogo.querySelector('[data-form-cliente]');
-const errorForm = dialogo.querySelector('[data-error-cliente]');
+const archivoEnv = vista.querySelector('[data-env-clientes]');
+const olvidar = vista.querySelector('[data-env-olvidar-clientes]');
 
 // Cada apartado de la barra lateral enseña sus secciones; «Tickets» queda dentro de Clientes.
 const GRUPOS = {
@@ -37,7 +39,8 @@ const ESTADOS_TICKET = { nueva: 'Nueva', en_analisis: 'En análisis', aceptada: 
 const CLASE_TICKET = { nueva: 'pendiente', en_analisis: 'en-curso', aceptada: 'en-curso', hecha: 'hecha', descartada: 'descartada' };
 const ACCIONES = { login: 'Entra', logout: 'Sale', crear: 'Crea', actualizar: 'Cambia', eliminar: 'Borra' };
 
-let datos = null;
+let datos = null; // { proyectos } del panel, para enlazar cada cliente con su oficina
+const resumenes = new Map(); // prefijo → { resumen } o { error }
 let actual = { grupo: 'clientes', id: null, seccion: 'informe' };
 let ultimoId = '';
 let peticion = 0;
@@ -48,12 +51,17 @@ const fecha = (iso, conHora = true) => (iso
   : '—');
 const vacio = (texto) => `<p class="cliente__vacio">${escapar(texto)}</p>`;
 const sinModulo = (que) => vacio(`Este cliente no tiene ${que} en su admin.`);
+// Cada petición a /api/clientes lleva las credenciales del .env de ese cliente.
+const pedir = (prefijo, accion, extra = {}) => api('/api/clientes', { method: 'POST', body: { accion, credenciales: clienteEnv(prefijo)?.credenciales, ...extra } });
+const oficinaDe = (c) => (c.datos?.oficina ? (datos?.proyectos || []).find((p) => normalizar(p.nombre) === normalizar(c.datos.oficina)) : null);
+const ayudaEnv = `Carga tu <code>.env</code> de clientes con el botón «Cargar .env» (o suéltalo aquí). Se lee en tu navegador y no se guarda en ningún sitio; al recargar la página hay que volver a cargarlo. Cómo es el .env y cómo sacar cada dato: <a href="#superadmin">Superadmin de clientes</a>.`;
 
 // ── Lista ──
 
 function htmlTarjeta(c, grupo, seccion) {
-  const r = c.resumen;
-  const oficina = datos.proyectos.find((p) => p.id === c.proyecto_id);
+  const estado = resumenes.get(c.prefijo);
+  const r = estado?.resumen;
+  const oficina = oficinaDe(c);
   const cifras = r
     ? `<dl class="tarjeta-cliente__cifras">
         <div><dt>Usuarios</dt><dd>${num(r.usuarios)}</dd></div>
@@ -62,11 +70,13 @@ function htmlTarjeta(c, grupo, seccion) {
         <div><dt>Visitas 30 días</dt><dd>${num(r.visitas30)}</dd></div>
         <div><dt>Accesos 7 días</dt><dd>${num(r.accesos7)}</dd></div>
       </dl>`
-    : `<p class="tarjeta-cliente__error">${escapar(c.error || 'No se ha podido leer.')}</p>`;
-  return `<li><a class="tarjeta-cliente" href="#${grupo}/${escapar(c.id)}/${seccion}">
-    <div class="tarjeta-cliente__cabeza"><h2>${escapar(c.nombre)}</h2>
-      <span class="estado ${r ? 'estado--activo' : 'estado--dudas'}">${r ? 'Conectado' : 'Sin conexión'}</span></div>
-    <p class="tarjeta-cliente__sub">${oficina ? `Oficina ${escapar(oficina.nombre)} · ` : ''}${escapar(c.supabase_url.replace('https://', ''))}</p>
+    : estado ? `<p class="tarjeta-cliente__error">${escapar(estado.error || 'No se ha podido leer.')}</p>` : '<p class="cargando">Leyendo su base de datos…</p>';
+  const marca = !estado ? '<span class="estado estado--pausado">Conectando…</span>'
+    : r ? '<span class="estado estado--activo">Conectado</span>' : '<span class="estado estado--dudas">Sin conexión</span>';
+  const url = c.credenciales.SUPABASE_URL || '';
+  return `<li><a class="tarjeta-cliente" href="#${grupo}/${escapar(c.prefijo)}/${seccion}">
+    <div class="tarjeta-cliente__cabeza"><h2>${escapar(c.nombre)}</h2>${marca}</div>
+    <p class="tarjeta-cliente__sub">${oficina ? `Oficina ${escapar(oficina.nombre)} · ` : ''}${url ? escapar(url.replace('https://', '')) : 'Falta SUPABASE_URL en el .env'}</p>
     ${cifras}</a></li>`;
 }
 
@@ -75,21 +85,32 @@ function pintarLista(seccionPedida = '') {
   const conf = GRUPOS[grupo];
   const seccion = conf.secciones.some(([s]) => s === seccionPedida) ? seccionPedida : conf.porDefecto;
   const nombre = conf.secciones.find(([s]) => s === seccion)[1];
-  avisos.innerHTML = (datos.avisos || []).map((a) => `<div class="aviso">${escapar(a)}</div>`).join('')
-    + (seccionPedida && datos.clientes.length ? `<div class="aviso">Elige un cliente para ver <strong>${escapar(nombre)}</strong>.</div>` : '');
-  lista.innerHTML = datos.clientes.length
-    ? datos.clientes.map((c) => htmlTarjeta(c, grupo, seccion)).join('')
-    : '<li class="cargando">Aún no hay clientes. Pulsa «＋ Cliente» y pega la URL y la clave secreta del Supabase de su admin.</li>';
+  const clientes = clientesEnv();
+  olvidar.hidden = !clientes.length;
+  avisos.innerHTML = clientes.length && seccionPedida ? `<div class="aviso">Elige un cliente para ver <strong>${escapar(nombre)}</strong>.</div>` : '';
+  lista.innerHTML = clientes.length
+    ? clientes.map((c) => htmlTarjeta(c, grupo, seccion)).join('')
+    : `<li class="aviso">${ayudaEnv}</li>`;
+}
+
+async function leerResumen(c) {
+  try {
+    resumenes.set(c.prefijo, await pedir(c.prefijo, 'resumen'));
+  } catch (error) {
+    resumenes.set(c.prefijo, { error: error.message });
+  }
 }
 
 async function cargarLista(seccionPedida = '') {
   lista.setAttribute('aria-busy', 'true');
   try {
-    datos = await api('/api/clientes');
+    if (!datos) datos = await api('/api/clientes').catch(() => ({ proyectos: [] }));
     pintarLista(seccionPedida);
-  } catch (error) {
-    avisos.innerHTML = `<div class="aviso"><strong>No se pueden leer los clientes.</strong> ${escapar(error.message)}</div>`;
-    if (!datos) lista.innerHTML = '';
+    const pendientes = clientesEnv().filter((c) => !resumenes.has(c.prefijo));
+    await Promise.all(pendientes.map(async (c) => {
+      await leerResumen(c);
+      if (!contenedorLista.hidden) pintarLista(seccionPedida);
+    }));
   } finally {
     lista.setAttribute('aria-busy', 'false');
   }
@@ -208,8 +229,7 @@ async function cargarSeccion() {
     return;
   }
   if (seccion === 'control') {
-    const c = datos?.clientes.find((x) => x.id === id);
-    const admin = enlace(c?.admin_url);
+    const admin = enlace(clienteEnv(id)?.datos?.adminUrl);
     cuerpo.innerHTML = `<p class="pronto">El control del panel desde aquí llegará pronto. Mientras tanto, sus módulos se gestionan en el Control del Panel de su Super Admin${admin ? `: <a href="${admin}" target="_blank" rel="noopener">abrir su admin</a>` : ''}.</p>`;
     cuerpo.setAttribute('aria-busy', 'false');
     return;
@@ -219,13 +239,13 @@ async function cargarSeccion() {
   try {
     if (seccion === 'informe') {
       const mes = actual.mes || mesAnterior();
-      const r = await api(`/api/clientes?id=${encodeURIComponent(id)}&vista=informe&mes=${mes}`);
+      const r = await pedir(id, 'informe', { mes });
       if (yo !== peticion) return;
       ultimoInforme = r.informe;
       cuerpo.innerHTML = htmlInforme(r.informe, mes);
       return;
     }
-    const r = await api(`/api/clientes?id=${encodeURIComponent(id)}&vista=${seccion}`);
+    const r = await pedir(id, seccion);
     if (yo !== peticion) return;
     const pintores = { usuarios: htmlUsuarios, tickets: htmlTickets, auditoria: htmlAuditoria, trafico: htmlTrafico, logs: htmlLogs };
     cuerpo.innerHTML = pintores[seccion](r.datos);
@@ -239,9 +259,10 @@ async function cargarSeccion() {
 
 function pintarCabecera(c) {
   vista.querySelector('[data-cliente-nombre]').textContent = c.nombre;
+  const { web, adminUrl } = c.datos || {};
   vista.querySelector('[data-cliente-enlaces]').innerHTML = [
-    enlace(c.web) ? `<a href="${enlace(c.web)}" target="_blank" rel="noopener">Web</a>` : '',
-    enlace(c.admin_url) ? `<a href="${enlace(c.admin_url)}" target="_blank" rel="noopener">Su admin</a>` : '',
+    enlace(web) ? `<a href="${enlace(web)}" target="_blank" rel="noopener">Web</a>` : '',
+    enlace(adminUrl) ? `<a href="${enlace(adminUrl)}" target="_blank" rel="noopener">Su admin</a>` : '',
   ].filter(Boolean).join(' · ');
 }
 
@@ -280,10 +301,13 @@ export async function cargarClientes(grupo = 'clientes', id = '', seccion = '') 
   ultimoId = id;
   contenedorLista.hidden = true;
   ficha.hidden = false;
-  if (!datos) await cargarLista();
-  const cliente = datos?.clientes.find((c) => c.id === id);
+  if (!datos) datos = await api('/api/clientes').catch(() => ({ proyectos: [] }));
+  const cliente = clienteEnv(id);
   if (!cliente) {
-    cuerpo.innerHTML = '<div class="aviso">Ese cliente no existe.</div>';
+    actual = { ...actual, grupo, id: null };
+    vista.querySelector('[data-cliente-nombre]').textContent = '';
+    vista.querySelector('[data-cliente-enlaces]').innerHTML = '';
+    cuerpo.innerHTML = `<div class="aviso">${envCargado() ? `En tu .env no hay ningún cliente con el prefijo <code>${escapar(id)}</code>.` : ayudaEnv}</div>`;
     return;
   }
   pintarCabecera(cliente);
@@ -307,7 +331,7 @@ async function cambiarEstadoTicket(select) {
   select.disabled = true;
   error.hidden = true;
   try {
-    await api('/api/clientes', { method: 'POST', body: { id: actual.id, accion: 'ticket', ticketId: li.dataset.ticket, estado: select.value, motivo } });
+    await pedir(actual.id, 'ticket', { ticketId: li.dataset.ticket, estado: select.value, motivo });
     cargarSeccion();
   } catch (err) {
     error.textContent = err.message;
@@ -322,7 +346,7 @@ async function bloquear(boton) {
   if (bloquearlo && !confirm('¿Bloquear a este usuario? No podrá entrar en el admin del cliente hasta que lo desbloquees.')) return;
   boton.disabled = true;
   try {
-    await api('/api/clientes', { method: 'POST', body: { id: actual.id, accion: 'bloqueo', usuarioId: fila.dataset.usuarioCliente, bloquear: bloquearlo } });
+    await pedir(actual.id, 'bloqueo', { usuarioId: fila.dataset.usuarioCliente, bloquear: bloquearlo });
     cargarSeccion();
   } catch (err) {
     alert(err.message);
@@ -331,7 +355,7 @@ async function bloquear(boton) {
 }
 
 function descargarCsv() {
-  const cliente = datos.clientes.find((c) => c.id === actual.id);
+  const cliente = clienteEnv(actual.id);
   const filas = [['Cliente', 'Mes', ...FILAS_INFORME.map(([, t]) => t)], [cliente.nombre, ultimoInforme.mes, ...FILAS_INFORME.map(([k]) => ultimoInforme[k] ?? '')]];
   const csv = filas.map((f) => f.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n');
   const a = document.createElement('a');
@@ -341,62 +365,33 @@ function descargarCsv() {
   URL.revokeObjectURL(a.href);
 }
 
-function abrirDialogo(cliente = null) {
-  form.reset();
-  errorForm.hidden = true;
-  dialogo.querySelector('[data-titulo]').textContent = cliente ? `Editar ${cliente.nombre}` : 'Nuevo cliente';
-  const select = form.elements.proyectoId;
-  select.innerHTML = `<option value="">Sin oficina</option>${(datos?.proyectos || []).map((p) => `<option value="${escapar(p.id)}">${escapar(p.nombre)}</option>`).join('')}`;
-  form.elements.id.value = cliente?.id || '';
-  form.elements.nombre.value = cliente?.nombre || '';
-  select.value = cliente?.proyecto_id || '';
-  form.elements.supabaseUrl.value = cliente?.supabase_url || '';
-  form.elements.web.value = cliente?.web || '';
-  form.elements.adminUrl.value = cliente?.admin_url || '';
-  form.elements.clave.required = !cliente;
-  form.elements.clave.placeholder = cliente ? `Guardada (${cliente.pista}). Déjala vacía para no cambiarla.` : 'sb_secret_… o la service_role (eyJ…)';
-  dialogo.querySelector('[data-borrar-cliente]').hidden = !cliente;
-  dialogo.showModal();
+// Al cargar u olvidar el .env (aquí, en Paneles o en Superadmin) se vuelve a pintar lo que se ve.
+function alCambiar() {
+  resumenes.clear();
+  if (vista.hidden) return;
+  const { grupo, id, seccion } = actual;
+  actual = { ...actual, id: null };
+  cargarClientes(grupo, id || '', id ? seccion : '');
 }
 
-async function guardarDialogo(e) {
-  e.preventDefault();
-  const boton = form.querySelector('button[type="submit"]');
-  const valores = Object.fromEntries(new FormData(form));
-  boton.disabled = true;
-  errorForm.hidden = true;
+async function leerArchivo(file) {
   try {
-    const { cliente } = await api('/api/clientes', { method: 'PUT', body: { ...valores, id: valores.id || undefined } });
-    dialogo.close();
-    datos = null;
-    location.hash = `#${actual.grupo}/${cliente.id}`;
-    if (actual.id === cliente.id) { actual.id = null; cargarClientes(cliente.id, 'usuarios'); }
-  } catch (err) {
-    errorForm.textContent = err.message;
-    errorForm.hidden = false;
-  } finally {
-    boton.disabled = false;
-  }
-}
-
-async function borrarDialogo() {
-  const id = form.elements.id.value;
-  if (!id || !confirm('¿Quitar este cliente del panel? Su admin y su base de datos no se tocan; solo se olvida la conexión.')) return;
-  try {
-    await api('/api/clientes', { method: 'DELETE', body: { id } });
-    dialogo.close();
-    datos = null;
-    ultimoId = '';
-    location.hash = `#${actual.grupo}`;
-  } catch (err) {
-    errorForm.textContent = err.message;
-    errorForm.hidden = false;
+    await cargarArchivoEnv(file);
+  } catch (error) {
+    avisos.innerHTML = `<div class="aviso">${escapar(error.message)}</div>`;
   }
 }
 
 export function iniciarClientes() {
-  vista.querySelector('[data-nuevo-cliente]').addEventListener('click', () => abrirDialogo());
-  vista.querySelector('[data-editar-cliente]').addEventListener('click', () => abrirDialogo(datos?.clientes.find((c) => c.id === actual.id)));
+  archivoEnv.addEventListener('change', () => { leerArchivo(archivoEnv.files[0]); archivoEnv.value = ''; });
+  olvidar.addEventListener('click', olvidarEnv);
+  alCambiarEnv(alCambiar);
+  vista.addEventListener('dragover', (e) => e.preventDefault());
+  vista.addEventListener('drop', (e) => {
+    if (!e.dataTransfer?.files?.length) return;
+    e.preventDefault();
+    leerArchivo(e.dataTransfer.files[0]);
+  });
   vista.querySelector('[data-recargar-cliente]').addEventListener('click', cargarSeccion);
   vista.querySelector('[data-subpestanas-cliente]').addEventListener('click', (e) => {
     const b = e.target.closest('[data-sub-cliente]');
@@ -416,7 +411,4 @@ export function iniciarClientes() {
     actual.mes = e.target.elements.mes.value;
     cargarSeccion();
   });
-  form.addEventListener('submit', guardarDialogo);
-  dialogo.querySelector('[data-borrar-cliente]').addEventListener('click', borrarDialogo);
-  dialogo.querySelectorAll('[data-cerrar]').forEach((b) => b.addEventListener('click', () => dialogo.close()));
 }

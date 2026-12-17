@@ -308,7 +308,7 @@
       <div>
         <p class="vista__eyebrow">10 · Configuración</p>
         <h1 id="titulo-superadmin">Superadmin de clientes</h1>
-        <p>El Supabase, el GitHub y el Vercel de cada cliente, aunque estén en cuentas ajenas. Las credenciales salen del <code>.env</code> de tu portátil: el navegador lo lee, los tokens se quedan solo en esta pestaña y <strong>no se guardan en ningún sitio</strong>. Al cerrar o recargar, se olvidan.</p>
+        <p>El Supabase, el GitHub y el Vercel de cada cliente, aunque estén en cuentas ajenas. Las credenciales salen del <code>.env</code> de tu portátil (el mismo que usan Clientes y Paneles): el navegador lo lee, los tokens se quedan solo en esta pestaña y <strong>no se guardan en ningún sitio</strong>. Al cerrar o recargar, se olvidan.</p>
       </div>
       <div class="superadmin__carga">
         <label class="btn btn--amber superadmin__elegir">Cargar .env<input type="file" data-env-archivo hidden></label>
@@ -325,6 +325,9 @@
         <h2>Cómo es el .env</h2>
         <p>Una línea por dato. Cada cliente lleva delante su prefijo y dos guiones bajos:</p>
         <pre class="superadmin__plantilla">CRISTALERIABV__NOMBRE="Cristalería BV"
+CRISTALERIABV__OFICINA="Cristalería BV"
+CRISTALERIABV__WEB=https://…
+CRISTALERIABV__ADMIN_URL=https://…
 CRISTALERIABV__SUPABASE_URL=https://xxxx.supabase.co
 CRISTALERIABV__SUPABASE_ACCESS_TOKEN=sbp_…
 CRISTALERIABV__GITHUB_REPO=cuenta/repo
@@ -334,9 +337,10 @@ CRISTALERIABV__VERCEL_TEAM=slug-o-team_…
 CRISTALERIABV__VERCEL_TOKEN=…
 CRISTALERIABV__STRIPE_SECRET_KEY=…</pre>
         <ol>
-          <li><strong>Supabase:</strong> <em>Personal Access Token</em> de su cuenta en supabase.com/dashboard/account/tokens.</li>
+          <li><strong>Supabase:</strong> <em>Personal Access Token</em> de su cuenta en supabase.com/dashboard/account/tokens. Con él el panel saca solo la clave secreta de su base para Clientes y Paneles (no hace falta copiarla).</li>
           <li><strong>GitHub:</strong> token <em>fine-grained</em> solo para su repo, con lectura y escritura en Contents y Pull requests.</li>
           <li><strong>Vercel:</strong> token de su cuenta en vercel.com/account/settings/tokens, limitado a su equipo.</li>
+          <li><strong>NOMBRE, OFICINA, WEB y ADMIN_URL</strong> son opcionales: cómo se llama, con qué oficina del panel va y los enlaces a su web y a su admin.</li>
           <li>Cualquier otra línea (Stripe, Resend…) sale como variable del .env y se puede subir a su Vercel con un clic.</li>
         </ol>
         <p>En el Mac el .env está oculto: en la ventana de elegir archivo pulsa <kbd>Cmd</kbd>+<kbd>Mayús</kbd>+<kbd>.</kbd> para verlo.</p>
@@ -351,11 +355,14 @@ CRISTALERIABV__STRIPE_SECRET_KEY=…</pre>
         <h1 id="titulo-clientes" data-clientes-titulo>Clientes</h1>
         <p data-clientes-texto>Control de gasto, informes, logs, auditoría, tráfico web y reseñas de cada cliente, desde un mismo sitio.</p>
       </div>
-      <button type="button" class="btn btn--amber" data-nuevo-cliente>＋ Cliente</button>
+      <div class="superadmin__carga">
+        <label class="btn btn--amber superadmin__elegir">Cargar .env<input type="file" data-env-clientes hidden></label>
+        <button type="button" class="btn btn--ghost" data-env-olvidar-clientes hidden>Olvidar</button>
+      </div>
     </div>
     <div class="avisos" data-avisos-clientes></div>
     <div data-clientes-lista>
-      <ul class="clientes" data-clientes aria-busy="true"><li class="cargando">Cargando clientes…</li></ul>
+      <ul class="clientes" data-clientes aria-busy="true"><li class="cargando">Cargando…</li></ul>
     </div>
     <div class="cliente" data-cliente hidden>
       <div class="cliente__cabeza">
@@ -363,7 +370,6 @@ CRISTALERIABV__STRIPE_SECRET_KEY=…</pre>
         <h2 class="cliente__nombre" data-cliente-nombre></h2>
         <div class="cliente__enlaces" data-cliente-enlaces></div>
         <div class="cliente__botones">
-          <button type="button" class="btn btn--ghost btn--mini" data-editar-cliente>Editar</button>
           <button type="button" class="btn btn--ghost btn--mini" data-recargar-cliente>Actualizar</button>
         </div>
       </div>
@@ -596,32 +602,6 @@ CRISTALERIABV__STRIPE_SECRET_KEY=…</pre>
     <div class="dialogo__pie">
       <button type="button" class="btn btn--ghost" data-cerrar>Cancelar</button>
       <button type="submit" class="btn btn--amber" data-guardar-becario>Guardar</button>
-    </div>
-  </form>
-</dialog>
-<dialog class="dialogo" data-dialogo-cliente aria-labelledby="dialogo-cliente-titulo">
-  <form method="dialog" data-form-cliente>
-    <div class="dialogo__cabecera">
-      <h2 id="dialogo-cliente-titulo" data-titulo>Nuevo cliente</h2>
-      <button type="button" class="dialogo__cerrar" data-cerrar aria-label="Cerrar">×</button>
-    </div>
-    <div class="dialogo__cuerpo">
-      <input type="hidden" name="id">
-      <label class="campo">Nombre<input name="nombre" required maxlength="120" autocomplete="off" placeholder="Cristalería BV"></label>
-      <label class="campo">Oficina (opcional)<select name="proyectoId" data-oficinas-cliente><option value="">Sin oficina</option></select></label>
-      <label class="campo">URL de su Supabase<input name="supabaseUrl" type="url" required autocomplete="off" spellcheck="false" placeholder="https://xxxx.supabase.co"></label>
-      <label class="campo">Clave secreta de su Supabase<input name="clave" type="password" autocomplete="off" spellcheck="false" placeholder="sb_secret_… o la service_role (eyJ…)"></label>
-      <p class="dialogo__nota" data-nota-clave>Está en Supabase → Project Settings → API Keys. Se guarda cifrada y no vuelve a salir del servidor. Antes de guardar se comprueba que entra.</p>
-      <div class="campo-fila">
-        <label class="campo">Su web (opcional)<input name="web" type="url" autocomplete="off" placeholder="https://cristaleriabv.es"></label>
-        <label class="campo">Su admin (opcional)<input name="adminUrl" type="url" autocomplete="off" placeholder="https://admin.cristaleriabv.es"></label>
-      </div>
-      <p class="error" data-error-cliente role="alert" hidden></p>
-    </div>
-    <div class="dialogo__pie">
-      <button type="button" class="btn btn--ghost" data-borrar-cliente hidden>Quitar del panel</button>
-      <button type="button" class="btn btn--ghost" data-cerrar>Cancelar</button>
-      <button type="submit" class="btn btn--amber">Guardar cliente</button>
     </div>
   </form>
 </dialog>
