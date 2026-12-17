@@ -5,6 +5,7 @@
 // .env del portátil (credenciales.js): el cliente se identifica por su prefijo (CASATOMAS…) y cada
 // petición lleva solo las credenciales de ese cliente. El panel no guarda ninguna.
 import { alCambiarEnv, cargarArchivoEnv, clienteEnv, clientesEnv, envCargado, olvidarEnv } from './credenciales.js';
+import { olvidarModulos, pintarModulo } from './modulos-cliente.js';
 import { api, enlace, escapar, normalizar } from './util.js';
 
 const vista = document.querySelector('[data-vista="clientes"]');
@@ -21,8 +22,8 @@ const GRUPOS = {
   clientes: {
     eyebrow: '07 · Clientes',
     titulo: 'Clientes',
-    texto: 'Control de gasto, informes, logs, auditoría, tráfico web y reseñas de cada cliente, desde un mismo sitio.',
-    secciones: [['gasto', 'Control de gasto'], ['informe', 'Informes'], ['logs', 'Logs'], ['auditoria', 'Auditoría'], ['trafico', 'Tráfico web'], ['resenas', 'Reseñas'], ['tickets', 'Tickets']],
+    texto: 'Control de gasto, informes, logs, auditoría, tráfico web, reseñas, redes sociales y facturas de cada cliente, desde un mismo sitio.',
+    secciones: [['gasto', 'Control de gasto'], ['informe', 'Informes'], ['logs', 'Logs'], ['auditoria', 'Auditoría'], ['trafico', 'Tráfico web'], ['resenas', 'Reseñas'], ['rrss', 'Redes sociales'], ['facturas', 'Facturas'], ['tickets', 'Tickets']],
     porDefecto: 'informe',
   },
   paneles: {
@@ -228,6 +229,12 @@ async function cargarSeccion() {
     cuerpo.setAttribute('aria-busy', 'false');
     return;
   }
+  // Redes sociales y Facturas van por su API de gestión de Supabase (site/panel/modulos-cliente.js).
+  if (seccion === 'rrss' || seccion === 'facturas') {
+    const c = clienteEnv(id);
+    if (c) await pintarModulo(cuerpo, c, seccion, { esVigente: () => yo === peticion });
+    return;
+  }
   if (seccion === 'control') {
     const admin = enlace(clienteEnv(id)?.datos?.adminUrl);
     cuerpo.innerHTML = `<p class="pronto">El control del panel desde aquí llegará pronto. Mientras tanto, sus módulos se gestionan en el Control del Panel de su Super Admin${admin ? `: <a href="${admin}" target="_blank" rel="noopener">abrir su admin</a>` : ''}.</p>`;
@@ -392,7 +399,7 @@ export function iniciarClientes() {
     e.preventDefault();
     leerArchivo(e.dataTransfer.files[0]);
   });
-  vista.querySelector('[data-recargar-cliente]').addEventListener('click', cargarSeccion);
+  vista.querySelector('[data-recargar-cliente]').addEventListener('click', () => { olvidarModulos(); cargarSeccion(); });
   vista.querySelector('[data-subpestanas-cliente]').addEventListener('click', (e) => {
     const b = e.target.closest('[data-sub-cliente]');
     if (b) location.hash = `#${actual.grupo}/${actual.id}/${b.dataset.subCliente}`;
