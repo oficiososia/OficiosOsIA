@@ -137,3 +137,30 @@
   .panel--apis .gasto-limite { margin-top: 8px; }
   .panel--apis .tabla-gasto th, .panel--apis .tabla-gasto td { padding: 3px 6px; }
 }
+
+/* Paneles → Control paneles: módulos del admin de cada cliente con sus interruptores. */
+.control__resumen { margin: 0 0 6px; font-size: 13px; }
+.control__resumen strong { font-family: var(--font-display); font-size: 18px; color: var(--ambar); }
+.control__grupo { margin-top: 14px; }
+.control__grupo h4 { margin: 0 0 6px; font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.7; }
+.control__lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 8px; }
+.modulo-control { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; border: 1px solid var(--linea); background: var(--noche); padding: 10px 12px; }
+.modulo-control__texto { min-width: 0; flex: 1; }
+.modulo-control__texto p { margin: 2px 0 0; font-size: 12px; opacity: 0.75; }
+.modulo-control__texto .modulo-control__fijo { opacity: 0.6; font-style: italic; }
+.modulo-control__abrir { font-size: 11px; margin-left: 4px; color: var(--ambar); }
+.modulo-control__interruptores { display: flex; flex-direction: column; gap: 8px; flex: 0 0 210px; }
+.llave { position: relative; display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 12px; }
+.llave input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.llave__pista { position: relative; width: 34px; height: 18px; border: 2px solid var(--linea); background: var(--noche-2); flex-shrink: 0; }
+.llave__pista::after { content: ''; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; background: var(--claro); opacity: 0.5; transition: transform 0.15s; }
+.llave input:checked + .llave__pista { border-color: var(--ambar); }
+.llave input:checked + .llave__pista::after { transform: translateX(16px); background: var(--ambar); opacity: 1; }
+.llave input:focus-visible + .llave__pista { outline: 2px solid var(--ambar); outline-offset: 2px; }
+.llave input:disabled + .llave__pista { opacity: 0.4; }
+.llave__texto { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+.llave__texto small { opacity: 0.65; font-size: 11px; }
+@media (max-width: 640px) {
+  .modulo-control { flex-direction: column; }
+  .modulo-control__interruptores { flex: none; flex-direction: row; flex-wrap: wrap; gap: 8px 18px; }
+}

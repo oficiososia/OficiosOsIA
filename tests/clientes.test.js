@@ -208,3 +208,19 @@ test('sin sesión no se entra', async () => {
   const r = await clientesApi.fetch(new Request('https://panel.test/api/clientes', { method: 'POST', body: '{}' }));
   assert.equal(r.status, 401);
 });
+
+test('Control paneles: lee los módulos de su admin y guarda un cambio en su admin_feature_toggles', async () => {
+  const { cliente } = montar({ tablas: { admin_feature_toggles: [{ section_key: 'reservas', label: 'Reservas', enabled: false, updated_at: null }] } });
+  const leido = await pedir('control', { nombre: 'Casa Tomás', prefijo: 'CASATOMAS' });
+  assert.equal(leido.estado, 200, JSON.stringify(leido.datos));
+  assert.equal(leido.datos.control.catalogo.id, 'casatomas');
+  assert.equal(leido.datos.control.modulos.find((m) => m.clave === 'reservas').interruptores[0].activo, false);
+  const cambio = await pedir('modulo', { nombre: 'Casa Tomás', prefijo: 'CASATOMAS', clave: 'reservas', activo: true });
+  assert.equal(cambio.estado, 200, JSON.stringify(cambio.datos));
+  const post = cliente.llamadas.find((l) => l.metodo === 'POST' && l.ruta.startsWith('/rest/v1/admin_feature_toggles'));
+  assert.equal(post.ruta, '/rest/v1/admin_feature_toggles?on_conflict=section_key');
+  assert.equal(post.cabeceras.apikey, CLAVE);
+  assert.deepEqual(post.cuerpo.map((f) => [f.section_key, f.enabled]), [['reservas', true]]);
+  const fijo = await pedir('modulo', { nombre: 'Casa Tomás', prefijo: 'CASATOMAS', clave: 'dashboard', activo: false });
+  assert.equal(fijo.estado, 400);
+});

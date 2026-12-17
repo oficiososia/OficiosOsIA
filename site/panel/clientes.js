@@ -28,7 +28,7 @@ const GRUPOS = {
   paneles: {
     eyebrow: '08 · Paneles',
     titulo: 'Paneles',
-    texto: 'Los usuarios y el control del panel de cada cliente. En el Super Admin de cada cliente solo quedan sus módulos (Control del Panel).',
+    texto: 'Los usuarios de cada cliente y el control de su panel: qué módulos ve su equipo y cuáles salen en el menú de su Super Admin.',
     secciones: [['usuarios', 'Usuarios'], ['control', 'Control paneles']],
     porDefecto: 'usuarios',
   },
@@ -194,6 +194,77 @@ function htmlLogs({ incidencias, fallos }) {
   return `${incidencias === null ? '' : '<h3>Incidencias de la web</h3>'}${inc}${fal}`;
 }
 
+// ── Control paneles: los módulos de su admin (como el «Control del Panel» de su Super Admin) ──
+
+const ETIQUETAS_INTERRUPTOR = {
+  equipo: { nombre: 'Equipo', si: 'Lo ve el equipo', no: 'Oculto para el equipo' },
+  menu: { nombre: 'En tu menú', si: 'Sale en el menú del super admin', no: 'Quitado del menú (se abre con su dirección)' },
+};
+
+function htmlInterruptor(modulo, i) {
+  const e = ETIQUETAS_INTERRUPTOR[i.tipo];
+  return `<label class="llave" title="${i.editado ? `Último cambio: ${escapar(fecha(i.editado))}` : 'Sin cambios guardados'}">
+    <input type="checkbox" role="switch" data-modulo="${escapar(i.clave)}"${i.activo ? ' checked' : ''} aria-label="${escapar(modulo.nombre)}: ${escapar(e.nombre)}">
+    <span class="llave__pista" aria-hidden="true"></span>
+    <span class="llave__texto"><strong>${e.nombre}</strong><small>${i.activo ? e.si : e.no}</small></span></label>`;
+}
+
+function htmlModulo(m, admin) {
+  const abrir = admin && m.ruta ? ` <a href="${escapar(admin + m.ruta)}" target="_blank" rel="noopener" class="modulo-control__abrir">abrir</a>` : '';
+  return `<li class="modulo-control">
+    <div class="modulo-control__texto"><strong>${escapar(m.nombre)}</strong>${abrir}<p>${escapar(m.descripcion)}</p>
+      ${m.motivo ? `<p class="modulo-control__fijo">Siempre activo: ${escapar(m.motivo)}</p>` : ''}</div>
+    <div class="modulo-control__interruptores">${m.interruptores.map((i) => htmlInterruptor(m, i)).join('')}</div></li>`;
+}
+
+function htmlBloques(grupos, modulos, admin) {
+  return grupos.map((g) => {
+    const deGrupo = modulos.filter((m) => m.grupo === g.id);
+    return deGrupo.length ? `<section class="control__grupo"><h4>${escapar(g.titulo)}</h4><ul class="control__lista">${deGrupo.map((m) => htmlModulo(m, admin)).join('')}</ul></section>` : '';
+  }).join('');
+}
+
+function htmlControl(c) {
+  const admin = enlace(clienteEnv(actual.id)?.datos?.adminUrl);
+  const cabeza = `<p class="control__resumen"><strong>${c.cuenta.activos}</strong> de ${c.cuenta.desactivables} módulos encendidos para el equipo${c.catalogo?.conMenu ? ` · ${c.cuenta.ocultosMenu} quitados del menú del super admin` : ''}${c.ultimoCambio ? ` · último cambio ${escapar(fecha(c.ultimoCambio))}` : ''}</p>
+    <p class="error" data-error-control role="alert" hidden></p>`;
+  if (!c.catalogo) {
+    return `${cabeza}<div class="aviso">No se reconoce qué admin es este cliente, así que solo salen los interruptores que ya tiene guardados.</div>
+      ${c.otros.length ? `<ul class="control__lista">${c.otros.map((o) => htmlModulo({ nombre: o.nombre, descripcion: o.clave, interruptores: [{ tipo: 'equipo', clave: o.clave, activo: o.activo, editado: o.editado }] }, null)).join('')}</ul>` : vacio('No tiene interruptores guardados.')}`;
+  }
+  const otros = c.otros.length
+    ? `<section class="control__grupo"><h4>Otros interruptores guardados</h4><p class="cliente__nota">Están en su tabla pero no en el catálogo de su admin (módulos retirados o nuevos que aún no conoce OficiosOsIA).</p>
+      <ul class="control__lista">${c.otros.map((o) => htmlModulo({ nombre: o.nombre, descripcion: o.clave, interruptores: [{ tipo: 'equipo', clave: o.clave, activo: o.activo, editado: o.editado }] }, null)).join('')}</ul></section>`
+    : '';
+  return `${cabeza}
+    <h3>Módulos del Admin Panel</h3>
+    <p class="cliente__nota">«Equipo»: si el equipo lo ve en su menú y puede abrirlo (el super admin entra siempre). Los permisos de cada usuario siguen valiendo por debajo.${c.catalogo.conMenu ? ' «En tu menú»: si sale en el menú del super admin; quitarlo no cierra la página.' : ''}</p>
+    ${htmlBloques(c.catalogo.grupos, c.modulos, admin)}
+    ${c.superAdmin.length ? `<h3>Módulos del Super Admin</h3><p class="cliente__nota">El equipo no los ve nunca. Aquí se elige si salen en el menú del super admin.</p>${htmlBloques(c.catalogo.gruposSuperAdmin, c.superAdmin, admin)}` : ''}
+    ${otros}
+    <p class="cliente__nota">Se guarda en su base de datos al momento. Quien tenga su admin abierto lo verá al recargar o al volver a entrar.</p>`;
+}
+
+// Nombre y prefijo del .env: con ellos el servidor sabe qué admin es (Casa Tomás o Cristalería BV).
+const delCliente = (prefijo) => ({ nombre: clienteEnv(prefijo)?.nombre || '', prefijo });
+
+async function cambiarModulo(casilla) {
+  const valor = casilla.checked;
+  const error = cuerpo.querySelector('[data-error-control]');
+  const nombre = casilla.getAttribute('aria-label');
+  if (!valor && !confirm(`¿Apagar «${nombre}»?`)) { casilla.checked = true; return; }
+  cuerpo.querySelectorAll('[data-modulo]').forEach((c) => { c.disabled = true; });
+  if (error) error.hidden = true;
+  try {
+    const { control } = await pedir(actual.id, 'modulo', { ...delCliente(actual.id), clave: casilla.dataset.modulo, activo: valor });
+    cuerpo.innerHTML = htmlControl(control);
+  } catch (err) {
+    casilla.checked = !valor;
+    cuerpo.querySelectorAll('[data-modulo]').forEach((c) => { c.disabled = false; });
+    if (error) { error.textContent = err.message; error.hidden = false; }
+  }
+}
+
 const mesAnterior = () => {
   const d = new Date();
   d.setDate(1);
@@ -228,12 +299,6 @@ async function cargarSeccion() {
     cuerpo.setAttribute('aria-busy', 'false');
     return;
   }
-  if (seccion === 'control') {
-    const admin = enlace(clienteEnv(id)?.datos?.adminUrl);
-    cuerpo.innerHTML = `<p class="pronto">El control del panel desde aquí llegará pronto. Mientras tanto, sus módulos se gestionan en el Control del Panel de su Super Admin${admin ? `: <a href="${admin}" target="_blank" rel="noopener">abrir su admin</a>` : ''}.</p>`;
-    cuerpo.setAttribute('aria-busy', 'false');
-    return;
-  }
   cuerpo.setAttribute('aria-busy', 'true');
   cuerpo.innerHTML = '<p class="cargando">Leyendo su base de datos…</p>';
   try {
@@ -243,6 +308,12 @@ async function cargarSeccion() {
       if (yo !== peticion) return;
       ultimoInforme = r.informe;
       cuerpo.innerHTML = htmlInforme(r.informe, mes);
+      return;
+    }
+    if (seccion === 'control') {
+      const r = await pedir(id, 'control', delCliente(id));
+      if (yo !== peticion) return;
+      cuerpo.innerHTML = htmlControl(r.control);
       return;
     }
     const r = await pedir(id, seccion);
@@ -399,6 +470,7 @@ export function iniciarClientes() {
   });
   cuerpo.addEventListener('change', (e) => {
     if (e.target.matches('[data-estado-ticket]')) cambiarEstadoTicket(e.target);
+    if (e.target.matches('[data-modulo]')) cambiarModulo(e.target);
   });
   cuerpo.addEventListener('click', (e) => {
     const b = e.target.closest('[data-bloquear]');
