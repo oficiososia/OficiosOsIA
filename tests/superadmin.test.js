@@ -76,13 +76,19 @@ test('el .env se agrupa por cliente con su prefijo', () => {
     'export CRISTALERIABV__GITHUB_TOKEN=ghp_abc # nota',
     "CRISTALERIABV__STRIPE_SECRET_KEY='sk_live#1'",
     'CASATOMAS__VERCEL_TOKEN=tok',
+    'CASATOMAS__WEB=https://casatomas.es',
+    'CASATOMAS__OFICINA="Casa Tomás"',
+    'CASATOMAS__SUPABASE_SECRET_KEY=sb_secret_x',
     'SUELTA=1',
     '',
   ].join('\n'));
   assert.deepEqual(ignoradas, ['SUELTA']);
   assert.equal(clientes.length, 2);
-  assert.deepEqual(clientes[0], { prefijo: 'CRISTALERIABV', nombre: 'Cristalería BV', credenciales: { GITHUB_TOKEN: 'ghp_abc' }, variables: { STRIPE_SECRET_KEY: 'sk_live#1' } });
+  assert.deepEqual(clientes[0], { prefijo: 'CRISTALERIABV', nombre: 'Cristalería BV', credenciales: { GITHUB_TOKEN: 'ghp_abc' }, variables: { STRIPE_SECRET_KEY: 'sk_live#1' }, datos: {} });
   assert.equal(clientes[1].nombre, 'CASATOMAS');
+  assert.deepEqual(clientes[1].datos, { web: 'https://casatomas.es', oficina: 'Casa Tomás' }, 'web, admin y oficina no son credenciales');
+  assert.deepEqual(clientes[1].variables, {}, 'la clave secreta no sale como variable de Vercel');
+  assert.equal(clientes[1].credenciales.SUPABASE_SECRET_KEY, 'sb_secret_x');
 });
 
 test('las credenciales solo apuntan a Supabase, GitHub y Vercel', () => {

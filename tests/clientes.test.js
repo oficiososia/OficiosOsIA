@@ -1,15 +1,22 @@
-// Clientes: alta con la clave cifrada, lectura de la base de cada cliente (usuarios, tickets,
-// auditoría, tráfico, logs, informe) y acciones (estado de un ticket, bloquear). El panel y la
-// base del cliente se simulan con fetch.
+// Clientes y Paneles: las credenciales llegan del .env en cada petición. La clave secreta se saca
+// con el token sbp_ (API de Supabase) o viene en SUPABASE_SECRET_KEY; con ella se lee la base de
+// cada cliente (usuarios, tickets, auditoría, tráfico, logs, informe) y se actúa (ticket, bloqueo).
+// Supabase y la base del cliente se simulan con fetch.
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
 import clientesApi from '../lib/api/clientes.js';
+import { abrirCliente } from '../lib/clientes.js';
 import { cookieSesion, firmar } from '../lib/sesion.js';
+import { elegirClaveSecreta, olvidarClavesRecientes } from '../lib/superadmin.js';
 import { supabaseFalso } from './supabase-falso.js';
 
 const fetchOriginal = globalThis.fetch;
-const URL_CLIENTE = 'https://cristaleria.supabase.co';
+const REF = 'abcdefghijklmnopqrst';
+const URL_CLIENTE = `https://${REF}.supabase.co`;
+const TOKEN = `sbp_${'f'.repeat(40)}`; // se monta aquí para que no parezca un token real
 const CLAVE = 'sb_secret_abcdefghijklmnopqrstuvwxyz0123';
+const JWT = `eyJhbGciOiJIUzI1NiJ9.${Buffer.from('{"role":"service_role"}').toString('base64url')}.firma`;
+const CRED = { SUPABASE_URL: URL_CLIENTE, SUPABASE_ACCESS_TOKEN: TOKEN };
 const U1 = '11111111-1111-4111-8111-111111111111';
 const U2 = '22222222-2222-4222-8222-222222222222';
 const T1 = '33333333-3333-4333-8333-333333333333';
@@ -17,12 +24,12 @@ const T1 = '33333333-3333-4333-8333-333333333333';
 beforeEach(() => {
   process.env.SESION_SECRETO = 'secreto-de-prueba';
   process.env.PANEL_USUARIOS = 'Miguel:clave-de-prueba,Pablo:clave-de-prueba';
-  process.env.CONEXIONES_SECRETO = 'un-secreto-de-pruebas-bastante-largo';
+  olvidarClavesRecientes();
 });
 afterEach(() => { globalThis.fetch = fetchOriginal; });
 
 // Base de datos del cliente: lo justo de PostgREST y de la administración de usuarios.
-function baseCliente({ claveValida = CLAVE, tablas = {} } = {}) {
+function baseCliente({ claveValida = CLAVE, tablas = {}, claves = [{ type: 'secret', name: 'default', api_key: CLAVE }, { type: 'legacy', name: 'service_role', api_key: JWT }] } = {}) {
   const llamadas = [];
   const datos = {
     admin_feature_toggles: [{ section_key: 'facturas' }],
@@ -39,7 +46,13 @@ function baseCliente({ claveValida = CLAVE, tablas = {} } = {}) {
   globalThis.fetch = async (url, opciones = {}) => {
     const u = new URL(url);
     const metodo = opciones.method || 'GET';
-    llamadas.push({ ruta: u.pathname + u.search, metodo, cuerpo: opciones.body ? JSON.parse(opciones.body) : null, cabeceras: opciones.headers });
+    llamadas.push({ host: u.host, ruta: u.pathname + u.search, metodo, cuerpo: opciones.body ? JSON.parse(opciones.body) : null, cabeceras: opciones.headers });
+    if (u.host === 'api.supabase.com') {
+      if (opciones.headers.Authorization !== `Bearer ${TOKEN}`) return Response.json({ message: 'Unauthorized' }, { status: 401 });
+      if (u.pathname === `/v1/projects/${REF}/api-keys` && u.searchParams.get('reveal') === 'true') return Response.json(claves);
+      return Response.json({ message: 'no simulado' }, { status: 404 });
+    }
+    if (u.pathname.startsWith('/functions/v1/')) return Response.json({ ok: true, auth: opciones.headers.Authorization });
     if (opciones.headers.apikey !== claveValida) return Response.json({ message: 'Invalid API key' }, { status: 401 });
     if (u.pathname === '/auth/v1/admin/users') {
       return Response.json({ users: [
@@ -73,97 +86,125 @@ function baseCliente({ claveValida = CLAVE, tablas = {} } = {}) {
 // El panel (supabaseFalso) y el cliente (baseCliente) a la vez: lo que no es del panel va al cliente.
 function montar(opciones) {
   const cliente = baseCliente(opciones);
-  const panel = supabaseFalso({ clientes: [], proyectos: [{ id: '44444444-4444-4444-8444-444444444444', nombre: 'Cristalería BV' }] }, { siguiente: globalThis.fetch });
+  const panel = supabaseFalso({ proyectos: [{ id: '44444444-4444-4444-8444-444444444444', nombre: 'Cristalería BV' }] }, { siguiente: globalThis.fetch });
   return { cliente, panel };
 }
 
 const cookie = async () => cookieSesion(await firmar('Pablo', process.env.SESION_SECRETO)).split(';')[0];
-const llamar = async (metodo, cuerpo, query = '') => {
-  const r = await clientesApi.fetch(new Request(`https://panel.test/api/clientes${query}`, {
+const llamar = async (metodo, cuerpo) => {
+  const r = await clientesApi.fetch(new Request('https://panel.test/api/clientes', {
     method: metodo, headers: { cookie: await cookie(), 'Content-Type': 'application/json' }, body: cuerpo ? JSON.stringify(cuerpo) : undefined,
   }));
   return { estado: r.status, datos: await r.json() };
 };
-const alta = () => llamar('PUT', { nombre: 'Cristalería BV', supabaseUrl: URL_CLIENTE, clave: CLAVE, proyectoId: '44444444-4444-4444-8444-444444444444' });
+const pedir = (accion, extra = {}, credenciales = CRED) => llamar('POST', { accion, credenciales, ...extra });
 
-test('dar de alta un cliente: comprueba la clave, la guarda cifrada y no la devuelve', async () => {
-  const { panel } = montar();
-  const { estado, datos } = await alta();
+test('el resumen saca la clave secreta con el token sbp_ y no la devuelve; se recuerda unos minutos', async () => {
+  const { cliente } = montar();
+  const { estado, datos } = await pedir('resumen');
   assert.equal(estado, 200, JSON.stringify(datos));
-  const fila = panel.datos.clientes[0];
-  assert.ok(fila.clave.startsWith('v1.') && !fila.clave.includes(CLAVE), 'cifrada');
-  assert.equal(fila.pista, '…0123');
-  assert.equal(datos.cliente.clave, undefined);
-  assert.equal(datos.cliente.resumen.usuarios, 2);
-  assert.equal(datos.cliente.resumen.visitas30 >= 0, true);
+  assert.equal(datos.resumen.usuarios, 2);
+  assert.ok(!JSON.stringify(datos).includes(CLAVE), 'la clave no sale al navegador');
+  const aBase = cliente.llamadas.filter((l) => l.host === `${REF}.supabase.co`);
+  assert.ok(aBase.every((l) => l.cabeceras.apikey === CLAVE), 'la base se lee con la sb_secret_');
+  await pedir('usuarios');
+  assert.equal(cliente.llamadas.filter((l) => l.host === 'api.supabase.com').length, 1, 'la clave se pide una vez');
   const lista = await llamar('GET');
-  assert.equal(lista.datos.clientes.length, 1);
-  assert.ok(!JSON.stringify(lista.datos).includes('v1.'), 'ni la cifrada sale al navegador');
   assert.equal(lista.datos.proyectos[0].nombre, 'Cristalería BV');
+  assert.equal(lista.datos.clientes, undefined, 'el panel ya no guarda clientes');
 });
 
-test('una clave que su base no acepta, o la pública, no se guarda', async () => {
-  const { panel } = montar({ claveValida: 'otra' });
-  const mala = await alta();
-  assert.equal(mala.estado, 400);
-  assert.match(mala.datos.error, /no acepta esa clave/);
-  const anon = await llamar('PUT', { nombre: 'X', supabaseUrl: URL_CLIENTE, clave: `eyJhbGciOiJIUzI1NiJ9.${Buffer.from('{"role":"anon"}').toString('base64url')}.firma` });
-  assert.match(anon.datos.error, /pública/);
-  const url = await llamar('PUT', { nombre: 'X', supabaseUrl: 'https://evil.com', clave: CLAVE });
+test('con SUPABASE_SECRET_KEY en el .env no hace falta el token', async () => {
+  const { cliente } = montar();
+  const r = await pedir('resumen', {}, { SUPABASE_URL: URL_CLIENTE, SUPABASE_SECRET_KEY: CLAVE });
+  assert.equal(r.estado, 200, JSON.stringify(r.datos));
+  assert.equal(cliente.llamadas.filter((l) => l.host === 'api.supabase.com').length, 0);
+});
+
+test('faltan datos o no valen: errores claros que dicen qué tocar del .env', async () => {
+  montar();
+  const sinToken = await pedir('resumen', {}, { SUPABASE_URL: URL_CLIENTE });
+  assert.equal(sinToken.estado, 409);
+  assert.match(sinToken.datos.error, /SUPABASE_ACCESS_TOKEN/);
+  const sinUrl = await pedir('resumen', {}, { SUPABASE_ACCESS_TOKEN: TOKEN });
+  assert.match(sinUrl.datos.error, /SUPABASE_URL/);
+  const url = await pedir('resumen', {}, { ...CRED, SUPABASE_URL: 'https://evil.com' });
   assert.match(url.datos.error, /supabase\.co/);
-  assert.equal(panel.datos.clientes.length, 0);
+  const token = await pedir('resumen', {}, { ...CRED, SUPABASE_ACCESS_TOKEN: `sbp_${'0'.repeat(40)}` });
+  assert.equal(token.estado, 502);
+  assert.match(token.datos.error, /token no vale/);
+  const anon = await pedir('resumen', {}, { SUPABASE_URL: URL_CLIENTE, SUPABASE_SECRET_KEY: `eyJhbGciOiJIUzI1NiJ9.${Buffer.from('{"role":"anon"}').toString('base64url')}.firma` });
+  assert.match(anon.datos.error, /pública/);
+  const rara = await pedir('nada');
+  assert.equal(rara.estado, 400);
+});
+
+test('una clave que su base no acepta sale como aviso, no como fallo del panel', async () => {
+  montar({ claveValida: 'otra' });
+  const r = await pedir('resumen');
+  assert.equal(r.estado, 502);
+  assert.match(r.datos.error, /no acepta la clave/);
+});
+
+test('la clave: primero la sb_secret_, si no la service_role; la JWT va aparte para sus funciones', async () => {
+  assert.deepEqual(elegirClaveSecreta([{ type: 'publishable', api_key: 'sb_publishable_x' }, { type: 'legacy', name: 'anon', api_key: 'eyJa.b.c' }]), { clave: null, claveJwt: null });
+  assert.deepEqual(elegirClaveSecreta([{ type: 'legacy', name: 'service_role', api_key: JWT }]), { clave: JWT, claveJwt: JWT });
+  const { cliente } = montar();
+  const { db } = await abrirCliente(CRED, { cabeceras: { 'x-audit-source': 'oficiososia' } });
+  const r = await db.funcion('procesar-logs-web', { ahora: true });
+  assert.equal(r.auth, `Bearer ${JWT}`);
+  await db.rest('peticiones?select=id');
+  assert.ok(cliente.llamadas.filter((l) => l.host === `${REF}.supabase.co`).every((l) => l.cabeceras['x-audit-source'] === 'oficiososia'));
+  await assert.rejects(db.funcion('../x', {}), /no válido/);
 });
 
 test('secciones: usuarios con su rol y bloqueo, tickets, tráfico y logs sin módulo', async () => {
   montar();
-  const { datos: { cliente } } = await alta();
-  const u = await llamar('GET', null, `?id=${cliente.id}&vista=usuarios`);
+  const u = await pedir('usuarios');
   assert.equal(u.datos.datos.length, 2);
   const dueno = u.datos.datos.find((x) => x.id === U1);
   assert.equal(dueno.superAdmin, true);
   const ana = u.datos.datos.find((x) => x.id === U2);
   assert.deepEqual(ana.secciones, [{ clave: 'facturas', editar: false }]);
   assert.equal(ana.bloqueado, false);
-  const t = await llamar('GET', null, `?id=${cliente.id}&vista=tickets`);
+  const t = await pedir('tickets');
   assert.equal(t.datos.datos[0].titulo, 'No sale el PDF');
-  const tr = await llamar('GET', null, `?id=${cliente.id}&vista=trafico`);
+  const tr = await pedir('trafico');
   assert.equal(tr.datos.datos.diario.length, 2);
   assert.deepEqual(tr.datos.datos.paginas, [{ nombre: '/contacto', visitas: 12 }]);
-  const l = await llamar('GET', null, `?id=${cliente.id}&vista=logs`);
+  const l = await pedir('logs');
   assert.equal(l.estado, 200);
   assert.equal(l.datos.datos.incidencias, null, 'sin la tabla, sin módulo (no error)');
 });
 
 test('informe del mes: accesos, usuarios que entraron y visitas', async () => {
   montar();
-  const { datos: { cliente } } = await alta();
-  const r = await llamar('GET', null, `?id=${cliente.id}&vista=informe&mes=2026-11`);
+  const r = await pedir('informe', { mes: '2026-11' });
   assert.equal(r.estado, 200, JSON.stringify(r.datos));
   assert.equal(r.datos.informe.accesos, 2);
   assert.equal(r.datos.informe.usuariosActivos, 1);
   assert.equal(r.datos.informe.visitas, 100);
   assert.equal(r.datos.informe.incidenciasNuevas, null);
-  const malo = await llamar('GET', null, `?id=${cliente.id}&vista=informe&mes=noviembre`);
-  assert.equal(malo.estado, 502);
+  const malo = await pedir('informe', { mes: 'noviembre' });
+  assert.equal(malo.estado, 400);
 });
 
 test('acciones: cambiar el estado de un ticket (descartar pide motivo) y bloquear', async () => {
   const { cliente: base } = montar();
-  const { datos: { cliente } } = await alta();
-  const sinMotivo = await llamar('POST', { id: cliente.id, accion: 'ticket', ticketId: T1, estado: 'descartada' });
+  const sinMotivo = await pedir('ticket', { ticketId: T1, estado: 'descartada' });
   assert.equal(sinMotivo.estado, 400);
-  const ok = await llamar('POST', { id: cliente.id, accion: 'ticket', ticketId: T1, estado: 'aceptada' });
+  const ok = await pedir('ticket', { ticketId: T1, estado: 'aceptada' });
   assert.equal(ok.datos.ticket.estado, 'aceptada');
   assert.equal(base.datos.peticiones[0].estado, 'aceptada');
-  const superAdmin = await llamar('POST', { id: cliente.id, accion: 'bloqueo', usuarioId: U1, bloquear: true });
+  const superAdmin = await pedir('bloqueo', { usuarioId: U1, bloquear: true });
   assert.match(superAdmin.datos.error, /super admin/);
-  const bloqueo = await llamar('POST', { id: cliente.id, accion: 'bloqueo', usuarioId: U2, bloquear: true });
+  const bloqueo = await pedir('bloqueo', { usuarioId: U2, bloquear: true });
   assert.equal(bloqueo.datos.usuario.bloqueado, true);
   const upsert = base.llamadas.find((l) => l.ruta.startsWith('/rest/v1/user_access_status?on_conflict') && l.metodo === 'POST');
   assert.equal(upsert.cuerpo.access_blocked, true);
 });
 
 test('sin sesión no se entra', async () => {
-  const r = await clientesApi.fetch(new Request('https://panel.test/api/clientes'));
+  const r = await clientesApi.fetch(new Request('https://panel.test/api/clientes', { method: 'POST', body: '{}' }));
   assert.equal(r.status, 401);
 });
