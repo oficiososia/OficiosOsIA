@@ -5,6 +5,7 @@
 // .env del portátil (credenciales.js): el cliente se identifica por su prefijo (CASATOMAS…) y cada
 // petición lleva solo las credenciales de ese cliente. El panel no guarda ninguna.
 import { alCambiarEnv, cargarArchivoEnv, clienteEnv, clientesEnv, envCargado, olvidarEnv } from './credenciales.js';
+import { montarResenas } from './resenas.js';
 import { api, enlace, escapar, normalizar } from './util.js';
 
 const vista = document.querySelector('[data-vista="clientes"]');
@@ -34,7 +35,7 @@ const GRUPOS = {
   },
 };
 // Secciones que aún no tienen contenido: se preparan cada una en su propia tarea.
-const PRONTO = { gasto: 'El control de gasto', resenas: 'Las reseñas' };
+const PRONTO = { gasto: 'El control de gasto' };
 const ESTADOS_TICKET = { nueva: 'Nueva', en_analisis: 'En análisis', aceptada: 'Aceptada', hecha: 'Hecha', descartada: 'Descartada' };
 const CLASE_TICKET = { nueva: 'pendiente', en_analisis: 'en-curso', aceptada: 'en-curso', hecha: 'hecha', descartada: 'descartada' };
 const ACCIONES = { login: 'Entra', logout: 'Sale', crear: 'Crea', actualizar: 'Cambia', eliminar: 'Borra' };
@@ -226,6 +227,11 @@ async function cargarSeccion() {
   if (PRONTO[seccion]) {
     cuerpo.innerHTML = `<p class="pronto">${PRONTO[seccion]} de cada cliente llegará pronto. Se preparará en su propia tarea.</p>`;
     cuerpo.setAttribute('aria-busy', 'false');
+    return;
+  }
+  if (seccion === 'resenas') {
+    cuerpo.setAttribute('aria-busy', 'false');
+    montarResenas(cuerpo, (accion, extra) => pedir(id, accion, extra));
     return;
   }
   if (seccion === 'control') {
