@@ -1,0 +1,43 @@
+/* Clientes › Informes: los informes del Super Admin de cada cliente (site/panel/informes-cliente.js).
+   Solo la maqueta del panel alrededor; las diapositivas son las del cliente, con sus estilos en línea. */
+.inf-raiz { width: 100%; min-width: 0; }
+.inf-pagina { width: 100%; min-width: 0; display: grid; grid-template-columns: minmax(220px, 280px) minmax(0, 1fr); gap: 24px; align-items: start; }
+.inf-lista { display: flex; flex-direction: column; gap: 18px; position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; }
+.inf-raiz .inf-lista h3 { margin: 0 0 8px; font-size: 11px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ambar); }
+.inf-lista ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.inf-lista__item { width: 100%; text-align: left; display: flex; flex-direction: column; gap: 3px; background: transparent; border: 2px solid var(--linea); color: var(--claro); padding: 10px 12px; cursor: pointer; font: inherit; font-size: 13px; line-height: 1.35; }
+.inf-lista__item small { font-size: 11px; opacity: 0.65; }
+.inf-lista__item:hover { border-color: var(--ambar); }
+.inf-lista__item:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
+.inf-lista__item.activo { border-color: var(--ambar); background: rgba(255, 176, 0, 0.08); color: var(--ambar); }
+.inf-marco { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.inf-marco__cabeza { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; justify-content: space-between; border-bottom: 2px solid var(--linea); padding-bottom: 14px; }
+.inf-marco__titulo { min-width: 0; flex: 1 1 320px; }
+.inf-raiz .inf-marco__titulo h3 { margin: 0 0 6px; font-family: var(--font-display); font-size: 22px; letter-spacing: -0.02em; }
+.inf-marco__titulo p { margin: 0; font-size: 12px; line-height: 1.6; opacity: 0.8; max-width: 70ch; }
+.inf-marco__controles { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.inf-marco__controles button { display: inline-flex; align-items: center; gap: 6px; }
+.inf-marco__controles svg { width: 16px; height: 16px; flex: none; }
+.inf-marco__controles button:disabled { opacity: 0.45; cursor: not-allowed; }
+.inf-mes { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.inf-mes select, .inf-mes input { background: var(--noche); border: 2px solid var(--linea); color: var(--claro); padding: 6px 8px; font: inherit; font-size: 13px; border-radius: 0; color-scheme: dark; }
+.inf-mes select:focus, .inf-mes input:focus { border-color: var(--ambar); outline: none; }
+.inf-marco__vista { display: flex; flex-direction: column; gap: 18px; max-width: 1100px; }
+.inf-diapositiva { position: relative; width: 100%; overflow: hidden; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45); }
+.inf-estado { border: 2px solid var(--linea); padding: 28px 20px; text-align: center; font-size: 13px; line-height: 1.6; }
+.inf-estado p { margin: 0 0 6px; }
+.inf-estado--error { border-color: #ff6b4a; text-align: left; }
+.inf-esqueleto { aspect-ratio: 16 / 9; background: linear-gradient(90deg, var(--noche-2), #2f3135, var(--noche-2)); background-size: 200% 100%; animation: inf-brillo 1.4s linear infinite; }
+.inf-cargando { font-size: 12px; opacity: 0.7; margin: 0; }
+.inf-pdf { width: 100%; min-height: 70vh; border: 2px solid var(--linea); background: #fff; }
+.inf-aviso-sin-paquete { margin-bottom: 18px; }
+@keyframes inf-brillo { from { background-position: 200% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .inf-esqueleto { animation: none; } }
+.inf-selector-movil { display: none; }
+@media (max-width: 860px) {
+  .inf-pagina { grid-template-columns: 1fr; gap: 16px; }
+  .inf-lista { display: none; }
+  .inf-selector-movil { display: flex; flex-direction: column; gap: 4px; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ambar); }
+  .inf-selector-movil select { background: var(--noche); border: 2px solid var(--linea); color: var(--claro); padding: 10px; font: inherit; font-size: 14px; letter-spacing: 0; text-transform: none; border-radius: 0; width: 100%; }
+  .inf-marco__controles { width: 100%; }
+}
