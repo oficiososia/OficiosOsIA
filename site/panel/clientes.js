@@ -5,6 +5,7 @@
 // .env del portátil (credenciales.js): el cliente se identifica por su prefijo (CASATOMAS…) y cada
 // petición lleva solo las credenciales de ese cliente. El panel no guarda ninguna.
 import { alCambiarEnv, cargarArchivoEnv, clienteEnv, clientesEnv, envCargado, olvidarEnv } from './credenciales.js';
+import { abrirLogs, abrirTraficoWeb } from './clientes-web.js';
 import { api, enlace, escapar, normalizar } from './util.js';
 
 const vista = document.querySelector('[data-vista="clientes"]');
@@ -163,37 +164,6 @@ function htmlAuditoria(filas) {
     <p class="cliente__nota">Últimos 30 días (hasta 300 movimientos).</p>`;
 }
 
-const barras = (filas) => {
-  const max = Math.max(1, ...filas.map((f) => f.visitas));
-  return `<ol class="barras">${filas.map((f) => `<li><span class="barras__nombre" title="${escapar(f.nombre)}">${escapar(f.nombre)}</span>
-    <span class="barras__barra" style="--ancho:${Math.round((f.visitas / max) * 100)}%"></span><span class="barras__num">${num(f.visitas)}</span></li>`).join('')}</ol>`;
-};
-
-function htmlTrafico(t) {
-  if (t === null) return sinModulo('tráfico web');
-  if (!t.diario.length) return vacio('Sin visitas en los últimos 30 días (o aún no se ha sincronizado).');
-  const total = t.diario.reduce((s, d) => s + d.visitas, 0);
-  const max = Math.max(1, ...t.diario.map((d) => d.visitas));
-  const bloque = (titulo, filas) => (filas.length ? `<section class="trafico__bloque"><h3>${titulo}</h3>${barras(filas)}</section>` : '');
-  return `<p class="trafico__total"><strong>${num(total)}</strong> visitas en 30 días</p>
-    <div class="grafica" role="img" aria-label="Visitas por día">${t.diario.map((d) => `<span style="--alto:${Math.max(2, Math.round((d.visitas / max) * 100))}%" title="${escapar(d.fecha)}: ${num(d.visitas)} visitas"></span>`).join('')}</div>
-    <div class="trafico">${bloque('Páginas', t.paginas)}${bloque('Dispositivos', t.dispositivos)}${bloque('Países', t.paises)}${bloque('De dónde vienen', t.origenes)}</div>`;
-}
-
-function htmlLogs({ incidencias, fallos }) {
-  if (incidencias === null && !fallos.length) return sinModulo('logs');
-  const inc = incidencias === null ? '' : incidencias.length
-    ? `<div class="tabla-scroll"><table class="tabla-cliente"><thead><tr><th>Incidencia</th><th>Gravedad</th><th>Estado</th><th>Veces</th><th>Última</th></tr></thead>
-      <tbody>${incidencias.map((i) => `<tr><td><strong>${escapar(i.titulo)}</strong><br><small>${escapar(i.tipo)} · ${escapar(i.fuente)} · ${escapar(i.entorno)}</small></td>
-        <td><span class="estado ${['error', 'critico'].includes(i.gravedad) ? 'estado--dudas' : ''}">${escapar(i.gravedad)}</span></td><td>${escapar(i.estado)}</td>
-        <td>${num(i.ocurrencias)}</td><td>${fecha(i.ultima_vez)}</td></tr>`).join('')}</tbody></table></div>`
-    : vacio('Sin incidencias en la web.');
-  const fal = fallos.length
-    ? `<h3>Fallos internos del admin</h3><ul class="lista-simple">${fallos.map((f) => `<li>${fecha(f.created_at)} · <strong>${escapar(f.tipo)}</strong>${f.usuario ? ` · ${escapar(f.usuario)}` : ''}${f.ultimo_error ? `<br><small>${escapar(f.ultimo_error)}</small>` : ''}</li>`).join('')}</ul>`
-    : '';
-  return `${incidencias === null ? '' : '<h3>Incidencias de la web</h3>'}${inc}${fal}`;
-}
-
 const mesAnterior = () => {
   const d = new Date();
   d.setDate(1);
@@ -234,6 +204,12 @@ async function cargarSeccion() {
     cuerpo.setAttribute('aria-busy', 'false');
     return;
   }
+  // Tráfico web y Logs llevan sus pestañas, filtros y acciones (clientes-web.js).
+  if (seccion === 'trafico' || seccion === 'logs') {
+    (seccion === 'trafico' ? abrirTraficoWeb : abrirLogs)(cuerpo, (accion, extra) => pedir(id, accion, extra));
+    cuerpo.setAttribute('aria-busy', 'false');
+    return;
+  }
   cuerpo.setAttribute('aria-busy', 'true');
   cuerpo.innerHTML = '<p class="cargando">Leyendo su base de datos…</p>';
   try {
@@ -247,7 +223,7 @@ async function cargarSeccion() {
     }
     const r = await pedir(id, seccion);
     if (yo !== peticion) return;
-    const pintores = { usuarios: htmlUsuarios, tickets: htmlTickets, auditoria: htmlAuditoria, trafico: htmlTrafico, logs: htmlLogs };
+    const pintores = { usuarios: htmlUsuarios, tickets: htmlTickets, auditoria: htmlAuditoria };
     cuerpo.innerHTML = pintores[seccion](r.datos);
   } catch (error) {
     if (yo !== peticion) return;
