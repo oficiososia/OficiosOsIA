@@ -95,6 +95,44 @@ async function cargarLista(seccionPedida = '') {
   }
 }
 
+// ── Bandeja de tickets: los de todos los clientes, atendidos desde OficiosOsIA ──
+
+let filtroBandeja = 'abiertos';
+let ticketsBandeja = null;
+const ABIERTO = new Set(['nueva', 'en_analisis', 'aceptada']);
+
+function pintarBandeja() {
+  const r = ticketsBandeja;
+  const visibles = filtroBandeja === 'abiertos' ? r.tickets.filter((t) => ABIERTO.has(t.estado)) : r.tickets;
+  const nuevos = r.tickets.filter((t) => t.estado === 'nueva').length;
+  avisos.innerHTML = [
+    ...r.avisos.map((a) => `<div class="aviso">${escapar(a)}</div>`),
+    r.sinModulo.length ? `<div class="aviso">Sin módulo de tickets: ${r.sinModulo.map(escapar).join(', ')}.</div>` : '',
+  ].join('');
+  lista.innerHTML = `<li class="bandeja">
+    <div class="bandeja__cabeza"><h2>Tickets de los clientes</h2>
+      <span class="estado ${nuevos ? 'estado--pendiente' : 'estado--activo'}">${nuevos} nuevo${nuevos === 1 ? '' : 's'}</span>
+      <label class="filtro">Ver <select data-filtro-bandeja>
+        <option value="abiertos"${filtroBandeja === 'abiertos' ? ' selected' : ''}>Abiertos</option>
+        <option value="todos"${filtroBandeja === 'todos' ? ' selected' : ''}>Todos</option></select></label>
+      <button type="button" class="boton-texto" data-recargar-bandeja>Actualizar</button></div>
+    ${visibles.length ? htmlTickets(visibles) : vacio(filtroBandeja === 'abiertos' ? 'No hay tickets abiertos.' : 'No hay tickets.')}
+  </li>`;
+}
+
+async function cargarBandeja() {
+  lista.setAttribute('aria-busy', 'true');
+  if (!ticketsBandeja) lista.innerHTML = '<li class="cargando">Leyendo los tickets de cada cliente…</li>';
+  try {
+    ticketsBandeja = await api('/api/clientes?vista=tickets');
+    pintarBandeja();
+  } catch (error) {
+    avisos.innerHTML = `<div class="aviso"><strong>No se pueden leer los tickets.</strong> ${escapar(error.message)}</div>`;
+  } finally {
+    lista.setAttribute('aria-busy', 'false');
+  }
+}
+
 // ── Secciones de un cliente ──
 
 function htmlUsuarios(usuarios) {
@@ -117,11 +155,11 @@ function htmlTickets(tickets) {
   if (tickets === null) return sinModulo('tickets');
   if (!tickets.length) return vacio('No hay tickets.');
   const opciones = (estado) => Object.entries(ESTADOS_TICKET).map(([v, t]) => `<option value="${v}"${v === estado ? ' selected' : ''}>${t}</option>`).join('');
-  return `<ul class="tickets">${tickets.map((t) => `<li class="ticket" data-ticket="${escapar(t.id)}">
+  return `<ul class="tickets">${tickets.map((t) => `<li class="ticket" data-ticket="${escapar(t.id)}"${t.cliente_id ? ` data-cliente-ticket="${escapar(t.cliente_id)}"` : ''}>
     <div class="ticket__cabeza"><strong>${escapar(t.titulo)}</strong>
       <span class="estado estado--${CLASE_TICKET[t.estado] || 'pendiente'}">${escapar(ESTADOS_TICKET[t.estado] || t.estado)}</span>
       ${['alta', 'urgente'].includes(t.prioridad) ? `<span class="estado estado--dudas">${escapar(t.prioridad)}</span>` : ''}</div>
-    <p class="ticket__meta">${escapar(t.creado_por_nombre || t.creado_por_email || 'Alguien')} · ${escapar(t.modulo)} · ${fecha(t.created_at)}${enlace(t.linear_url) ? ` · <a href="${enlace(t.linear_url)}" target="_blank" rel="noopener">Linear</a>` : ''}</p>
+    <p class="ticket__meta">${t.cliente_nombre ? `<strong>${escapar(t.cliente_nombre)}</strong> · ` : ''}${escapar(t.creado_por_nombre || t.creado_por_email || 'Alguien')} · ${escapar(t.modulo)} · ${fecha(t.created_at)}${enlace(t.linear_url) ? ` · <a href="${enlace(t.linear_url)}" target="_blank" rel="noopener">Linear</a>` : ''}</p>
     <details><summary>Ver descripción${t.analisis?.resumen ? ' y análisis' : ''}</summary>
       <p class="ticket__texto">${escapar(t.descripcion)}</p>
       ${t.analisis?.resumen ? `<p class="ticket__texto"><strong>Análisis de la IA:</strong> ${escapar(t.analisis.resumen)}</p>` : ''}</details>
@@ -266,6 +304,14 @@ export async function cargarClientes(grupo = 'clientes', id = '', seccion = '') 
   if (!GRUPOS[grupo]) grupo = 'clientes';
   const cambiaGrupo = actual.grupo !== grupo;
   pintarGrupo(grupo);
+  // «#clientes//tickets»: la bandeja con los tickets de todos los clientes.
+  if (!id && grupo === 'clientes' && seccion === 'tickets') {
+    actual = { grupo, id: null, seccion: 'tickets' };
+    ficha.hidden = true;
+    contenedorLista.hidden = false;
+    await cargarBandeja();
+    return;
+  }
   if (!id && seccion && ultimoId) {
     location.replace(`#${grupo}/${ultimoId}/${seccion}`);
     return;
@@ -296,19 +342,21 @@ export async function cargarClientes(grupo = 'clientes', id = '', seccion = '') 
 
 // ── Acciones ──
 
+const recargarTickets = () => (actual.id ? cargarSeccion() : cargarBandeja());
+
 async function cambiarEstadoTicket(select) {
   const li = select.closest('[data-ticket]');
   const error = li.querySelector('[data-error-ticket]');
   let motivo = null;
   if (select.value === 'descartada') {
     motivo = prompt('¿Por qué se descarta? Lo verá quien lo envió.');
-    if (!motivo) { cargarSeccion(); return; }
+    if (!motivo) { recargarTickets(); return; }
   }
   select.disabled = true;
   error.hidden = true;
   try {
-    await api('/api/clientes', { method: 'POST', body: { id: actual.id, accion: 'ticket', ticketId: li.dataset.ticket, estado: select.value, motivo } });
-    cargarSeccion();
+    await api('/api/clientes', { method: 'POST', body: { id: li.dataset.clienteTicket || actual.id, accion: 'ticket', ticketId: li.dataset.ticket, estado: select.value, motivo } });
+    recargarTickets();
   } catch (err) {
     error.textContent = err.message;
     error.hidden = false;
@@ -415,6 +463,13 @@ export function iniciarClientes() {
     e.preventDefault();
     actual.mes = e.target.elements.mes.value;
     cargarSeccion();
+  });
+  lista.addEventListener('change', (e) => {
+    if (e.target.matches('[data-estado-ticket]')) cambiarEstadoTicket(e.target);
+    if (e.target.matches('[data-filtro-bandeja]')) { filtroBandeja = e.target.value; pintarBandeja(); }
+  });
+  lista.addEventListener('click', (e) => {
+    if (e.target.closest('[data-recargar-bandeja]')) cargarBandeja();
   });
   form.addEventListener('submit', guardarDialogo);
   dialogo.querySelector('[data-borrar-cliente]').addEventListener('click', borrarDialogo);

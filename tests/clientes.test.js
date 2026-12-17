@@ -167,3 +167,30 @@ test('sin sesión no se entra', async () => {
   const r = await clientesApi.fetch(new Request('https://panel.test/api/clientes'));
   assert.equal(r.status, 401);
 });
+
+test('bandeja: los tickets de todos los clientes juntos, con su cliente, y el estado se cambia desde ahí', async () => {
+  const { cliente: base } = montar({ tablas: { peticiones: [
+    { id: T1, titulo: 'No sale el PDF', estado: 'hecha', created_at: '2026-12-01T10:00:00Z' },
+    { id: '55555555-5555-4555-8555-555555555555', titulo: 'Falta un botón', estado: 'nueva', created_at: '2026-11-01T10:00:00Z' },
+  ] } });
+  const { datos: { cliente } } = await alta();
+  const r = await llamar('GET', null, '?vista=tickets');
+  assert.equal(r.estado, 200);
+  assert.deepEqual(r.datos.tickets.map((t) => t.estado), ['nueva', 'hecha'], 'primero los abiertos');
+  assert.equal(r.datos.tickets[0].cliente_nombre, 'Cristalería BV');
+  assert.equal(r.datos.tickets[0].cliente_id, cliente.id);
+  assert.deepEqual(r.datos.avisos, []);
+  const cambio = await llamar('POST', { id: cliente.id, accion: 'ticket', ticketId: '55555555-5555-4555-8555-555555555555', estado: 'aceptada' });
+  assert.equal(cambio.estado, 200);
+  assert.equal(base.datos.peticiones[1].estado, 'aceptada');
+});
+
+test('bandeja: un cliente que no responde sale como aviso y no tumba la bandeja', async () => {
+  montar();
+  await alta();
+  globalThis.fetch = ((siguiente) => async (url, o) => (String(url).startsWith(URL_CLIENTE) ? Response.json({ message: 'caído' }, { status: 500 }) : siguiente(url, o)))(globalThis.fetch);
+  const r = await llamar('GET', null, '?vista=tickets');
+  assert.equal(r.estado, 200);
+  assert.deepEqual(r.datos.tickets, []);
+  assert.match(r.datos.avisos[0], /Cristalería BV/);
+});
