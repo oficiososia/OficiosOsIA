@@ -85,8 +85,9 @@ test('Miguel y Pablo entran con su nombre (o su correo) de Supabase y reciben la
     assert.equal(pablo.status, 200);
     assert.deepEqual(await pablo.json(), { usuario: 'Pablo' }, 'el nombre sale de los metadatos');
     assert.match(pablo.headers.get('set-cookie'), /^panel_sesion=/);
-    assert.equal(auth.llamadas[0].opciones.headers.apikey, 'sb_secret_prueba');
-    assert.equal(JSON.parse(auth.llamadas[0].opciones.body).email, 'pablo@oficios.test');
+    const token = auth.llamadas.find((l) => l.url.endsWith('/auth/v1/token?grant_type=password'));
+    assert.equal(token.opciones.headers.apikey, 'sb_secret_prueba');
+    assert.equal(JSON.parse(token.opciones.body).email, 'pablo@oficios.test');
     const porNombre = await pedirLogin({ usuario: 'pablo', contrasena: 'clave-de-prueba' });
     assert.deepEqual(await porNombre.json(), { usuario: 'Pablo' }, 'se entra con el nombre');
     assert.equal(JSON.parse(auth.llamadas.at(-1).opciones.body).email, 'pablo@oficios.test');
@@ -98,6 +99,56 @@ test('Miguel y Pablo entran con su nombre (o su correo) de Supabase y reciben la
     assert.equal(oficinaResp.headers.get('x-middleware-next'), '1', 'la cookie vale sin SESION_SECRETO');
   } finally {
     auth.restaurar();
+  }
+});
+
+// Supabase Auth falso con los usuarios que se le pasen; todos tienen la contraseña «clave-de-prueba».
+function authCon(usuarios) {
+  const original = globalThis.fetch;
+  globalThis.fetch = async (url, opciones = {}) => {
+    if (String(url).includes('/auth/v1/admin/users')) return Response.json({ users: usuarios });
+    const { email, password } = JSON.parse(opciones.body || '{}');
+    const usuario = usuarios.find((u) => u.email === email);
+    if (!usuario || password !== 'clave-de-prueba') {
+      return Response.json({ error_code: 'invalid_credentials', msg: 'Invalid login credentials' }, { status: 400 });
+    }
+    return Response.json({ access_token: 'x', user: usuario });
+  };
+  return () => { globalThis.fetch = original; };
+}
+
+test('nadie entra como otro poniéndose su nombre en user_metadata', async () => {
+  conSupabase();
+  const restaurar = authCon([
+    { id: 'u-miguel', email: 'miguel@oficios.test', user_metadata: {} },
+    { id: 'u-pablo', email: 'pablo@oficios.test', user_metadata: { nombre: 'Miguel' } },
+  ]);
+  try {
+    const falso = await pedirLogin({ correo: 'pablo@oficios.test', contrasena: 'clave-de-prueba' });
+    assert.equal(falso.status, 409);
+    assert.equal(falso.headers.get('set-cookie'), null, 'sin cookie de «Miguel»');
+    assert.match((await falso.json()).error, /app_metadata/);
+    const porNombre = await pedirLogin({ usuario: 'miguel', contrasena: 'clave-de-prueba' });
+    assert.equal(porNombre.status, 409, 'con el nombre repetido tampoco se entra por nombre');
+  } finally {
+    restaurar();
+  }
+});
+
+test('app_metadata.nombre, que solo cambia un administrador, manda sobre user_metadata', async () => {
+  conSupabase();
+  const restaurar = authCon([
+    { id: 'u-miguel', email: 'miguel@oficios.test', app_metadata: { nombre: 'Miguel' }, user_metadata: {} },
+    { id: 'u-pablo', email: 'pablo@oficios.test', app_metadata: { nombre: 'Pablo' }, user_metadata: { nombre: 'Miguel' } },
+  ]);
+  try {
+    const pablo = await pedirLogin({ correo: 'pablo@oficios.test', contrasena: 'clave-de-prueba' });
+    assert.equal(pablo.status, 200);
+    assert.deepEqual(await pablo.json(), { usuario: 'Pablo' });
+    const miguel = await pedirLogin({ usuario: 'Miguel', contrasena: 'clave-de-prueba' });
+    assert.deepEqual(await miguel.json(), { usuario: 'Miguel' });
+  } finally {
+    restaurar();
   }
 });
 

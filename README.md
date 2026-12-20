@@ -23,7 +23,7 @@ Es un sitio estático en Vercel, sin paso de build, con funciones en `api/`:
 | Ruta | Qué hace |
 |---|---|
 | `middleware.js` | Exige sesión en todo salvo la web comercial (`/`, `web.css`, `web.js`), `/login`, `/entrenos`, `/legal`, `/logo/` y `styles.css`. |
-| `lib/api/login.js`, `lib/api/logout.js` | El login comprueba correo y contraseña contra Supabase Auth y crea la cookie de sesión (`panel_sesion`, firmada con HMAC, 7 días); el logout la borra. |
+| `lib/api/login.js`, `lib/api/logout.js` | El login comprueba el nombre (o el correo) y la contraseña contra Supabase Auth, niega la entrada si el nombre lo comparten dos usuarios y crea la cookie de sesión (`panel_sesion`, firmada con HMAC, 7 días); el logout la borra. |
 | `api/oficina.js` | Lee las tareas abiertas, los proyectos y las fichas de los becarios, y monta las salas (`lib/oficina.js`). |
 | `api/equipos.js` | Guarda el equipo de becarios de un proyecto. |
 | `api/proyectos.js` | Crea y edita proyectos (oficinas): nombre, clave de sus tareas, repositorio, color, logo y orden. |
@@ -139,6 +139,11 @@ CONEXIONES_SECRETO=otro-texto-aleatorio-largo
 ## Seguridad
 
 - Los usuarios del panel son los de Supabase → Authentication → Users. Las contraseñas viven solo en Supabase y nunca en el repositorio, que es público. Conviene que sean largas y que el registro de usuarios nuevos esté desactivado en Supabase.
+- El nombre con el que se entra («Pablo», «Miguel») es la identidad de la sesión: firma comentarios y tareas y descifra las conexiones de cada uno. Se lee de `app_metadata.nombre`, que solo puede cambiar un administrador; si no está, de `user_metadata.nombre` (que cada usuario puede editar con la API de Auth) o de la parte del correo antes de la @. Si dos usuarios acaban con el mismo nombre, el login se niega (409) para que nadie entre como otro. Conviene fijarlo en `app_metadata` desde el SQL Editor de Supabase, una vez por usuario:
+
+  ```sql
+  update auth.users set raw_app_meta_data = raw_app_meta_data || '{"nombre":"Pablo"}' where email = '<correo de Pablo>';
+  ```
 - El panel escribe en su base de datos y puede lanzar sesiones con la suscripción de cada uno. Por eso todas las funciones de `api/` comprueban la sesión por su cuenta, además del middleware, y cada persona solo ve y usa sus conexiones.
 - Los tokens de Vercel, Supabase y GitHub de los proyectos no pasan por el panel ni por su base de datos: viven en el entorno de la nube de cada persona en claude.ai.
 
