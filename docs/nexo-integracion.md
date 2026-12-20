@@ -19,6 +19,8 @@ Ninguna de las dos tiene endpoint de salud ni de administración. La app prohíb
 
 ## 2. Encaje con lo que ya tiene el panel
 
+> **Actualización 20-dic:** las ramas `claude/project-thread-*` del 17 y 18 de diciembre (sin fusionar todavía) cambian el modelo de Clientes. Las credenciales de cada cliente se leen del `.env`, como en el Superadmin (commits `916674b`, `6bf3a2c` y `9b5c254`), y desaparece la tabla `clientes`. Con ese modelo, Nexo entra como un cliente más del `.env` (prefijo `NEXO__`) y la opción A de la sección 3 deja de guardar la clave en una tabla. La opción B (RPC con `PANEL_DB_SECRET`) encaja igual: el secreto va en el `.env` de ese cliente.
+
 | Apartado del panel | ¿Sirve tal cual para Nexo? | Motivo |
 |---|---|---|
 | **Clientes** (`lib/clientes.js`) | **No** | Lee la plantilla de admin común (`audit_log`, `user_roles`, `super_admins`, `peticiones`, `trafico_web_*`, `fallos_internos`…), y ninguna de esas tablas existe en Nexo (verificado). |
