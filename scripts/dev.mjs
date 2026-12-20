@@ -19,6 +19,11 @@ if (existsSync(entorno)) {
   }
 }
 
+// Las cabeceras de vercel.json (CSP y demás), para que en local se vea lo mismo que en Vercel.
+const CABECERAS_VERCEL = (JSON.parse(readFileSync(join(raiz, 'vercel.json'), 'utf8')).headers || [])
+  .filter((h) => h.source === '/(.*)')
+  .flatMap((h) => h.headers);
+
 const { default: middleware, config } = await import(pathToFileURL(join(raiz, 'middleware.js')));
 const protegidas = config.matcher.map((p) => new RegExp(`^${p}$`));
 
@@ -68,6 +73,7 @@ createServer(async (req, res) => {
       body: ['GET', 'HEAD'].includes(req.method) ? undefined : Buffer.concat(trozos),
     });
     const respuesta = await responder(request);
+    for (const { key, value } of CABECERAS_VERCEL) if (!respuesta.headers.has(key)) respuesta.headers.set(key, value);
     const cabeceras = Object.fromEntries(respuesta.headers);
     // Object.fromEntries junta las Set-Cookie en una sola; se pasan como lista.
     if (respuesta.headers.getSetCookie().length) cabeceras['set-cookie'] = respuesta.headers.getSetCookie();

@@ -145,6 +145,7 @@ CONEXIONES_SECRETO=otro-texto-aleatorio-largo
   update auth.users set raw_app_meta_data = raw_app_meta_data || '{"nombre":"Pablo"}' where email = '<correo de Pablo>';
   ```
 - El panel escribe en su base de datos y puede lanzar sesiones con la suscripción de cada uno. Por eso todas las funciones de `api/` comprueban la sesión por su cuenta, además del middleware, y cada persona solo ve y usa sus conexiones.
+- `vercel.json` pone a todo el sitio una CSP estricta (sin `unsafe-inline` en scripts: los `<script>` en línea de `index.html` y `login.html` van por su hash), HSTS, `X-Frame-Options: DENY`, `nosniff` y `Referrer-Policy`. Si se edita un script en línea, `npm test` (`tests/cabeceras.test.js`) dice qué hash poner. `npm run dev` aplica las mismas cabeceras.
 - Los tokens de Vercel, Supabase y GitHub de los proyectos no pasan por el panel ni por su base de datos: viven en el entorno de la nube de cada persona en claude.ai.
 
 ## Marca
