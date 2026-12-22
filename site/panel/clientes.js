@@ -9,6 +9,7 @@ import { pintarUsuariosCliente } from './usuarios-cliente.js';
 import { iniciarAuditoria, pintarAuditoria } from './auditoria.js';
 import { desmontarInformes, pintarInformes } from './informes-cliente.js';
 import { abrirLogs, abrirTraficoWeb } from './clientes-web.js';
+import { montarResenas } from './resenas.js';
 import { api, enlace, escapar, normalizar } from './util.js';
 import { montarGasto } from './gasto.js';
 
@@ -38,8 +39,6 @@ const GRUPOS = {
     porDefecto: 'usuarios',
   },
 };
-// Secciones que aún no tienen contenido: se preparan cada una en su propia tarea.
-const PRONTO = { resenas: 'Las reseñas' };
 const ESTADOS_TICKET = { nueva: 'Nueva', en_analisis: 'En análisis', aceptada: 'Aceptada', hecha: 'Hecha', descartada: 'Descartada' };
 const CLASE_TICKET = { nueva: 'pendiente', en_analisis: 'en-curso', aceptada: 'en-curso', hecha: 'hecha', descartada: 'descartada' };
 
@@ -310,11 +309,6 @@ async function cargarSeccion() {
     b.setAttribute('aria-selected', String(activa));
     b.tabIndex = activa ? 0 : -1;
   });
-  if (PRONTO[seccion]) {
-    cuerpo.innerHTML = `<p class="pronto">${PRONTO[seccion]} de cada cliente llegará pronto. Se preparará en su propia tarea.</p>`;
-    cuerpo.setAttribute('aria-busy', 'false');
-    return;
-  }
   if (seccion === 'usuarios') {
     // Paneles › Usuarios: alta, permisos, contraseñas, bloqueo y super admin (usuarios-cliente.js).
     await pintarUsuariosCliente(cuerpo, clienteEnv(id), () => yo === peticion);
@@ -335,6 +329,11 @@ async function cargarSeccion() {
   if (seccion === 'trafico' || seccion === 'logs') {
     (seccion === 'trafico' ? abrirTraficoWeb : abrirLogs)(cuerpo, (accion, extra) => pedir(id, accion, extra));
     cuerpo.setAttribute('aria-busy', 'false');
+    return;
+  }
+  if (seccion === 'resenas') {
+    cuerpo.setAttribute('aria-busy', 'false');
+    montarResenas(cuerpo, (accion, extra) => pedir(id, accion, extra));
     return;
   }
   cuerpo.setAttribute('aria-busy', 'true');
