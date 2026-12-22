@@ -38,6 +38,7 @@
       <a href="#tareas" data-pestana="tareas"><svg class="pestanas__icono" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="2" width="4" height="12"/><rect x="6" y="2" width="4" height="8"/><rect x="11" y="2" width="4" height="5"/></svg><span class="pestanas__num" aria-hidden="true">04</span><span class="texto-largo">Tareas</span><span class="texto-corto">Tareas</span></a>
       <a href="#espacio" data-pestana="espacio"><svg class="pestanas__icono" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="1" width="12" height="14"/><rect class="hueco" x="4" y="3" width="8" height="2"/><rect class="hueco" x="4" y="7" width="8" height="1"/><rect class="hueco" x="4" y="10" width="5" height="1"/></svg><span class="pestanas__num" aria-hidden="true">05</span><span class="texto-largo">Wiki</span><span class="texto-corto">Wiki</span></a>
       <a href="#apis" data-pestana="apis"><svg class="pestanas__icono" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="3" width="4" height="2"/><rect x="1" y="5" width="2" height="6"/><rect x="1" y="11" width="4" height="2"/><rect x="11" y="3" width="4" height="2"/><rect x="13" y="5" width="2" height="6"/><rect x="11" y="11" width="4" height="2"/><rect x="6" y="7" width="4" height="2"/></svg><span class="pestanas__num" aria-hidden="true">06</span><span class="texto-largo">APIs</span><span class="texto-corto">APIs</span></a>
+      <a href="#swagger" data-pestana="swagger" data-padre="apis" class="pestanas__sub"><span class="texto-largo">Swagger</span><span class="texto-corto">Swagger</span></a>
       <a href="#clientes" data-pestana="clientes"><svg class="pestanas__icono" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="5" width="6" height="10"/><rect class="hueco" x="2" y="7" width="1" height="1"/><rect class="hueco" x="4" y="7" width="1" height="1"/><rect class="hueco" x="2" y="10" width="1" height="1"/><rect class="hueco" x="4" y="10" width="1" height="1"/><rect x="8" y="1" width="7" height="14"/><rect class="hueco" x="10" y="3" width="1" height="2"/><rect class="hueco" x="12" y="3" width="1" height="2"/><rect class="hueco" x="10" y="7" width="1" height="2"/><rect class="hueco" x="12" y="7" width="1" height="2"/></svg><span class="pestanas__num" aria-hidden="true">07</span><span class="texto-largo">Clientes</span><span class="texto-corto">Clientes</span></a>
       <a href="#clientes//gasto" data-pestana="clientes/gasto" data-padre="clientes" class="pestanas__sub"><span class="texto-largo">Control de gasto</span><span class="texto-corto">Gasto</span></a>
       <a href="#clientes//informe" data-pestana="clientes/informe" data-padre="clientes" class="pestanas__sub"><span class="texto-largo">Informes</span><span class="texto-corto">Informes</span></a>
@@ -79,7 +80,7 @@
       <li><a class="acceso" href="#producto"><span class="acceso__num">03</span><h2>Producto</h2><p>Peticiones y chat con el equipo de producto.</p><span class="acceso__sub">Módulos</span></a></li>
       <li><a class="acceso" href="#tareas"><span class="acceso__num">04</span><h2>Tareas</h2><p>El tablero kanban de todos los proyectos.</p></a></li>
       <li><a class="acceso" href="#espacio"><span class="acceso__num">05</span><h2>Wiki</h2><p>Páginas, documentación e issues, por espacio.</p></a></li>
-      <li><a class="acceso" href="#apis"><span class="acceso__num">06</span><h2>APIs</h2><p>El gasto del mes en la API de Claude de cada cuenta.</p><span class="acceso__sub">Gasto Claude</span></a></li>
+      <li><a class="acceso" href="#apis"><span class="acceso__num">06</span><h2>APIs</h2><p>El gasto del mes en la API de Claude de cada cuenta y el Swagger de la API del panel.</p><span class="acceso__sub">Gasto Claude · Swagger</span></a></li>
       <li><a class="acceso" href="#clientes"><span class="acceso__num">07</span><h2>Clientes</h2><p>Gasto, informes, logs, auditoría, tráfico web y reseñas de cada cliente.</p></a></li>
       <li><a class="acceso" href="#casatomas"><h2>Casa Tomás</h2><p>Su ecommerce, el asistente telefónico, los espacios y el bot de la web.</p></a></li>
       <li><a class="acceso" href="#paneles"><span class="acceso__num">08</span><h2>Paneles</h2><p>Los usuarios y el control de los paneles de cada cliente.</p></a></li>
@@ -110,6 +111,21 @@
     </div>
     <div class="avisos" data-avisos-apis></div>
     <ul class="clientes cuentas-api" data-cuentas-api aria-busy="true"><li class="cargando">Leyendo el gasto…</li></ul>
+  </section>
+
+  <section class="vista vista--swagger" data-vista="swagger" aria-labelledby="titulo-swagger" hidden>
+    <div class="vista__cabecera">
+      <div>
+        <p class="vista__eyebrow">06 · Integraciones</p>
+        <h1 id="titulo-swagger">Swagger de la API</h1>
+        <p>Todas las rutas de <code>/api</code>: qué hace cada una, qué recibe y qué devuelve. «Try it out» prueba contra producción con tu sesión.</p>
+      </div>
+      <div class="swagger__enlaces">
+        <a class="boton-texto" href="/openapi.json" download>openapi.json</a>
+        <a class="boton-texto" href="/api-docs" target="_blank" rel="noopener">Abrir aparte ↗</a>
+      </div>
+    </div>
+    <iframe class="swagger__marco" data-swagger title="Swagger de la API del panel" loading="lazy"></iframe>
   </section>
 
   <section class="vista" data-vista="configuracion" aria-labelledby="titulo-configuracion" hidden>

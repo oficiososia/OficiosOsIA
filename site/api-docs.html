@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Swagger de la API · OficiosOsIA</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/svg+xml" href="logo/oficiososia-icono-app.svg">
+<!-- Swagger UI desde jsDelivr, con la versión fijada. La especificación es /openapi.json. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.36.0/swagger-ui.css">
+<style>
+  body { margin: 0; background: #fff; }
+  .api-docs__barra { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 12px 20px; background: #18191b; color: #eeece8; font: 14px "IBM Plex Mono", ui-monospace, monospace; }
+  .api-docs__barra strong { font-family: "Sora", system-ui, sans-serif; font-size: 16px; }
+  .api-docs__barra a { color: #ffb000; }
+  .api-docs__barra a:hover { color: #ffc84d; }
+  .api-docs__barra span { flex: 1; }
+  .embebido .api-docs__barra { display: none; }
+  .swagger-ui .topbar { display: none; }
+  .swagger-ui .info { margin: 24px 0; }
+</style>
+</head>
+<body>
+<header class="api-docs__barra">
+  <strong>Swagger de la API</strong>
+  <span>Las pruebas («Try it out») van contra producción y con tu sesión.</span>
+  <a href="/openapi.json" download>openapi.json</a>
+  <a href="/admin#apis">← Volver al panel</a>
+</header>
+<div id="swagger"></div>
+<script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.36.0/swagger-ui-bundle.js" crossorigin></script>
+<script>
+  // Dentro del panel (iframe de «APIs → Swagger») no hace falta la barra de arriba.
+  if (new URLSearchParams(location.search).has('embebido')) document.body.classList.add('embebido');
+  window.ui = SwaggerUIBundle({
+    url: '/openapi.json',
+    dom_id: '#swagger',
+    deepLinking: true,
+    docExpansion: 'list',
+    defaultModelsExpandDepth: 0,
+    displayRequestDuration: true,
+    filter: true,
+    tryItOutEnabled: false,
+    persistAuthorization: false,
+    // La cookie de sesión del panel viaja sola (mismo origen).
+    requestInterceptor: (peticion) => { peticion.credentials = 'same-origin'; return peticion; },
+  });
+</script>
+</body>
+</html>
