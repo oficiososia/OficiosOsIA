@@ -49,23 +49,19 @@ for (const sel of grupos) {
   });
 }
 
-// El chat del hero se va escribiendo, con «escribiendo…» entre mensaje y mensaje.
+// El chat del hero se va escribiendo: los puntos salen dentro del hueco de cada mensaje, así el chat no cambia de alto.
 const chat = document.querySelector('.chat');
 if (chat) {
   const msgs = [...chat.querySelectorAll('.msg')];
   const pie = chat.querySelector('.chat__foot');
-  const escribiendo = document.createElement('div');
-  escribiendo.className = 'typing';
-  escribiendo.innerHTML = '<i></i><i></i><i></i>';
-  pie.before(escribiendo);
   if (reducido) { msgs.forEach((m) => m.classList.add('is-in')); pie.classList.add('is-in'); }
   else {
     let t = 900;
     msgs.forEach((m) => {
       const sale = m.classList.contains('msg--out');
-      setTimeout(() => { m.before(escribiendo); escribiendo.classList.toggle('out', sale); escribiendo.classList.add('is-on'); }, t);
+      setTimeout(() => m.classList.add('is-typing'), t);
       t += sale ? 1100 : 700;
-      setTimeout(() => { escribiendo.classList.remove('is-on'); m.classList.add('is-in'); }, t);
+      setTimeout(() => { m.classList.remove('is-typing'); m.classList.add('is-in'); }, t);
       t += 350;
     });
     setTimeout(() => pie.classList.add('is-in'), t + 200);
@@ -85,18 +81,19 @@ const pila = document.querySelector('.steps.stack');
 if (pila) {
   const cartas = [...pila.children];
   cartas.forEach((c, i) => c.style.setProperty('--i', i));
+  let movil = matchMedia('(max-width: 900px), (hover: none)').matches;
   const apilar = () => {
     cartas.forEach((c, i) => {
       const sig = cartas[i + 1];
       if (!sig || reducido) return;
       const a = c.getBoundingClientRect(), b = sig.getBoundingClientRect();
       const p = Math.min(Math.max((a.bottom - b.top) / a.height, 0), 1);
-      c.style.setProperty('--s', (1 - p * 0.06).toFixed(4));
+      if (!movil) c.style.setProperty('--s', (1 - p * 0.06).toFixed(4));
       c.style.setProperty('--b', (1 - p * 0.25).toFixed(3));
     });
   };
   addEventListener('scroll', apilar, { passive: true });
-  addEventListener('resize', apilar);
+  addEventListener('resize', () => { movil = matchMedia('(max-width: 900px), (hover: none)').matches; apilar(); });
   apilar();
 }
 
