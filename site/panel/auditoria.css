@@ -1,0 +1,43 @@
+/* Clientes → Auditoría: filtros, lista de movimientos con su detalle y el diálogo «Deshacer». */
+.auditoria__filtros { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin-bottom: 14px; }
+.auditoria__filtros input, .auditoria__filtros select { background: var(--noche); border: 2px solid var(--linea); color: var(--claro); padding: 6px 8px; font: inherit; font-size: 13px; color-scheme: dark; border-radius: 0; }
+.auditoria__filtros select { min-width: 130px; }
+.auditoria__filtros input[name="actor"], .auditoria__filtros input[name="texto"] { width: 160px; }
+
+.auditoria { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--linea); }
+.auditoria__fila { display: flex; align-items: flex-start; gap: 10px; border-bottom: 1px solid var(--linea); }
+.auditoria__fila details { flex: 1; min-width: 0; }
+.auditoria__fila summary { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; padding: 9px 4px; cursor: pointer; font-size: 13px; list-style: none; }
+.auditoria__fila summary::-webkit-details-marker { display: none; }
+.auditoria__fila summary:hover, .auditoria__fila summary:focus-visible { background: var(--noche); outline: none; }
+.auditoria__fila details[open] summary { background: var(--noche); }
+.auditoria__cuando { flex: 0 0 120px; opacity: 0.7; white-space: nowrap; font-size: 12px; }
+.auditoria__quien { flex: 0 1 200px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.auditoria__que { flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; }
+.auditoria__estado { flex: none; margin-left: auto; }
+.auditoria__que em { opacity: 0.8; }
+.auditoria__deshacer { margin-top: 6px; flex: none; }
+.auditoria__detalle { padding: 6px 4px 14px; }
+.auditoria__campos { max-width: 900px; }
+.auditoria__campos th[scope="row"] { font-weight: 500; white-space: nowrap; width: 1%; }
+.auditoria__antes { color: #ff8a7a; overflow-wrap: anywhere; }
+.auditoria__despues { color: #7fd18b; overflow-wrap: anywhere; }
+.auditoria__vacio { opacity: 0.5; font-style: italic; }
+.auditoria__pie { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; font-size: 12px; }
+.auditoria__pie span { margin-right: auto; opacity: 0.75; }
+
+.auditoria__previa { margin: 8px 0 12px; max-height: 240px; overflow-y: auto; border: 1px solid var(--linea); padding: 8px 10px; font-size: 13px; }
+.auditoria__previa div { padding: 4px 0; border-bottom: 1px solid var(--linea); }
+.auditoria__previa div:last-child { border-bottom: 0; }
+.auditoria__previa dt { font-size: 11px; opacity: 0.7; }
+.auditoria__previa dd { margin: 2px 0 0; overflow-wrap: anywhere; }
+
+@media (max-width: 640px) {
+  .auditoria__filtros label { flex: 1 1 45%; }
+  .auditoria__filtros input, .auditoria__filtros select, .auditoria__filtros input[name="actor"], .auditoria__filtros input[name="texto"] { width: 100%; min-width: 0; }
+  .auditoria__fila { flex-direction: column; gap: 0; padding-bottom: 8px; }
+  .auditoria__fila details { width: 100%; }
+  .auditoria__cuando { flex: 1 1 auto; }
+  .auditoria__quien, .auditoria__que { flex: 1 1 100%; }
+  .auditoria__deshacer { margin: 0 4px; }
+}

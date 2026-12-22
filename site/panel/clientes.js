@@ -6,6 +6,7 @@
 // petición lleva solo las credenciales de ese cliente. El panel no guarda ninguna.
 import { alCambiarEnv, cargarArchivoEnv, clienteEnv, clientesEnv, envCargado, olvidarEnv } from './credenciales.js';
 import { pintarUsuariosCliente } from './usuarios-cliente.js';
+import { iniciarAuditoria, pintarAuditoria } from './auditoria.js';
 import { api, enlace, escapar, normalizar } from './util.js';
 
 const vista = document.querySelector('[data-vista="clientes"]');
@@ -38,7 +39,6 @@ const GRUPOS = {
 const PRONTO = { gasto: 'El control de gasto', resenas: 'Las reseñas' };
 const ESTADOS_TICKET = { nueva: 'Nueva', en_analisis: 'En análisis', aceptada: 'Aceptada', hecha: 'Hecha', descartada: 'Descartada' };
 const CLASE_TICKET = { nueva: 'pendiente', en_analisis: 'en-curso', aceptada: 'en-curso', hecha: 'hecha', descartada: 'descartada' };
-const ACCIONES = { login: 'Entra', logout: 'Sale', crear: 'Crea', actualizar: 'Cambia', eliminar: 'Borra' };
 
 let datos = null; // { proyectos } del panel, para enlazar cada cliente con su oficina
 const resumenes = new Map(); // prefijo → { resumen } o { error }
@@ -206,16 +206,6 @@ function htmlTickets(tickets) {
     </div></li>`).join('')}</ul>`;
 }
 
-function htmlAuditoria(filas) {
-  if (filas === null) return sinModulo('auditoría');
-  if (!filas.length) return vacio('Nada en los últimos 30 días.');
-  return `<div class="tabla-scroll"><table class="tabla-cliente">
-    <thead><tr><th>Cuándo</th><th>Quién</th><th>Qué</th><th>Dónde</th></tr></thead>
-    <tbody>${filas.map((f) => `<tr><td>${fecha(f.created_at)}</td><td>${escapar(f.actor_email || 'Sistema')}</td>
-      <td>${escapar(ACCIONES[f.accion] || f.accion)}</td><td><small>${escapar(f.tabla || '')}${f.registro_id ? ` · ${escapar(String(f.registro_id).slice(0, 8))}` : ''}</small></td></tr>`).join('')}</tbody></table></div>
-    <p class="cliente__nota">Últimos 30 días (hasta 300 movimientos).</p>`;
-}
-
 const barras = (filas) => {
   const max = Math.max(1, ...filas.map((f) => f.visitas));
   return `<ol class="barras">${filas.map((f) => `<li><span class="barras__nombre" title="${escapar(f.nombre)}">${escapar(f.nombre)}</span>
@@ -357,6 +347,11 @@ async function cargarSeccion() {
     await pintarUsuariosCliente(cuerpo, clienteEnv(id), () => yo === peticion);
     return;
   }
+  // La auditoría (filtros, páginas y «Deshacer») vive en auditoria.js.
+  if (seccion === 'auditoria') {
+    await pintarAuditoria(cuerpo, id);
+    return;
+  }
   cuerpo.setAttribute('aria-busy', 'true');
   cuerpo.innerHTML = '<p class="cargando">Leyendo su base de datos…</p>';
   try {
@@ -376,7 +371,7 @@ async function cargarSeccion() {
     }
     const r = await pedir(id, seccion);
     if (yo !== peticion) return;
-    const pintores = { tickets: htmlTickets, auditoria: htmlAuditoria, trafico: htmlTrafico, logs: htmlLogs };
+    const pintores = { tickets: htmlTickets, trafico: htmlTrafico, logs: htmlLogs };
     cuerpo.innerHTML = pintores[seccion](r.datos);
   } catch (error) {
     if (yo !== peticion) return;
@@ -508,6 +503,7 @@ async function leerArchivo(file) {
 }
 
 export function iniciarClientes() {
+  iniciarAuditoria(cuerpo);
   archivoEnv.addEventListener('change', () => { leerArchivo(archivoEnv.files[0]); archivoEnv.value = ''; });
   olvidar.addEventListener('click', olvidarEnv);
   alCambiarEnv(alCambiar);
