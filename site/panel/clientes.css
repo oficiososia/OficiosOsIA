@@ -181,9 +181,9 @@
 }
 
 /* Bandeja: los tickets de todos los clientes juntos. */
-.bandeja { grid-column: 1 / -1; list-style: none; display: flex; flex-direction: column; gap: 12px; }
-.bandeja__cabeza { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
-.bandeja__cabeza h2 { margin: 0; font-family: var(--font-display); font-size: 20px; flex: 1; }
+.bandeja-tickets { grid-column: 1 / -1; list-style: none; display: flex; flex-direction: column; gap: 12px; }
+.bandeja-tickets__cabeza { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.bandeja-tickets__cabeza h2 { margin: 0; font-family: var(--font-display); font-size: 20px; flex: 1; }
 
 /* Paneles → Control paneles: módulos del admin de cada cliente con sus interruptores. */
 .control__resumen { margin: 0 0 6px; font-size: 13px; }

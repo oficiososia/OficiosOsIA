@@ -19,7 +19,7 @@
 .gasto__cifras dd { margin: 0; font-family: var(--font-display); font-size: 26px; font-weight: 700; color: var(--ambar); }
 .gasto__cifras dd.alerta, .gasto .alerta { color: var(--e-bloqueado); }
 .gasto__cifras small { font-size: 12px; opacity: 0.75; }
-.gasto__titulo { margin: 8px 0 0; font-size: 13px; font-weight: 500; opacity: 0.8; }
+.gasto .gasto__titulo { margin: 8px 0 0; font-size: 13px; font-weight: 500; opacity: 0.8; }
 .tabla-servicios td:nth-child(4) { min-width: 220px; }
 .gasto__metricas { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .gasto__metricas li { display: flex; flex-direction: column; gap: 2px; font-size: 12px; }

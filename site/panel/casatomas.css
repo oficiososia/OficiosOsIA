@@ -23,10 +23,10 @@
 .ct-filtros { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 14px; margin-bottom: 14px; }
 .ct-filtros .trafico__total { margin: 0; }
 .ct-filtros form, form.ct-filtros { justify-content: flex-start; }
-.filtro input { background: var(--noche); border: 2px solid var(--linea); color: var(--claro); padding: 6px 8px; font-size: 13px; border-radius: 0; }
-.filtro input:focus { border-color: var(--ambar); outline: none; }
+.vista[data-vista="casatomas"] .filtro input { background: var(--noche); border: 2px solid var(--linea); color: var(--claro); padding: 6px 8px; font-size: 13px; border-radius: 0; }
+.vista[data-vista="casatomas"] .filtro input:focus { border-color: var(--ambar); outline: none; }
 .ct-buscar input { min-width: 220px; }
-.tabla-cliente select { background: var(--noche); border: 2px solid var(--linea); color: var(--claro); padding: 4px 6px; font-size: 12px; }
+.vista[data-vista="casatomas"] .tabla-cliente select { background: var(--noche); border: 2px solid var(--linea); color: var(--claro); padding: 4px 6px; font-size: 12px; }
 .ct-foto { width: 36px; height: 36px; object-fit: cover; float: left; margin-right: 8px; border: 1px solid var(--linea); }
 
 .ct-form { display: flex; flex-direction: column; gap: 12px; margin-bottom: 22px; }

@@ -136,8 +136,8 @@ function pintarBandeja() {
     ...r.avisos.map((a) => `<div class="aviso">${escapar(a)}</div>`),
     r.sinModulo.length ? `<div class="aviso">Sin módulo de tickets: ${r.sinModulo.map(escapar).join(', ')}.</div>` : '',
   ].join('');
-  lista.innerHTML = `<li class="bandeja">
-    <div class="bandeja__cabeza"><h2>Tickets de los clientes</h2>
+  lista.innerHTML = `<li class="bandeja-tickets">
+    <div class="bandeja-tickets__cabeza"><h2>Tickets de los clientes</h2>
       <span class="estado ${nuevos ? 'estado--pendiente' : 'estado--activo'}">${nuevos} nuevo${nuevos === 1 ? '' : 's'}</span>
       <label class="filtro">Ver <select data-filtro-bandeja>
         <option value="abiertos"${filtroBandeja === 'abiertos' ? ' selected' : ''}>Abiertos</option>
