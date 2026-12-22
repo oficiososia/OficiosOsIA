@@ -5,6 +5,7 @@
 // .env del portátil (credenciales.js): el cliente se identifica por su prefijo (CASATOMAS…) y cada
 // petición lleva solo las credenciales de ese cliente. El panel no guarda ninguna.
 import { alCambiarEnv, cargarArchivoEnv, clienteEnv, clientesEnv, envCargado, olvidarEnv } from './credenciales.js';
+import { pintarUsuariosCliente } from './usuarios-cliente.js';
 import { api, enlace, escapar, normalizar } from './util.js';
 
 const vista = document.querySelector('[data-vista="clientes"]');
@@ -186,22 +187,6 @@ async function cargarBandeja() {
 
 // ── Secciones de un cliente ──
 
-function htmlUsuarios(usuarios) {
-  if (!usuarios.length) return vacio('Este cliente no tiene usuarios.');
-  return `<div class="tabla-scroll"><table class="tabla-cliente">
-    <thead><tr><th>Usuario</th><th>Rol</th><th>Secciones</th><th>Último acceso</th><th>Alta</th><th></th></tr></thead>
-    <tbody>${usuarios.map((u) => `<tr data-usuario-cliente="${escapar(u.id)}">
-      <td><strong>${escapar(u.nombre || u.email)}</strong>${u.nombre ? `<br><small>${escapar(u.email)}</small>` : ''}</td>
-      <td>${u.superAdmin ? '<span class="estado estado--en-curso">Super admin</span> ' : ''}${escapar(u.roles.join(', ') || '—')}</td>
-      <td><small>${u.superAdmin ? 'Todas' : escapar(u.secciones.map((s) => s.clave + (s.editar ? '' : ' (ver)')).join(', ') || 'Ninguna')}</small></td>
-      <td>${fecha(u.ultimoAcceso)}</td>
-      <td>${fecha(u.creado, false)}</td>
-      <td>${u.superAdmin ? '' : `<button type="button" class="btn btn--ghost btn--mini" data-bloquear="${u.bloqueado ? '0' : '1'}">${u.bloqueado ? 'Desbloquear' : 'Bloquear'}</button>`}
-        ${u.bloqueado ? '<span class="estado estado--dudas">Bloqueado</span>' : ''}</td>
-    </tr>`).join('')}</tbody></table></div>
-    <p class="cliente__nota">Para dar de alta usuarios o cambiar sus permisos sigue valiendo la pantalla «Usuarios» de su admin; aquí se ve todo y se bloquea el acceso.</p>`;
-}
-
 function htmlTickets(tickets) {
   if (tickets === null) return sinModulo('tickets');
   if (!tickets.length) return vacio('No hay tickets.');
@@ -367,6 +352,11 @@ async function cargarSeccion() {
     cuerpo.setAttribute('aria-busy', 'false');
     return;
   }
+  if (seccion === 'usuarios') {
+    // Paneles › Usuarios: alta, permisos, contraseñas, bloqueo y super admin (usuarios-cliente.js).
+    await pintarUsuariosCliente(cuerpo, clienteEnv(id), () => yo === peticion);
+    return;
+  }
   cuerpo.setAttribute('aria-busy', 'true');
   cuerpo.innerHTML = '<p class="cargando">Leyendo su base de datos…</p>';
   try {
@@ -386,7 +376,7 @@ async function cargarSeccion() {
     }
     const r = await pedir(id, seccion);
     if (yo !== peticion) return;
-    const pintores = { usuarios: htmlUsuarios, tickets: htmlTickets, auditoria: htmlAuditoria, trafico: htmlTrafico, logs: htmlLogs };
+    const pintores = { tickets: htmlTickets, auditoria: htmlAuditoria, trafico: htmlTrafico, logs: htmlLogs };
     cuerpo.innerHTML = pintores[seccion](r.datos);
   } catch (error) {
     if (yo !== peticion) return;
@@ -489,20 +479,6 @@ async function cambiarEstadoTicket(select) {
   }
 }
 
-async function bloquear(boton) {
-  const fila = boton.closest('[data-usuario-cliente]');
-  const bloquearlo = boton.dataset.bloquear === '1';
-  if (bloquearlo && !confirm('¿Bloquear a este usuario? No podrá entrar en el admin del cliente hasta que lo desbloquees.')) return;
-  boton.disabled = true;
-  try {
-    await pedir(actual.id, 'bloqueo', { usuarioId: fila.dataset.usuarioCliente, bloquear: bloquearlo });
-    cargarSeccion();
-  } catch (err) {
-    alert(err.message);
-    boton.disabled = false;
-  }
-}
-
 function descargarCsv() {
   const cliente = clienteEnv(actual.id);
   const filas = [['Cliente', 'Mes', ...FILAS_INFORME.map(([, t]) => t)], [cliente.nombre, ultimoInforme.mes, ...FILAS_INFORME.map(([k]) => ultimoInforme[k] ?? '')]];
@@ -551,8 +527,6 @@ export function iniciarClientes() {
     if (e.target.matches('[data-modulo]')) cambiarModulo(e.target);
   });
   cuerpo.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-bloquear]');
-    if (b) bloquear(b);
     if (e.target.closest('[data-csv-informe]')) descargarCsv();
   });
   cuerpo.addEventListener('submit', (e) => {

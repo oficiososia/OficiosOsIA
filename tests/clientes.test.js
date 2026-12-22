@@ -54,6 +54,9 @@ function baseCliente({ claveValida = CLAVE, tablas = {}, claves = [{ type: 'secr
     }
     if (u.pathname.startsWith('/functions/v1/')) return Response.json({ ok: true, auth: opciones.headers.Authorization });
     if (opciones.headers.apikey !== claveValida) return Response.json({ message: 'Invalid API key' }, { status: 401 });
+    if (u.pathname.startsWith('/auth/v1/admin/users/') && metodo === 'PUT') {
+      return Response.json({ id: u.pathname.split('/').pop(), ...JSON.parse(opciones.body) });
+    }
     if (u.pathname === '/auth/v1/admin/users') {
       return Response.json({ users: [
         { id: U1, email: 'dueno@cliente.es', created_at: '2026-10-01T00:00:00Z', last_sign_in_at: '2026-12-10T00:00:00Z', user_metadata: { nombre: 'Dueño' } },
@@ -107,7 +110,7 @@ test('el resumen saca la clave secreta con el token sbp_ y no la devuelve; se re
   assert.ok(!JSON.stringify(datos).includes(CLAVE), 'la clave no sale al navegador');
   const aBase = cliente.llamadas.filter((l) => l.host === `${REF}.supabase.co`);
   assert.ok(aBase.every((l) => l.cabeceras.apikey === CLAVE), 'la base se lee con la sb_secret_');
-  await pedir('usuarios');
+  await pedir('usuarios.leer');
   assert.equal(cliente.llamadas.filter((l) => l.host === 'api.supabase.com').length, 1, 'la clave se pide una vez');
   const lista = await llamar('GET');
   assert.equal(lista.datos.proyectos[0].nombre, 'Cristalería BV');
@@ -160,12 +163,17 @@ test('la clave: primero la sb_secret_, si no la service_role; la JWT va aparte p
 
 test('secciones: usuarios con su rol y bloqueo, tickets, tráfico y logs sin módulo', async () => {
   montar();
-  const u = await pedir('usuarios');
-  assert.equal(u.datos.datos.length, 2);
-  const dueno = u.datos.datos.find((x) => x.id === U1);
+  const u = await pedir('usuarios.leer', { cliente: { prefijo: 'CRISTALERIABV', nombre: 'Cristalería BV' } });
+  assert.equal(u.estado, 200, JSON.stringify(u.datos));
+  assert.equal(u.datos.perfil.id, 'cristaleriabv');
+  assert.equal(u.datos.usuarios.length, 2);
+  const dueno = u.datos.usuarios.find((x) => x.id === U1);
   assert.equal(dueno.superAdmin, true);
-  const ana = u.datos.datos.find((x) => x.id === U2);
-  assert.deepEqual(ana.secciones, [{ clave: 'facturas', editar: false }]);
+  assert.equal(u.datos.actor.id, U1, 'los cambios se apuntan a nombre de su super admin');
+  const ana = u.datos.usuarios.find((x) => x.id === U2);
+  // En Cristalería, Facturas es solo del super admin: no se da desde Usuarios, pero se conserva.
+  assert.deepEqual(ana.permisos.filter((p) => p.can_view), []);
+  assert.deepEqual(ana.otros, ['facturas']);
   assert.equal(ana.bloqueado, false);
   const t = await pedir('tickets');
   assert.equal(t.datos.datos[0].titulo, 'No sale el PDF');
@@ -196,12 +204,15 @@ test('acciones: cambiar el estado de un ticket (descartar pide motivo) y bloquea
   const ok = await pedir('ticket', { ticketId: T1, estado: 'aceptada' });
   assert.equal(ok.datos.ticket.estado, 'aceptada');
   assert.equal(base.datos.peticiones[0].estado, 'aceptada');
-  const superAdmin = await pedir('bloqueo', { usuarioId: U1, bloquear: true });
+  const superAdmin = await pedir('usuarios.bloqueo', { usuarioId: U1, bloquear: true });
   assert.match(superAdmin.datos.error, /super admin/);
-  const bloqueo = await pedir('bloqueo', { usuarioId: U2, bloquear: true });
-  assert.equal(bloqueo.datos.usuario.bloqueado, true);
-  const upsert = base.llamadas.find((l) => l.ruta.startsWith('/rest/v1/user_access_status?on_conflict') && l.metodo === 'POST');
-  assert.equal(upsert.cuerpo.access_blocked, true);
+  const bloqueo = await pedir('usuarios.bloqueo', { usuarioId: U2, bloquear: true });
+  assert.equal(bloqueo.datos.bloqueado, true, JSON.stringify(bloqueo.datos));
+  // El bloqueo de verdad es el de Auth (banned_until): su base cierra sus sesiones.
+  const ban = base.llamadas.find((l) => l.ruta === `/auth/v1/admin/users/${U2}` && l.metodo === 'PUT');
+  assert.equal(ban.cuerpo.ban_duration, '876000h');
+  assert.equal(ban.cabeceras['x-audit-actor-id'], U1, 'con el autor para su auditoría');
+  assert.equal(ban.cabeceras['x-audit-source'], 'oficiososia-panel');
 });
 
 test('sin sesión no se entra', async () => {
