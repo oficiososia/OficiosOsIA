@@ -211,3 +211,12 @@
   .modulo-control { flex-direction: column; }
   .modulo-control__interruptores { flex: none; flex-direction: row; flex-wrap: wrap; gap: 8px 18px; }
 }
+
+/* Clientes → Redes sociales y Facturas (site/panel/modulos-cliente.js) */
+.modulos__fila { margin: 0 0 6px; font-size: 14px; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+.modulos__cifras { margin-top: 4px; }
+.modulos__desliza { overflow-x: auto; }
+.modulos__acciones { margin-top: 16px; flex-wrap: wrap; }
+.modulos__mensaje { margin: 10px 0 0; font-size: 13px; }
+.modulos .aviso { margin-top: 10px; }
+.modulos .cliente__nota code, .modulos .tabla-cliente code { font-size: 12px; }

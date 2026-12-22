@@ -10,6 +10,7 @@ import { iniciarAuditoria, pintarAuditoria } from './auditoria.js';
 import { desmontarInformes, pintarInformes } from './informes-cliente.js';
 import { abrirLogs, abrirTraficoWeb } from './clientes-web.js';
 import { montarResenas } from './resenas.js';
+import { olvidarModulos, pintarModulo } from './modulos-cliente.js';
 import { api, enlace, escapar, normalizar } from './util.js';
 import { montarGasto } from './gasto.js';
 
@@ -27,8 +28,8 @@ const GRUPOS = {
   clientes: {
     eyebrow: '07 · Clientes',
     titulo: 'Clientes',
-    texto: 'Control de gasto, informes, logs, auditoría, tráfico web y reseñas de cada cliente, desde un mismo sitio.',
-    secciones: [['gasto', 'Control de gasto'], ['informe', 'Informes'], ['logs', 'Logs'], ['auditoria', 'Auditoría'], ['trafico', 'Tráfico web'], ['resenas', 'Reseñas'], ['tickets', 'Tickets']],
+    texto: 'Control de gasto, informes, logs, auditoría, tráfico web, reseñas, redes sociales y facturas de cada cliente, desde un mismo sitio.',
+    secciones: [['gasto', 'Control de gasto'], ['informe', 'Informes'], ['logs', 'Logs'], ['auditoria', 'Auditoría'], ['trafico', 'Tráfico web'], ['resenas', 'Reseñas'], ['rrss', 'Redes sociales'], ['facturas', 'Facturas'], ['tickets', 'Tickets']],
     porDefecto: 'informe',
   },
   paneles: {
@@ -325,6 +326,12 @@ async function cargarSeccion() {
     cuerpo.setAttribute('aria-busy', 'false');
     return;
   }
+  // Redes sociales y Facturas van por su API de gestión de Supabase (site/panel/modulos-cliente.js).
+  if (seccion === 'rrss' || seccion === 'facturas') {
+    const c = clienteEnv(id);
+    if (c) await pintarModulo(cuerpo, c, seccion, { esVigente: () => yo === peticion });
+    return;
+  }
   // Tráfico web y Logs llevan sus pestañas, filtros y acciones (clientes-web.js).
   if (seccion === 'trafico' || seccion === 'logs') {
     (seccion === 'trafico' ? abrirTraficoWeb : abrirLogs)(cuerpo, (accion, extra) => pedir(id, accion, extra));
@@ -502,7 +509,7 @@ export function iniciarClientes() {
     e.preventDefault();
     leerArchivo(e.dataTransfer.files[0]);
   });
-  vista.querySelector('[data-recargar-cliente]').addEventListener('click', cargarSeccion);
+  vista.querySelector('[data-recargar-cliente]').addEventListener('click', () => { olvidarModulos(); cargarSeccion(); });
   vista.querySelector('[data-subpestanas-cliente]').addEventListener('click', (e) => {
     const b = e.target.closest('[data-sub-cliente]');
     if (b) location.hash = `#${actual.grupo}/${actual.id}/${b.dataset.subCliente}`;
