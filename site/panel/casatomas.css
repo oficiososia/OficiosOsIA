@@ -1,0 +1,66 @@
+/* Apartado «Casa Tomás»: sus módulos (Ecommerce, Asistente telefónico, Espacios y Bot web). Usa las piezas de Clientes. */
+/* Pestañas, subpestañas y cuerpo van pegados (sin el hueco entre bloques de .vista). */
+.vista[data-vista="casatomas"] { gap: 0; }
+.vista[data-vista="casatomas"] > .vista__cabecera { margin-bottom: 20px; }
+.vista[data-vista="casatomas"] > .avisos:not(:empty) { margin-bottom: 16px; }
+.vista[data-vista="casatomas"] > .pronto { margin-top: 0; border-top: 0; }
+.ct-modulos { overflow-x: auto; scrollbar-width: none; }
+.ct-modulos a { display: inline-flex; align-items: center; margin-bottom: -2px; padding: 10px 18px; border: 2px solid transparent; color: var(--claro); font-size: 13px; text-decoration: none; white-space: nowrap; }
+.ct-modulos a:hover { color: var(--ambar); }
+.ct-modulos a[aria-current="page"] { background: var(--noche-2); border-color: var(--linea); border-bottom-color: var(--noche-2); color: var(--ambar); }
+.ct-sub { display: flex; gap: 6px; flex-wrap: wrap; padding: 12px 18px 0; background: var(--noche-2); border: 2px solid var(--linea); border-top: 0; border-bottom: 0; }
+.ct-sub[hidden] { display: none; }
+.ct-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.ct-chip, .panel button.ct-chip { display: inline-flex; align-items: center; padding: 6px 12px; border: 2px solid var(--linea); background: transparent; color: var(--claro); font-size: 12px; text-decoration: none; cursor: pointer; }
+.ct-chip:hover { color: var(--ambar); }
+.ct-chip[aria-current="page"], .ct-chip[aria-pressed="true"] { border-color: var(--ambar); color: var(--ambar); background: rgba(255, 176, 0, 0.08); }
+.ct-sub + .ct-cuerpo, .ct-sub + [data-casatomas-sin-env] + .ct-cuerpo { border-top: 0; }
+.ct-cuerpo { min-height: 240px; }
+.ct-cuerpo[hidden] { display: none; }
+.ct-cifras { margin-bottom: 18px; }
+.ct-cifras dd.alerta, td.alerta, .alerta { color: #ff8a7a; }
+
+.ct-filtros { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 14px; margin-bottom: 14px; }
+.ct-filtros .trafico__total { margin: 0; }
+.ct-filtros form, form.ct-filtros { justify-content: flex-start; }
+.vista[data-vista="casatomas"] .filtro input { background: var(--noche); border: 2px solid var(--linea); color: var(--claro); padding: 6px 8px; font-size: 13px; border-radius: 0; }
+.vista[data-vista="casatomas"] .filtro input:focus { border-color: var(--ambar); outline: none; }
+.ct-buscar input { min-width: 220px; }
+.vista[data-vista="casatomas"] .tabla-cliente select { background: var(--noche); border: 2px solid var(--linea); color: var(--claro); padding: 4px 6px; font-size: 12px; }
+.ct-foto { width: 36px; height: 36px; object-fit: cover; float: left; margin-right: 8px; border: 1px solid var(--linea); }
+
+.ct-form { display: flex; flex-direction: column; gap: 12px; margin-bottom: 22px; }
+.ct-form h3 { margin-bottom: 0; }
+.ct-form .campo textarea { min-height: 56px; }
+.ct-check { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
+.ct-check input { width: 18px; height: 18px; accent-color: var(--ambar); }
+.ct-pie { display: flex; justify-content: flex-end; gap: 8px; padding: 0; }
+.ct-dialogo .dialogo__pie.ct-pie { padding: 0; }
+.ct-dialogo .dialogo__cuerpo { max-height: calc(100vh - 140px); overflow-y: auto; }
+.error.ct-ok { color: #7fd18b; }
+.ct-rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+
+.ct-stock { display: grid; grid-template-columns: minmax(220px, 2fr) minmax(150px, 1fr) 110px minmax(150px, 1.5fr) auto; align-items: end; gap: 10px; padding-bottom: 16px; border-bottom: 1px solid var(--linea); }
+.ct-stock .campo input, .ct-stock .campo select { padding: 8px 10px; }
+.ct-stock .error { grid-column: 1 / -1; }
+.ct-alto { max-height: 420px; overflow-y: auto; }
+.ct-alto + .ct-form, .ct-cifras + .ct-form { margin-top: 22px; }
+
+.ct-modo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; padding: 10px 14px; border: 2px solid var(--linea); background: var(--noche); font-size: 14px; }
+.ct-dia { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 0; border-bottom: 1px solid var(--linea); font-size: 13px; }
+.ct-dia > strong { width: 90px; }
+.ct-franja { display: inline-flex; align-items: center; gap: 6px; }
+.ct-franja input, .ct-franja select { background: var(--noche); border: 2px solid var(--linea); color: var(--claro); padding: 4px 6px; font-size: 13px; color-scheme: dark; }
+.ct-grupo { border: 1px solid var(--linea); padding: 10px 14px; margin-bottom: 8px; background: var(--noche); }
+.ct-grupo summary { cursor: pointer; font-size: 13px; color: var(--ambar); }
+.ct-grupo[open] summary { margin-bottom: 10px; }
+.ct-grupo .ct-form { margin: 0; }
+.ct-json { margin: 0; padding: 10px; max-height: 260px; overflow: auto; background: var(--noche); border: 1px solid var(--linea); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ct-ficha h3 { margin: 14px 0 6px; font-family: var(--font-display); font-size: 15px; }
+
+@media (max-width: 760px) {
+  .ct-stock { grid-template-columns: 1fr 1fr; }
+  .ct-stock .campo:first-child, .ct-stock button { grid-column: 1 / -1; }
+  .ct-modulos a { padding: 10px 10px; }
+  .ct-buscar input { min-width: 0; }
+}

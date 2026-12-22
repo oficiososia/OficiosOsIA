@@ -1,0 +1,3455 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "API del panel de OficiosOsIA",
+    "version": "1.0.0",
+    "description": "Todas las rutas del panel cuelgan de `/api/<ruta>` y pasan por una sola función de Vercel (`api/[ruta].js`), que reparte a `lib/api/<ruta>.js`.\n\n**Sesión.** Salvo `/api/login` y `/api/logout`, todas piden la cookie `panel_sesion` (firmada, 7 días). Si entras al panel en este mismo navegador, el botón «Try it out» ya la manda: las pruebas se hacen **contra producción y con tu usuario**, así que los POST, PUT, PATCH y DELETE cambian datos de verdad.\n\n**Errores.** Siempre salen en JSON con la forma `{ \"error\": \"…\" }`: 400 o 415 si lo que llega no vale, 401 sin sesión, 404 si no existe, 405 con un método que la ruta no tiene (la cabecera `Allow` dice cuáles sí), 409 si hay un conflicto, 503 si falta configurar algo en Vercel (`configuracion: true`) y 502 si falla un servicio externo (Supabase, Anthropic, GitHub…).\n\n**Cuerpo.** Los POST, PUT, PATCH y DELETE con cuerpo lo mandan en JSON (`Content-Type: application/json`); si no, la respuesta es 415."
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "Este mismo panel"
+    }
+  ],
+  "security": [
+    {
+      "sesion": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Sesión",
+      "description": "Entrar y salir del panel."
+    },
+    {
+      "name": "Oficina",
+      "description": "Las salas de cada proyecto, sus equipos y los becarios."
+    },
+    {
+      "name": "Tareas",
+      "description": "Kanban, ficha de cada tarea, asignarlas a un departamento y lanzarlas en la nube."
+    },
+    {
+      "name": "Producto",
+      "description": "Peticiones y chat con el equipo de producto (PO, PM y CTO)."
+    },
+    {
+      "name": "Espacio",
+      "description": "La wiki propia: páginas, bases de datos, issues y comentarios."
+    },
+    {
+      "name": "Clientes",
+      "description": "Los admins de cada cliente, su gasto y el superadmin."
+    },
+    {
+      "name": "Configuración",
+      "description": "Conexiones a la nube, gasto de la API de Claude y copia desde Notion."
+    }
+  ],
+  "paths": {
+    "/api/login": {
+      "post": {
+        "tags": [
+          "Sesión"
+        ],
+        "summary": "Iniciar sesión",
+        "operationId": "login",
+        "security": [],
+        "description": "Comprueba el usuario (nombre como «Pablo» o el correo) y la contraseña contra Supabase Auth. Si valen, devuelve la cookie `panel_sesion`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "usuario": {
+                    "type": "string",
+                    "description": "Nombre («Pablo», «Miguel») o correo.",
+                    "example": "Pablo"
+                  },
+                  "contrasena": {
+                    "type": "string",
+                    "description": "Contraseña de Supabase Auth.",
+                    "format": "password"
+                  }
+                },
+                "required": [
+                  "usuario",
+                  "contrasena"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sesión iniciada.",
+            "headers": {
+              "Set-Cookie": {
+                "description": "panel_sesion=…; HttpOnly; Secure; SameSite=Lax; Max-Age=604800",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "usuario": {
+                      "type": "string",
+                      "description": "Nombre con el que firma el panel.",
+                      "example": "Pablo"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Peticion"
+          },
+          "401": {
+            "description": "Usuario o contraseña incorrectos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "$ref": "#/components/responses/Metodo"
+          },
+          "502": {
+            "$ref": "#/components/responses/Fallo"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/api/logout": {
+      "post": {
+        "tags": [
+          "Sesión"
+        ],
+        "summary": "Cerrar sesión",
+        "operationId": "logout",
+        "security": [],
+        "description": "Borra la cookie de sesión.",
+        "responses": {
+          "200": {
+            "description": "Sesión cerrada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "405": {
+            "$ref": "#/components/responses/Metodo"
+          }
+        }
+      }
+    },
+    "/api/oficina": {
+      "get": {
+        "tags": [
+          "Oficina"
+        ],
+        "summary": "Leer las oficinas",
+        "operationId": "leerOficina",
+        "description": "Tareas abiertas, proyectos y fichas de los becarios, montados en salas con sus habitaciones y mesas. Si la base falla, devuelve la oficina vacía con `avisos`.",
+        "responses": {
+          "200": {
+            "description": "Las salas.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "usuario": {
+                      "type": "string"
+                    },
+                    "avisos": {
+                      "$ref": "#/components/schemas/Avisos"
+                    },
+                    "nube": {
+                      "type": "boolean",
+                      "description": "Si quien mira puede lanzar en la nube."
+                    },
+                    "guardable": {
+                      "type": "boolean"
+                    },
+                    "becarios": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "departamentos": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "proyectos": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "nombre": {
+                            "type": "string"
+                          },
+                          "clave": {
+                            "type": "string"
+                          },
+                          "conectado": {
+                            "type": "boolean",
+                            "description": "Si tienes conexión para lanzar en la nube en esta sala."
+                          }
+                        }
+                      },
+                      "description": "Una sala por proyecto (con habitaciones, mesas y tareas)."
+                    },
+                    "sinProyecto": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SinSesion"
+          },
+          "405": {
+            "$ref": "#/components/responses/Metodo"
+          }
+        }
+      }
+    },
+    "/api/equipos": {
+      "put": {
+        "tags": [
+          "Oficina"
+        ],
+        "summary": "Guardar el equipo de un proyecto",
+        "operationId": "guardarEquipo",
+        "description": "Qué becarios trabajan en una oficina.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "proyectoId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "Proyecto."
+                  },
+                  "equipo": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Ids de becarios (cto, frontend, qa-lead…).",
+                    "example": [
+                      "cto",
+                      "frontend",
+                      "backend-datos"
+                    ]
+                  }
+                },
+                "required": [
+                  "proyectoId",
+                  "equipo"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Guardado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Peticion"
+          },
+          "401": {
+            "$ref": "#/components/responses/SinSesion"
+          },
+          "405": {
+            "$ref": "#/components/responses/Metodo"
+          },
+          "502": {
+            "$ref": "#/components/responses/Fallo"
+          }
+        }
+      }
+    },
+    "/api/proyectos": {
+      "post": {
+        "tags": [
+          "Oficina"
+        ],
+        "summary": "Crear un proyecto (oficina)",
+        "operationId": "crearProyecto",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProyectoEntrada"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Proyecto creado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "proyecto": {
+                      "$ref": "#/components/schemas/Proyecto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Peticion"
+          },
+          "401": {
+            "$ref": "#/components/responses/SinSesion"
+          },
+          "405": {
+            "$ref": "#/components/responses/Metodo"
+          },
+          "502": {
+            "$ref": "#/components/responses/Fallo"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Oficina"
+        ],
+        "summary": "Editar un proyecto",
+        "operationId": "editarProyecto",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ProyectoEntrada"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Proyecto que se edita."
+                      }
+                    },
+                    "required": [
+                      "id"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Proyecto editado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "proyecto": {
+                      "$ref": "#/components/schemas/Proyecto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Peticion"
+          },
+          "401": {
+            "$ref": "#/components/responses/SinSesion"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Metodo"
+          },
+          "502": {
+            "$ref": "#/components/responses/Fallo"
+          }
+        }
+      }
+    },
+    "/api/becarios": {
+      "get": {
+        "tags": [
+          "Oficina"
+        ],
+        "summary": "Leer las fichas de los becarios",
+        "operationId": "leerBecarios",
+        "responses": {
+          "200": {
+            "description": "Fichas, departamentos y en qué oficinas trabaja cada uno.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "becarios": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Becario"
+                      }
+                    },
+                    "departamentos": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "enum": [
+                              "arranque",
+                              "desarrollo",
+                              "qa",
+                              "ciberseguridad",
+                              "marketing",
+                              "soporte"
+                            ]
+                          },
+                          "nombre": {
+                            "type": "string"
+                          },
+                          "entrada": {
+                            "type": "string",
+                            "description": "Becario por el que entran sus tareas."
+                          },
+                          "papel": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "proyectos": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "nombre": {
+                            "type": "string"
+                          },
+                          "equipo": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "fichasGuardables": {
+                      "type": "boolean"
+                    },
+                    "avisos": {
+                      "$ref": "#/components/schemas/Avisos"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SinSesion"
+          },
+          "405": {
+            "$ref": "#/components/responses/Metodo"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Oficina"
+        ],
+        "summary": "Guardar la ficha de un becario",
+        "operationId": "guardarBecario",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Becario"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Ficha guardada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "becario": {
+                      "$ref": "#/components/schemas/Becario"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Peticion"
+          },
+          "401": {
+            "$ref": "#/components/responses/SinSesion"
+          },
+          "405": {
+            "$ref": "#/components/responses/Metodo"
+          },
+          "502": {
+            "$ref": "#/components/responses/Fallo"
+          }
+        }
+      }
+    },
+    "/api/tablero": {
+      "get": {
+        "tags": [
+          "Tareas"
+        ],
+        "summary": "Leer el kanban",
+        "operationId": "leerTablero",
+        "description": "Tareas padre repartidas por columna (Sin empezar, una por fase y Cerrada con las del último mes).",
+        "responses": {
+          "200": {
+            "description": "El tablero.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "columnas": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "nombre": {
+                            "type": "string"
+                          },
+                          "departamentos": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "tareas": {
+                      "type": "array",
+                      "items": {
+                        "allOf": [
+                          {
+                            "$ref": "#/components/schemas/Tarea"
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "columna": {
+                                "type": "string"
+                              },
+                              "departamento": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "sala": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "proyectos": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "departamentos": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "nombre": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SinSesion"
+          },
+          "405": {
+            "$ref": "#/components/responses/Metodo"
+          }
+        }
+      }
+    },
+    "/api/tareas": {
+      "get": {
+        "tags": [
+          "Tareas"
+        ],
+        "summary": "Leer la ficha de una tarea",
+        "operationId": "leerTarea",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "description": "Id de la tarea (uuid).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "La ficha entera: campos, descripción, subtareas, comentarios y registro de entregas, más las opciones de cada desplegable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tarea": {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Tarea"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "subtareas": {
+                              "type": "array",
+                              "items": {
+                                "type": "object"
+                              }
+                            },
+                            "padre": {
+                              "type": [
+                                "object",
+                                "null"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "comentarios": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Comentario"
+                      }
+                    },
+                    "entregas": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "proyectos": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "nombre": {
+                            "type": "string"
+                          },
+                          "clave": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "opciones": {
+                      "type": "object",
+                      "properties": {
+                        "estados": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "fases": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "prioridades": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "tipos": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "areas": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Peticion"
+          },
+          "401": {
+            "$ref": "#/components/responses/SinSesion"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Metodo"
+          },
+          "502": {
+            "$ref": "#/components/responses/Fallo"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Tareas"
+        ],
+        "summary": "Crear una tarea o comentarla",
+        "operationId": "crearTarea",
+        "description": "Con `tarea` crea una tarea (o una subtarea si lleva `padre_id`). Con `id` y `comentario` añade un comentario firmado por quien está en el panel.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "tarea": {
+                        "allOf": [
+                          {
+                            "$ref": "#/components/schemas/TareaCampos"
+                          }
+                        ],
+                        "required": [
+                          "titulo"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "tarea"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Tarea."
+                      },
+                      "comentario": {
+                        "type": "string",
+                        "description": "Texto del comentario."
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "comentario"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Creado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "tarea": {
+                          "$ref": "#/components/schemas/Tarea"
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "comentario": {
+                          "$ref": "#/components/schemas/Comentario"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Peticion"
+          },
+          "401": {
+            "$ref": "#/components/responses/SinSesion"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Metodo"
+          },
+          "502": {
+            "$ref": "#/components/responses/Fallo"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Tareas"
+        ],
+        "summary": "Editar una tarea",
+        "operationId": "editarTarea",
+        "description": "Cambia solo los campos que llegan en `cambios`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "Tarea."
+                  },
+                  "cambios": {
+                    "$ref": "#/components/schemas/TareaCampos"
+                  }
+                },
+                "required": [
+                  "id",
+                  "cambios"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Tarea editada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tarea": {
+                      "$ref": "#/components/schemas/Tarea"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Peticion"
+          },
+          "401": {
+            "$ref": "#/components/responses/SinSesion"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Metodo"
+          },
+          "502": {
+            "$ref": "#/components/responses/Fallo"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Tareas"
+        ],
+        "summary": "Borrar un comentario propio",
+        "operationId": "borrarComentarioTarea",
+        "parameters": [
+          {
+            "name": "comentario",
+            "in": "query",
+            "required": true,
+            "description": "Id del comentario. Solo se borran los tuyos.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Borrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "borrado": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Peticion"
+          },
+          "401": {
+            "$ref": "#/components/responses/SinSesion"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "405": {
+            "$ref": "#/components/responses/Metodo"
+          },
+          "502": {
+            "$ref": "#/components/responses/Fallo"
+          }
+        }
+      }
+    },
+    "/api/asignar": {
+      "put": {
+        "tags": [
+          "Tareas"
+        ],
+        "summary": "Pasar tareas a un departamento",
+        "operationId": "asignarTareas",
+        "description": "Las tareas (sin becario) pasan a la entrada del departamento (`cto`, `ar-lead`, `qa-lead`, `sec-lead`, `mk-lead` o `it-lead`) en Preparación. Con `lanzar: true` además se lanzan en la nube (máximo 10). Si la entrada está pausada responde 409.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tareas": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "minItems": 1,
+                    "maxItems": 40
+                  },
+                  "departamento": {
+                    "type": "string",
+                    "enum": [
+                      "arranque",
+                      "desarrollo",
+                      "qa",
+                      "ciberseguridad",
+                      "marketing",
+                      "soporte"
+                    ],
+                    "default": "desarrollo"
+                  },
+                  "lanzar": {
+                    "type": "boolean",
+                    "default": false
+                  },
+                  "nota": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "description": "Nota para la sesión en la nube."
+                  }
+                },
+                "required": [
+                  "tareas"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Pasadas (y lanzadas, si se pidió).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "hechas": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "lanzadas": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Lanzamiento"
+                      }
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "Solo si falló a medias."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Peticion"
+          },
+          "401": {
+            "$ref": "#/components/responses/SinSesion"
+          },
+          "405": {
+            "$ref": "#/components/responses/Metodo"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "502": {
+            "$ref": "#/components/responses/Fallo"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/api/lanzar": {
+      "post": {
+        "tags": [
+          "Tareas"
+        ],
+        "summary": "Lanzar una tarea en la nube",
+        "operationId": "lanzarTarea",
+        "description": "Dispara la tarea programada de Claude Code de quien está en el panel (su conexión de ese proyecto). La sesión trabaja hasta abrir el PR.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tareaId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "Tarea que ya está en un departamento."
+                  },
+                  "nota": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "tareaId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Lanzada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Lanzamiento"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Peticion"
+          },
+          "401": {
+            "$ref": "#/components/responses/SinSesion"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Metodo"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "502": {
+            "$ref": "#/components/responses/Fallo"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/api/peticiones": {
+      "get": {
+        "tags": [
+          "Producto"
+        ],
+        "summary": "Listar peticiones al equipo de producto",
+        "operationId": "leerPeticiones",
+        "responses": {
+          "200": {
+            "description": "Peticiones con su estado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "peticiones": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Peticion"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SinSesion"
+          },
+          "405": {
+            "$ref": "#/components/responses/Metodo"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Producto"
+        ],
+        "summary": "Crear una petición",
+        "operationId": "crearPeticion",
+        "description": "Con `guardar: true` queda en «Guardada»; si no, va directa al equipo («Pendiente»).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "proyecto": {
+                    "type": "object",
+                    "properties": {
+                      "clave": {
+                        "type": "string",
+                        "description": "Clave del proyecto.",
+                        "example": "Casa Tomás"
+                      }
+                    },
+                    "required": [
+                      "clave"
+                    ]
+                  },
+                  "peticion": {
+                    "type": "string",
+                    "maxLength": 8000
+                  },
+                  "guardar": {
+                    "type": "boolean",
+                    "default": false
+                  }
+                },
+                "required": [
+                  "proyecto",
+                  "peticion"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Creada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "peticion": {
+                      "$ref": "#/components/schemas/Peticion"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Peticion"
+          },
+          "401": {
+            "$ref": "#/components/responses/SinSesion"
+          },
+          "405": {
+            "$ref": "#/components/responses/Metodo"
+          },
+          "502": {
+            "$ref": "#/components/responses/Fallo"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Producto"
+        ],
+        "summary": "Enviar al equipo una petición guardada",
+        "operationId": "enviarPeticion",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "Petición."
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Enviada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Peticion"
+          },
+          "401": {
+            "$ref": "#/components/responses/SinSesion"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Metodo"
+          },
+          "502": {
+            "$ref": "#/components/responses/Fallo"
+          }
+        }
+      }
+    },
+    "/api/chat": {
+      "get": {
+        "tags": [
+          "Producto"
+        ],
+        "summary": "Leer el chat con el equipo",
+        "operationId": "leerChat",
+        "responses": {
+          "200": {
+            "description": "Últimos mensajes y cuántos esperan respuesta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "mensajes": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Mensaje"
+                      }
+                    },
+                    "pendientes": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SinSesion"
+          },
+          "405": {
+            "$ref": "#/components/responses/Metodo"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Producto"
+        ],
+        "summary": "Escribir al equipo",
+        "operationId": "escribirChat",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "texto": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "proyecto": {
+                    "type": "string",
+                    "description": "Opcional: de qué proyecto se pregunta."
+                  }
+                },
+                "required": [
+                  "texto"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Mensaje guardado (estado Pendiente).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "mensaje": {
+                      "$ref": "#/components/schemas/Mensaje"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Peticion"
+          },
+          "401": {
+            "$ref": "#/components/responses/SinSesion"
+          },
+          "405": {
+            "$ref": "#/components/responses/Metodo"
+          },
+          "502": {
+            "$ref": "#/components/responses/Fallo"
+          }
+        }
+      }
+    },
+    "/api/espacio": {
+      "get": {
+        "tags": [
+          "Espacio"
+        ],
+        "summary": "Árbol, búsqueda, papelera o una página",
+        "operationId": "leerEspacio",
+        "description": "Sin parámetros devuelve el árbol. Con `buscar` busca por título, con `papelera` lista lo archivado y con `id` abre una página (con sus migas, filas si es una base y comentarios).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": false,
+            "description": "Página que se abre.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "buscar",
+            "in": "query",
+            "required": false,
+            "description": "Texto a buscar en los títulos.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "papelera",
+            "in": "query",
+            "required": false,
+            "description": "Cualquier valor: lista la papelera.",
+            "schema": {
+              "type": "string"
+            },
+            "allowEmptyValue": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Según el parámetro.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "arbol": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Pagina"
+                          }
+                        },
+                        "personas": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "usuario": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "resultados": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Pagina"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "paginas": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Pagina"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "pagina": {
+                          "$ref": "#/components/schemas/Pagina"
+                        },
+                        "migas": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Pagina"
+                          }
+                        },
+                        "filas": {
+                          "type": [
+                            "array",
+                            "null"
+                          ],
+                          "items": {
+                            "$ref": "#/components/schemas/Pagina"
+                          }
+                        },
+                        "comentarios": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Comentario"
+                          }
+                        },
+                        "base": {
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Peticion"
+          },
+          "401": {
+            "$ref": "#/components/responses/SinSesion"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Metodo"
+          },
+          "502": {
+            "$ref": "#/components/responses/Fallo"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Espacio"
+        ],
+        "summary": "Crear una página, base o fila",
+        "operationId": "crearPagina",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "plantilla": {
+                    "type": "string",
+                    "enum": [
+                      "pagina",
+                      "base",
+                      "issues",
+                      "wiki",
+                      "caja"
+                    ],
+                    "default": "pagina"
+                  },
+                  "padre": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "Página dentro de la que se crea."
+                  },
+                  "base": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "Base en la que se crea una fila."
+                  },
+                  "titulo": {
+                    "type": "string"
+                  },
+                  "icono": {
+                    "type": "string"
+                  },
+                  "valores": {
+                    "type": "object",
+                    "description": "Propiedades de la fila."
+                  },
+                  "prefijo": {
+                    "type": "string",
+                    "description": "Prefijo de los issues (OSI…)."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Creada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "pagina": {
+                      "$ref": "#/components/schemas/Pagina"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Peticion"
+          },
+          "401": {
+            "$ref": "#/components/responses/SinSesion"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Metodo"
+          },
+          "502": {
+            "$ref": "#/components/responses/Fallo"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Espacio"
+        ],
+        "summary": "Guardar cambios de una página",
+        "operationId": "editarPagina",
+        "description": "Título, contenido y esquema necesitan `version` (si otra persona guardó antes, 409 con la versión actual). Propiedades, orden, archivada, padre_id e icono no la necesitan.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "Página."
+                  },
+                  "version": {
+                    "type": "integer"
+                  },
+                  "cambios": {
+                    "type": "object",
+                    "properties": {
+                      "titulo": {
+                        "type": "string"
+                      },
+                      "icono": {
+                        "type": "string"
+                      },
+                      "contenido": {
+                        "type": "array",
+                        "items": {
+                          "type": "object"
+                        }
+                      },
+                      "esquema": {
+                        "type": "object"
+                      },
+                      "propiedades": {
+                        "type": "object"
+                      },
+                      "orden": {
+                        "type": "number"
+                      },
+                      "archivada": {
+                        "type": "boolean"
+                      },
+                      "padre_id": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "caja": {
+                        "type": "object",
+                        "description": "Solo en una caja fuerte: su contenido, ya cifrado en el navegador."
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "cambios"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Guardada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "pagina": {
+                      "$ref": "#/components/schemas/Pagina"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Peticion"
+          },
+          "401": {
+            "$ref": "#/components/responses/SinSesion"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Metodo"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "502": {
+            "$ref": "#/components/responses/Fallo"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Espacio"
+        ],
+        "summary": "Borrar para siempre",
+        "operationId": "borrarPagina",
+        "description": "Solo lo que ya está en la papelera.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "description": "Página archivada.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Borrada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "borrada": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Peticion"
+          },
+          "401": {
+            "$ref": "#/components/responses/SinSesion"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Metodo"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "502": {
+            "$ref": "#/components/responses/Fallo"
+          }
+        }
+      }
+    },
+    "/api/comentarios": {
+      "post": {
+        "tags": [
+          "Espacio"
+        ],
+        "summary": "Comentar una página o fila",
+        "operationId": "comentarPagina",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "pagina": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "Página o fila."
+                  },
+                  "texto": {
+                    "type": "string",
+                    "maxLength": 5000
+                  }
+                },
+                "required": [
+                  "pagina",
+                  "texto"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Comentario creado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "comentario": {
+                      "$ref": "#/components/schemas/Comentario"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Peticion"
+          },
+          "401": {
+            "$ref": "#/components/responses/SinSesion"
+          },
+          "405": {
+            "$ref": "#/components/responses/Metodo"
+          },
+          "502": {
+            "$ref": "#/components/responses/Fallo"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Espacio"
+        ],
+        "summary": "Borrar un comentario propio",
+        "operationId": "borrarComentarioPagina",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "description": "Comentario.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Borrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "borrado": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Peticion"
+          },
+          "401": {
+            "$ref": "#/components/responses/SinSesion"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "405": {
+            "$ref": "#/components/responses/Metodo"
+          },
+          "502": {
+            "$ref": "#/components/responses/Fallo"
+          }
+        }
+      }
+    },
+    "/api/clientes": {
+      "get": {
+        "tags": [
+          "Clientes"
+        ],
+        "summary": "Oficinas del panel, para enlazarlas con cada cliente",
+        "operationId": "leerClientes",
+        "description": "El panel no guarda clientes ni claves: la lista sale del .env del portátil. Aquí solo se dan las oficinas.",
+        "responses": {
+          "200": {
+            "description": "Oficinas.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "proyectos": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "nombre": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SinSesion"
+          },
+          "405": {
+            "$ref": "#/components/responses/Metodo"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Clientes"
+        ],
+        "summary": "Leer o cambiar algo en la base de un cliente",
+        "operationId": "accionCliente",
+        "description": "Abre la base del cliente con las `credenciales` de su .env, que llegan en cada petición y no se guardan. `accion` decide qué se hace:\n\n- **Resumen, informes y tickets:** `resumen`, `informe` (mes), `tickets`, `ticket` (ticketId, estado, motivo), `proxy` (metodo, ruta, consulta, cabeceras, cuerpo: lecturas de los informes de su Super Admin).\n- **Paneles:** `control` (nombre, prefijo), `modulo` (nombre, prefijo, clave, activo) y `usuarios.*` (con `cliente: {prefijo, nombre}`).\n- **Auditoría:** `auditoria` (desde, hasta, tipo, tabla, actor, texto, pagina), `previaDeshacer` (eventoId) y `deshacer` (eventoId, contrasena).\n- **Control de gasto:** `gasto*` y `recibo*`.\n- **Tráfico web y Logs:** `trafico_*` y `logs_*`.\n- **Reseñas de Google:** `resena*`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "properties": {
+                  "accion": {
+                    "type": "string",
+                    "enum": [
+                      "resumen",
+                      "informe",
+                      "ticket",
+                      "tickets",
+                      "control",
+                      "modulo",
+                      "usuarios.leer",
+                      "usuarios.crear",
+                      "usuarios.permisos",
+                      "usuarios.contrasena",
+                      "usuarios.bloqueo",
+                      "usuarios.superadmin",
+                      "usuarios.borrar",
+                      "usuarios.preset",
+                      "usuarios.borrarPreset",
+                      "auditoria",
+                      "previaDeshacer",
+                      "deshacer",
+                      "proxy",
+                      "gasto",
+                      "gastoIa",
+                      "gastoServicio",
+                      "gastoCosteMes",
+                      "gastoCambio",
+                      "gastoConsumo",
+                      "recibos",
+                      "reciboNuevo",
+                      "reciboGuardar",
+                      "reciboBorrar",
+                      "trafico",
+                      "trafico_web",
+                      "trafico_paginas",
+                      "trafico_desglose",
+                      "trafico_comportamiento",
+                      "trafico_pesos",
+                      "trafico_guardar_peso",
+                      "trafico_borrar_peso",
+                      "logs",
+                      "logs_inicio",
+                      "logs_incidencias",
+                      "logs_incidencia",
+                      "logs_contexto",
+                      "logs_cambiar_incidencia",
+                      "logs_pedir_ticket",
+                      "logs_sesiones",
+                      "logs_eventos",
+                      "logs_sesion",
+                      "logs_estadisticas",
+                      "logs_catalogo",
+                      "logs_guardar_config",
+                      "logs_procesar",
+                      "logs_probar_linear",
+                      "logs_resumen_ia",
+                      "resenas",
+                      "resenaProponer",
+                      "resenaGuardar",
+                      "resenaAprobar",
+                      "resenaRespondida",
+                      "resenaDescartar",
+                      "resenasSincronizar",
+                      "resenaWeb",
+                      "resenasAjustes",
+                      "resenasPlaceId",
+                      "resenasGoogleConectar",
+                      "resenasGoogleFichas",
+                      "resenasGoogleFicha",
+                      "resenasGoogleDesconectar"
+                    ]
+                  },
+                  "credenciales": {
+                    "$ref": "#/components/schemas/Credenciales"
+                  },
+                  "mes": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}$",
+                    "example": "2026-12"
+                  },
+                  "ticketId": {
+                    "type": "string"
+                  },
+                  "estado": {
+                    "type": "string"
+                  },
+                  "motivo": {
+                    "type": "string"
+                  },
+                  "cliente": {
+                    "type": "object",
+                    "properties": {
+                      "prefijo": {
+                        "type": "string",
+                        "example": "CASATOMAS"
+                      },
+                      "nombre": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "accion",
+                  "credenciales"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Resultado de la acción.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Peticion"
+          },
+          "401": {
+            "$ref": "#/components/responses/SinSesion"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Metodo"
+          },
+          "502": {
+            "$ref": "#/components/responses/Fallo"
+          }
+        }
+      }
+    },
+    "/api/superadmin": {
+      "post": {
+        "tags": [
+          "Clientes"
+        ],
+        "summary": "Superadmin: actuar sobre Supabase, GitHub y Vercel de un cliente",
+        "operationId": "superadmin",
+        "description": "Las credenciales llegan en cada petición (leídas del .env del portátil) y no se guardan. `accion` decide qué se hace: `estado`, `variables`, `guardarVariable` (nombre, valor, entornos), `borrarVariable` (variableId), `redesplegar`, `sql` (sql) o `fusionar` (numero, metodo). Redes sociales y Facturas: `modulos`, `modulosLanzar` (tarea), `modulosSecretos` (valores) y `modulosArreglar` (cambiarSecreto).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "accion": {
+                    "type": "string",
+                    "enum": [
+                      "estado",
+                      "variables",
+                      "guardarVariable",
+                      "borrarVariable",
+                      "redesplegar",
+                      "sql",
+                      "fusionar",
+                      "modulos",
+                      "modulosLanzar",
+                      "modulosSecretos",
+                      "modulosArreglar"
+                    ]
+                  },
+                  "credenciales": {
+                    "$ref": "#/components/schemas/Credenciales"
+                  },
+                  "nombre": {
+                    "type": "string"
+                  },
+                  "valor": {
+                    "type": "string"
+                  },
+                  "entornos": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "production",
+                        "preview",
+                        "development"
+                      ]
+                    }
+                  },
+                  "variableId": {
+                    "type": "string"
+                  },
+                  "sql": {
+                    "type": "string"
+                  },
+                  "numero": {
+                    "type": "integer",
+                    "description": "Número del PR."
+                  },
+                  "metodo": {
+                    "type": "string",
+                    "enum": [
+                      "squash",
+                      "merge",
+                      "rebase"
+                    ],
+                    "default": "squash"
+                  },
+                  "tarea": {
+                    "type": "string",
+                    "description": "Con modulosLanzar."
+                  },
+                  "valores": {
+                    "type": "object",
+                    "description": "Con modulosSecretos: nombre → valor."
+                  },
+                  "cambiarSecreto": {
+                    "type": "boolean",
+                    "description": "Con modulosArreglar."
+                  }
+                },
+                "required": [
+                  "accion",
+                  "credenciales"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Resultado de la acción.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Peticion"
+          },
+          "401": {
+            "$ref": "#/components/responses/SinSesion"
+          },
+          "405": {
+            "$ref": "#/components/responses/Metodo"
+          },
+          "502": {
+            "description": "Falló el servicio del cliente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "servicio": {
+                      "type": "string",
+                      "enum": [
+                        "supabase",
+                        "github",
+                        "vercel"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/conexiones": {
+      "get": {
+        "tags": [
+          "Configuración"
+        ],
+        "summary": "Leer mis conexiones a la nube",
+        "operationId": "leerConexiones",
+        "description": "Cada proyecto con la conexión de quien está en el panel (sin el token).",
+        "responses": {
+          "200": {
+            "description": "Proyectos y conexiones.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "usuario": {
+                      "type": "string"
+                    },
+                    "guardable": {
+                      "type": "boolean"
+                    },
+                    "avisos": {
+                      "$ref": "#/components/schemas/Avisos"
+                    },
+                    "proyectos": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "nombre": {
+                            "type": "string"
+                          },
+                          "repo": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "conexion": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/components/schemas/Conexion"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SinSesion"
+          },
+          "405": {
+            "$ref": "#/components/responses/Metodo"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Configuración"
+        ],
+        "summary": "Guardar una conexión",
+        "operationId": "guardarConexion",
+        "description": "El token se guarda cifrado y no vuelve al navegador.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "proyectoId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "Proyecto."
+                  },
+                  "disparador": {
+                    "type": "string",
+                    "description": "https://api.anthropic.com/v1/claude_code/routines/trig_…/fire"
+                  },
+                  "token": {
+                    "type": "string",
+                    "description": "sk-ant-…",
+                    "format": "password"
+                  }
+                },
+                "required": [
+                  "proyectoId",
+                  "disparador",
+                  "token"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Guardada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "conexion": {
+                      "$ref": "#/components/schemas/Conexion"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Peticion"
+          },
+          "401": {
+            "$ref": "#/components/responses/SinSesion"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Metodo"
+          },
+          "502": {
+            "$ref": "#/components/responses/Fallo"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Configuración"
+        ],
+        "summary": "Quitar una conexión",
+        "operationId": "borrarConexion",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "proyectoId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "Proyecto."
+                  }
+                },
+                "required": [
+                  "proyectoId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Quitada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "borrada": {}
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Peticion"
+          },
+          "401": {
+            "$ref": "#/components/responses/SinSesion"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Metodo"
+          },
+          "502": {
+            "$ref": "#/components/responses/Fallo"
+          }
+        }
+      }
+    },
+    "/api/apis": {
+      "get": {
+        "tags": [
+          "Configuración"
+        ],
+        "summary": "Gasto del mes en la API de Claude",
+        "operationId": "gastoClaude",
+        "description": "Una entrada por cuenta configurada en Vercel (CLAUDE_ADMIN_n_…). Solo salen importes; las claves se quedan en el servidor.",
+        "parameters": [
+          {
+            "name": "recargar",
+            "in": "query",
+            "required": false,
+            "description": "`1` para saltarse la caché.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Gasto por cuenta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "avisos": {
+                      "$ref": "#/components/schemas/Avisos"
+                    },
+                    "cuentas": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "description": "Nombre, gasto del mes, límite y desglose."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SinSesion"
+          },
+          "405": {
+            "$ref": "#/components/responses/Metodo"
+          }
+        }
+      }
+    },
+    "/api/migrar": {
+      "get": {
+        "tags": [
+          "Configuración"
+        ],
+        "summary": "Estado de la copia desde Notion",
+        "operationId": "estadoMigrar",
+        "responses": {
+          "200": {
+            "description": "Si se puede copiar y cuánto hay.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "disponible": {
+                      "type": "boolean",
+                      "description": "Solo mientras NOTION_TOKEN esté en Vercel."
+                    },
+                    "pasos": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "recuento": {
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SinSesion"
+          },
+          "405": {
+            "$ref": "#/components/responses/Metodo"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Configuración"
+        ],
+        "summary": "Copiar un paso desde Notion",
+        "operationId": "migrar",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "paso": {
+                    "type": "string",
+                    "enum": [
+                      "proyectos",
+                      "becarios",
+                      "peticiones",
+                      "tareas",
+                      "entregas",
+                      "chat",
+                      "conexiones",
+                      "cuerpos"
+                    ]
+                  },
+                  "desde": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "default": 0,
+                    "description": "Por dónde seguir (lotes)."
+                  }
+                },
+                "required": [
+                  "paso"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Resultado del lote.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Peticion"
+          },
+          "401": {
+            "$ref": "#/components/responses/SinSesion"
+          },
+          "405": {
+            "$ref": "#/components/responses/Metodo"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "502": {
+            "$ref": "#/components/responses/Fallo"
+          }
+        }
+      }
+    },
+    "/api/casatomas": {
+      "post": {
+        "tags": [
+          "Clientes"
+        ],
+        "summary": "Módulos propios de Casa Tomás",
+        "operationId": "accionCasaTomas",
+        "description": "Ecommerce, Asistente telefónico, Espacios y Bot web, directamente sobre su base con las `credenciales` de su .env.\n\n- **Ecommerce:** `ecommerce`, `pedidos`, `pedido`, `pedidoEstado`, `pedidoSeguimiento`, `productos`, `producto`, `borrarProducto`, `stock`, `movimientos`.\n- **Asistente telefónico:** `asistente`, `llamada`, `modo`, `horario`, `respuestas`, `datosTelefono`.\n- **Espacios:** `espacios`, `espacio`, `borrarEspacio`.\n- **Bot web:** `botWeb`, `textosBot`, `proteccionBot`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "properties": {
+                  "accion": {
+                    "type": "string",
+                    "enum": [
+                      "ecommerce",
+                      "pedidos",
+                      "pedido",
+                      "pedidoEstado",
+                      "pedidoSeguimiento",
+                      "productos",
+                      "producto",
+                      "borrarProducto",
+                      "stock",
+                      "movimientos",
+                      "asistente",
+                      "llamada",
+                      "modo",
+                      "horario",
+                      "respuestas",
+                      "datosTelefono",
+                      "espacios",
+                      "espacio",
+                      "borrarEspacio",
+                      "botWeb",
+                      "textosBot",
+                      "proteccionBot"
+                    ]
+                  },
+                  "credenciales": {
+                    "$ref": "#/components/schemas/Credenciales"
+                  }
+                },
+                "required": [
+                  "accion",
+                  "credenciales"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Resultado de la acción.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Peticion"
+          },
+          "401": {
+            "$ref": "#/components/responses/SinSesion"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Metodo"
+          },
+          "502": {
+            "$ref": "#/components/responses/Fallo"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "sesion": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "panel_sesion",
+        "description": "Cookie que pone /api/login. Si has entrado al panel en este navegador, ya está."
+      }
+    },
+    "responses": {
+      "Peticion": {
+        "description": "Lo que llega no vale (o 415 si no es JSON).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "SinSesion": {
+        "description": "Sin sesión o caducada.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": "Tu sesión ha caducado. Vuelve a entrar."
+            }
+          }
+        }
+      },
+      "Metodo": {
+        "description": "Método no permitido. La cabecera `Allow` dice cuáles valen.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "E403": {
+        "description": "No es tuyo.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "E404": {
+        "description": "No existe.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "E409": {
+        "description": "Conflicto (pausado, versión cambiada, falta algo antes…).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "E503": {
+        "description": "Falta configurar algo en Vercel.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Error"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "configuracion": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "Fallo": {
+        "description": "Falló un servicio externo (Supabase, Anthropic, GitHub…).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string",
+            "example": "Falta el proyecto."
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "Avisos": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Avisos para enseñar en la vista (algo sin configurar, una base que no responde…)."
+      },
+      "Proyecto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "clave": {
+            "type": "string"
+          },
+          "repo": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "color": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "logo": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "orden": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "equipo": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ProyectoEntrada": {
+        "type": "object",
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "maxLength": 120,
+            "example": "Casa Tomás"
+          },
+          "clave": {
+            "type": "string",
+            "description": "Texto de «Proyecto» en las tareas. Si falta, el nombre."
+          },
+          "repo": {
+            "type": "string",
+            "description": "https://github.com/dueño/repo"
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "example": "#ffb000"
+          },
+          "logo": {
+            "type": "string",
+            "description": "https://… o /ruta"
+          },
+          "orden": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "nombre"
+        ]
+      },
+      "Becario": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id fijo del becario.",
+            "example": "frontend"
+          },
+          "nombre": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "papel": {
+            "type": "string"
+          },
+          "pausado": {
+            "type": "boolean"
+          },
+          "instrucciones": {
+            "type": "string"
+          },
+          "modelo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "haiku",
+              "sonnet",
+              "opus",
+              "fable",
+              null
+            ]
+          },
+          "esfuerzo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "xhigh",
+              "max",
+              null
+            ]
+          },
+          "avatar": {
+            "type": "object",
+            "properties": {
+              "peinado": {
+                "type": "string",
+                "enum": [
+                  "corto",
+                  "largo",
+                  "rizado",
+                  "mono",
+                  "gorra",
+                  "gorro"
+                ]
+              },
+              "accesorios": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "gafas",
+                    "cascos",
+                    "barba",
+                    "corbata",
+                    "placa"
+                  ]
+                }
+              },
+              "piel": {
+                "type": "string",
+                "example": "#f1c27d"
+              },
+              "pelo": {
+                "type": "string"
+              },
+              "ropa": {
+                "type": "string"
+              },
+              "detalle": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "required": [
+          "id",
+          "nombre",
+          "papel",
+          "pausado",
+          "instrucciones",
+          "avatar"
+        ]
+      },
+      "TareaCampos": {
+        "type": "object",
+        "properties": {
+          "titulo": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "proyecto": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "Inbox",
+              "Por hacer",
+              "En progreso",
+              "En espera",
+              "Hecha"
+            ]
+          },
+          "fase": {
+            "type": "string",
+            "enum": [
+              "Preparación",
+              "Cimientos",
+              "Desarrollo y unitarias",
+              "Auditoría",
+              "Producción",
+              "Intervención",
+              "Pruebas",
+              "Despliegue DEMO",
+              "QA DEMO",
+              "PR y revisión",
+              "Despliegue PROD",
+              "QA PROD",
+              "Cerrada"
+            ]
+          },
+          "prioridad": {
+            "type": "string",
+            "enum": [
+              "Alta",
+              "Media",
+              "Baja"
+            ]
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "Profunda",
+              "Rápida",
+              "Administrativa"
+            ]
+          },
+          "area": {
+            "type": "string",
+            "enum": [
+              "Producto",
+              "Negocio",
+              "Marketing",
+              "Ventas",
+              "Administración",
+              "Personal"
+            ]
+          },
+          "becarios": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "cto"
+            ]
+          },
+          "encargado": {
+            "type": "string"
+          },
+          "estimacion": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Horas."
+          },
+          "horas": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "fecha_limite": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "pr": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Enlace https del PR."
+          },
+          "version": {
+            "type": "string"
+          },
+          "descripcion": {
+            "type": "string",
+            "description": "Markdown."
+          },
+          "notas": {
+            "type": "string"
+          },
+          "idea": {
+            "type": "string"
+          },
+          "bloqueo": {
+            "type": "string"
+          },
+          "padre_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Para crear una subtarea."
+          }
+        }
+      },
+      "Tarea": {
+        "allOf": [
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "numero": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "clave": {
+                "type": "string",
+                "example": "OSI-42"
+              },
+              "url": {
+                "type": "string",
+                "example": "#tareas/…"
+              },
+              "editada": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              }
+            }
+          },
+          {
+            "$ref": "#/components/schemas/TareaCampos"
+          }
+        ]
+      },
+      "Comentario": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "autor": {
+            "type": "string"
+          },
+          "texto": {
+            "type": "string"
+          },
+          "creado_en": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Lanzamiento": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Tarea."
+          },
+          "sesionUrl": {
+            "type": "string",
+            "description": "Sesión de Claude Code que se ha abierto."
+          },
+          "aviso": {
+            "type": "string"
+          }
+        }
+      },
+      "Peticion": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "titulo": {
+            "type": "string",
+            "description": "Primera línea del texto."
+          },
+          "texto": {
+            "type": "string"
+          },
+          "proyecto": {
+            "type": "string"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "Guardada",
+              "Pendiente",
+              "En curso",
+              "Con dudas",
+              "Hecha",
+              "Descartada"
+            ]
+          },
+          "pedidaPor": {
+            "type": "string"
+          },
+          "resumen": {
+            "type": "string"
+          },
+          "tareas": {
+            "type": "integer",
+            "description": "Cuántas tareas han salido de ella."
+          },
+          "creada": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "Mensaje": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "texto": {
+            "type": "string"
+          },
+          "autor": {
+            "type": "string"
+          },
+          "proyecto": {
+            "type": "string"
+          },
+          "deEquipo": {
+            "type": "boolean",
+            "description": "true si lo ha escrito el equipo de producto."
+          },
+          "estado": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "Pendiente"
+          },
+          "tareas": {
+            "type": "array",
+            "items": {}
+          },
+          "creado": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "Pagina": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "pagina",
+              "base",
+              "caja"
+            ]
+          },
+          "padre_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "base_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "titulo": {
+            "type": "string"
+          },
+          "icono": {
+            "type": "string"
+          },
+          "contenido": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "esquema": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "propiedades": {
+            "type": "object"
+          },
+          "numero": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "archivada": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "editada_por": {
+            "type": "string"
+          },
+          "editada_en": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "caja": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Sobre cifrado de una caja fuerte."
+          }
+        }
+      },
+      "Conexion": {
+        "type": "object",
+        "properties": {
+          "disparador": {
+            "type": "string"
+          },
+          "pista": {
+            "type": "string",
+            "example": "…a1b2"
+          },
+          "actualizada": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Credenciales": {
+        "type": "object",
+        "description": "Claves del .env del cliente sin su prefijo. Todas opcionales: lo que falte sale como «falta …».",
+        "properties": {
+          "SUPABASE_URL": {
+            "type": "string"
+          },
+          "SUPABASE_ACCESS_TOKEN": {
+            "type": "string"
+          },
+          "GITHUB_REPO": {
+            "type": "string",
+            "example": "cuenta/repo"
+          },
+          "GITHUB_TOKEN": {
+            "type": "string"
+          },
+          "VERCEL_TOKEN": {
+            "type": "string"
+          },
+          "VERCEL_PROJECT": {
+            "type": "string"
+          },
+          "VERCEL_TEAM": {
+            "type": "string"
+          },
+          "SUPABASE_SECRET_KEY": {
+            "type": "string",
+            "description": "Opcional: si falta, se saca con SUPABASE_ACCESS_TOKEN."
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,67 @@
+/* Clientes › Reseñas: cifras arriba, ajustes plegados y la lista de reseñas con su respuesta. */
+.resenas { display: flex; flex-direction: column; gap: 14px; }
+.resenas__cabeza { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
+.resenas__cifras { display: grid; grid-template-columns: repeat(3, minmax(130px, auto)); gap: 10px 26px; margin: 0; }
+.resenas__cifras > div { border-top: 1px solid var(--linea); padding-top: 6px; min-width: 0; }
+.resenas__cifras dt { font-size: 11px; opacity: 0.7; }
+.resenas__cifras dd { margin: 2px 0 0; font-family: var(--font-display); font-size: 24px; font-weight: 600; white-space: nowrap; }
+.resenas__cifras dd.destaca { color: var(--ambar); }
+.resenas__cifras .resenas__cifra-texto { font-size: 16px; padding-top: 6px; }
+.resenas__cifras p { margin: 2px 0 0; font-size: 11px; opacity: 0.6; }
+.resenas__cifras .resena__estrellas { font-size: 14px; }
+
+.resena__estrellas { color: var(--ambar); letter-spacing: 1px; white-space: nowrap; }
+.resena__estrellas span { color: var(--linea); }
+
+.resenas__plegables { display: flex; flex-direction: column; gap: 6px; }
+.resenas__plegable { border: 1px solid var(--linea); background: var(--noche); padding: 0 14px; font-size: 13px; line-height: 1.6; }
+.resenas__plegable summary { cursor: pointer; padding: 10px 0; font-weight: 500; display: flex; gap: 10px; align-items: baseline; }
+.resenas__plegable summary span { font-weight: 400; font-size: 12px; opacity: 0.65; }
+.resenas__plegable[open] { padding-bottom: 14px; }
+.resenas__plegable p { margin: 0 0 10px; }
+.resenas__plegable code { overflow-wrap: anywhere; font-size: 12px; }
+.resenas__plegable .error { color: #ff8a7a; }
+
+.resenas__ajustes { display: flex; flex-direction: column; gap: 12px; max-width: 640px; }
+.resenas__casilla { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.resenas__casilla input { margin-top: 4px; accent-color: var(--ambar); }
+.resenas__casilla small { display: block; font-size: 11px; opacity: 0.65; }
+.resenas__estrellas-elegir { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; }
+.resenas__estrellas-elegir legend { font-size: 11px; opacity: 0.7; margin-bottom: 4px; padding: 0; }
+.resenas__estrellas-elegir input { accent-color: var(--ambar); }
+.resenas__ajustes .campo textarea { min-height: 70px; }
+.resenas__pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.resenas__pie .error { margin: 0 auto 0 0; }
+.resenas__fila { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.resenas__fila .campo { flex: 1 1 220px; }
+
+.resenas__lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.resena { border: 1px solid var(--linea); padding: 12px 14px; background: var(--noche); }
+.resena__cabeza { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.resena__cabeza small { opacity: 0.65; font-size: 12px; }
+.resena__texto { white-space: pre-wrap; font-size: 13px; line-height: 1.6; margin: 8px 0 0; }
+.resena__texto--vacio { opacity: 0.6; font-style: italic; }
+.resena__respuesta { margin: 10px 0 0; padding: 8px 12px; border-left: 2px solid #7fd18b; font-size: 13px; line-height: 1.6; }
+.resena__respuesta small { opacity: 0.65; font-size: 11px; }
+.resena__respuesta p { margin: 2px 0 0; white-space: pre-wrap; }
+.resena__editor { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.resena__editor summary { cursor: pointer; font-size: 12px; color: var(--ambar); }
+.resena__editor[open] summary { margin-bottom: 8px; }
+.resena__editor .campo textarea { min-height: 90px; }
+.resena__editor .resenas__fila { margin-top: 8px; }
+.resena__indicacion { flex: 1 1 260px; background: var(--noche-2); border: 2px solid var(--linea); color: var(--claro); padding: 6px 10px; font: inherit; font-size: 12px; border-radius: 0; }
+.resena__indicacion:focus { border-color: var(--ambar); outline: none; }
+.resena__botones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.panel .resena__botones .btn--ghost, .panel .resenas__pie .btn--ghost, .panel .resenas__fila .btn--ghost { border: 2px solid var(--linea); }
+.resena__enlaces { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 8px; font-size: 12px; }
+.panel .resena__enlace { background: none; border: 0; padding: 0; color: var(--ambar); font: inherit; cursor: pointer; text-decoration: underline; }
+.resena .error { margin: 8px 0 0; color: #ff8a7a; font-size: 12px; }
+
+@media (max-width: 640px) {
+  .resenas__cifras { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; width: 100%; }
+  .resenas__cifras dd { font-size: 18px; }
+  .resenas__cifras .resenas__cifra-texto { font-size: 12px; white-space: normal; }
+  .resenas__cifras dd .resena__estrellas { display: none; }
+  .resenas__cabeza .btn { width: 100%; }
+  .resena__botones .btn { flex: 1 1 calc(50% - 8px); }
+}

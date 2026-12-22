@@ -1,5 +1,6 @@
 // Arranque del panel: pestañas, usuario y salida.
 import { cargarApis, iniciarApis } from './apis.js';
+import { cargarCasaTomas, iniciarCasaTomas } from './casatomas.js';
 import { cargarBecarios, iniciarBecarios, mostrarSubBecarios } from './becarios.js';
 import { iniciarChat } from './chat.js';
 import { cargarClientes, iniciarClientes } from './clientes.js';
@@ -13,11 +14,11 @@ import { iniciarSuperadmin } from './superadmin.js';
 import { abrirTarea, cerrarTarea, iniciarTarea } from './tarea.js';
 import { api } from './util.js';
 
-const VISTAS = ['dashboard', 'oficina', 'becarios', 'producto', 'modulos', 'tareas', 'espacio', 'apis', 'clientes', 'paneles', 'mockup', 'configuracion', 'conexiones', 'superadmin'];
+const VISTAS = ['dashboard', 'oficina', 'becarios', 'producto', 'modulos', 'tareas', 'espacio', 'apis', 'swagger', 'clientes', 'casatomas', 'paneles', 'mockup', 'configuracion', 'conexiones', 'superadmin'];
 // «Paneles» usa la misma vista que «Clientes», con sus propias secciones.
 const VISTA_DE = { paneles: 'clientes' };
-// La oficina, el tablero y el espacio ocupan la pantalla entera sin scroll de página; producto y becarios sí se desplazan.
-const FIJAS = new Set(['oficina', 'tareas', 'espacio']);
+// La oficina, el tablero, el espacio y el Swagger ocupan la pantalla entera sin scroll de página; producto y becarios sí se desplazan.
+const FIJAS = new Set(['oficina', 'tareas', 'espacio', 'swagger']);
 
 function mostrarVista() {
   // «#producto/chat»: la vista y, detrás de la barra, la subpestaña.
@@ -45,12 +46,19 @@ function mostrarVista() {
   }
   if (actual === 'conexiones') cargarConexiones();
   if (actual === 'apis') cargarApis();
+  // «APIs → Swagger»: la página de Swagger UI dentro del panel, cargada la primera vez que se abre.
+  if (actual === 'swagger') {
+    const marco = document.querySelector('[data-swagger]');
+    if (!marco.getAttribute('src')) marco.src = '/api-docs?embebido';
+  }
   if (actual === 'producto') mostrarSubpestana();
   // «#clientes/<id>/<sección>» o «#paneles/<id>/<sección>»: un cliente abierto.
   if (actual === 'clientes') {
     const [, id = '', seccion = ''] = partes;
     cargarClientes(base, id, seccion);
   }
+  // «#casatomas/<módulo>/<sección>»: los módulos propios de Casa Tomás.
+  if (actual === 'casatomas') cargarCasaTomas(partes[1] || '', partes[2] || '');
   // «#espacio/<id>»: la página abierta del espacio.
   if (actual === 'espacio') cargarEspacio(location.hash.slice(1).split('/')[1] || '');
   else salirDelEspacio();
@@ -107,6 +115,7 @@ iniciarBecarios();
 iniciarConexiones();
 iniciarEspacio();
 iniciarClientes();
+iniciarCasaTomas();
 iniciarApis();
 iniciarSuperadmin();
 cargarOficina();

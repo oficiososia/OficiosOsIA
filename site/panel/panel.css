@@ -792,6 +792,18 @@
   .pestanas__icono { width: 12px; height: 12px; }
   .panel-cabecera .brand svg { height: 16px; width: auto; }
 }
+/* Clientes tiene ocho subapartados: con él abierto se aprieta un poco más. Si aun así no cabe, se
+   puede desplazar (sin barra a la vista), para que ningún apartado quede fuera de alcance. */
+@media (min-width: 1025px) {
+  .pestanas { overflow-y: auto; scrollbar-width: none; }
+}
+@media (min-width: 1025px) and (max-width: 1599px) and (max-height: 900px) {
+  .pestanas:has(a[data-pestana="clientes/tickets"]:not([hidden])) a { padding-top: clamp(1px, 0.4vh, 4px); padding-bottom: clamp(1px, 0.35vh, 3px); gap: 1px; }
+  .pestanas:has(a[data-pestana="clientes/tickets"]:not([hidden])) a.pestanas__sub { padding-top: clamp(0px, 0.2vh, 2px); padding-bottom: clamp(0px, 0.2vh, 2px); }
+}
+@media (min-width: 1025px) and (max-width: 1599px) and (max-height: 640px) {
+  .pestanas:has(a[data-pestana="clientes/tickets"]:not([hidden])) .pestanas__icono { width: 10px; height: 10px; }
+}
 
 /* Ajustes → Superadmin de clientes */
 .superadmin__carga { display: flex; gap: 8px; align-items: center; flex: none; }
@@ -884,3 +896,10 @@
 @media (min-width: 1025px) and (max-height: 820px) {
   .panel--nube [data-vista="conexiones"] .vista__cabecera p { display: none; }
 }
+
+/* APIs → Swagger: la página de Swagger UI (/api-docs) ocupa lo que queda de pantalla. */
+.vista--swagger:not([hidden]) { display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; }
+.vista--swagger .vista__cabecera { padding-bottom: 10px; align-items: center; }
+.swagger__enlaces { display: flex; gap: 20px; }
+.swagger__marco { flex: 1; min-height: 70vh; width: 100%; border: 2px solid var(--linea); background: #fff; }
+@media (min-width: 900px) { .swagger__marco { min-height: 0; } }

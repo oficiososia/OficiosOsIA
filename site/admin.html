@@ -14,6 +14,11 @@
 <link rel="stylesheet" href="panel/panel.css">
 <link rel="stylesheet" href="panel/espacio.css">
 <link rel="stylesheet" href="panel/clientes.css">
+<link rel="stylesheet" href="panel/auditoria.css">
+<link rel="stylesheet" href="panel/gasto.css">
+<link rel="stylesheet" href="panel/clientes-web.css">
+<link rel="stylesheet" href="panel/resenas.css">
+<link rel="stylesheet" href="panel/casatomas.css">
 <script type="module" src="panel/app.js"></script>
 </head>
 <body class="panel">
@@ -33,6 +38,7 @@
       <a href="#tareas" data-pestana="tareas"><svg class="pestanas__icono" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="2" width="4" height="12"/><rect x="6" y="2" width="4" height="8"/><rect x="11" y="2" width="4" height="5"/></svg><span class="pestanas__num" aria-hidden="true">04</span><span class="texto-largo">Tareas</span><span class="texto-corto">Tareas</span></a>
       <a href="#espacio" data-pestana="espacio"><svg class="pestanas__icono" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="1" width="12" height="14"/><rect class="hueco" x="4" y="3" width="8" height="2"/><rect class="hueco" x="4" y="7" width="8" height="1"/><rect class="hueco" x="4" y="10" width="5" height="1"/></svg><span class="pestanas__num" aria-hidden="true">05</span><span class="texto-largo">Wiki</span><span class="texto-corto">Wiki</span></a>
       <a href="#apis" data-pestana="apis"><svg class="pestanas__icono" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="3" width="4" height="2"/><rect x="1" y="5" width="2" height="6"/><rect x="1" y="11" width="4" height="2"/><rect x="11" y="3" width="4" height="2"/><rect x="13" y="5" width="2" height="6"/><rect x="11" y="11" width="4" height="2"/><rect x="6" y="7" width="4" height="2"/></svg><span class="pestanas__num" aria-hidden="true">06</span><span class="texto-largo">APIs</span><span class="texto-corto">APIs</span></a>
+      <a href="#swagger" data-pestana="swagger" data-padre="apis" class="pestanas__sub"><span class="texto-largo">Swagger</span><span class="texto-corto">Swagger</span></a>
       <a href="#clientes" data-pestana="clientes"><svg class="pestanas__icono" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="5" width="6" height="10"/><rect class="hueco" x="2" y="7" width="1" height="1"/><rect class="hueco" x="4" y="7" width="1" height="1"/><rect class="hueco" x="2" y="10" width="1" height="1"/><rect class="hueco" x="4" y="10" width="1" height="1"/><rect x="8" y="1" width="7" height="14"/><rect class="hueco" x="10" y="3" width="1" height="2"/><rect class="hueco" x="12" y="3" width="1" height="2"/><rect class="hueco" x="10" y="7" width="1" height="2"/><rect class="hueco" x="12" y="7" width="1" height="2"/></svg><span class="pestanas__num" aria-hidden="true">07</span><span class="texto-largo">Clientes</span><span class="texto-corto">Clientes</span></a>
       <a href="#clientes//gasto" data-pestana="clientes/gasto" data-padre="clientes" class="pestanas__sub"><span class="texto-largo">Control de gasto</span><span class="texto-corto">Gasto</span></a>
       <a href="#clientes//informe" data-pestana="clientes/informe" data-padre="clientes" class="pestanas__sub"><span class="texto-largo">Informes</span><span class="texto-corto">Informes</span></a>
@@ -40,6 +46,8 @@
       <a href="#clientes//auditoria" data-pestana="clientes/auditoria" data-padre="clientes" class="pestanas__sub"><span class="texto-largo">Auditoría</span><span class="texto-corto">Auditoría</span></a>
       <a href="#clientes//trafico" data-pestana="clientes/trafico" data-padre="clientes" class="pestanas__sub"><span class="texto-largo">Tráfico web</span><span class="texto-corto">Tráfico</span></a>
       <a href="#clientes//resenas" data-pestana="clientes/resenas" data-padre="clientes" class="pestanas__sub"><span class="texto-largo">Reseñas</span><span class="texto-corto">Reseñas</span></a>
+      <a href="#clientes//tickets" data-pestana="clientes/tickets" data-padre="clientes" class="pestanas__sub"><span class="texto-largo">Tickets</span><span class="texto-corto">Tickets</span></a>
+      <a href="#casatomas" data-pestana="casatomas" data-padre="clientes" class="pestanas__sub"><span class="texto-largo">Casa Tomás</span><span class="texto-corto">C. Tomás</span></a>
       <a href="#paneles" data-pestana="paneles"><svg class="pestanas__icono" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="2" width="14" height="12"/><rect class="hueco" x="2" y="5" width="12" height="8"/><rect x="3" y="6" width="3" height="6"/><rect x="7" y="6" width="6" height="2"/><rect x="7" y="9" width="6" height="2"/></svg><span class="pestanas__num" aria-hidden="true">08</span><span class="texto-largo">Paneles</span><span class="texto-corto">Paneles</span></a>
       <a href="#paneles//usuarios" data-pestana="paneles/usuarios" data-padre="paneles" class="pestanas__sub"><span class="texto-largo">Usuarios</span><span class="texto-corto">Usuarios</span></a>
       <a href="#paneles//control" data-pestana="paneles/control" data-padre="paneles" class="pestanas__sub"><span class="texto-largo">Control paneles</span><span class="texto-corto">Control</span></a>
@@ -72,8 +80,9 @@
       <li><a class="acceso" href="#producto"><span class="acceso__num">03</span><h2>Producto</h2><p>Peticiones y chat con el equipo de producto.</p><span class="acceso__sub">Módulos</span></a></li>
       <li><a class="acceso" href="#tareas"><span class="acceso__num">04</span><h2>Tareas</h2><p>El tablero kanban de todos los proyectos.</p></a></li>
       <li><a class="acceso" href="#espacio"><span class="acceso__num">05</span><h2>Wiki</h2><p>Páginas, documentación e issues, por espacio.</p></a></li>
-      <li><a class="acceso" href="#apis"><span class="acceso__num">06</span><h2>APIs</h2><p>El gasto del mes en la API de Claude de cada cuenta.</p><span class="acceso__sub">Gasto Claude</span></a></li>
+      <li><a class="acceso" href="#apis"><span class="acceso__num">06</span><h2>APIs</h2><p>El gasto del mes en la API de Claude de cada cuenta y el Swagger de la API del panel.</p><span class="acceso__sub">Gasto Claude · Swagger</span></a></li>
       <li><a class="acceso" href="#clientes"><span class="acceso__num">07</span><h2>Clientes</h2><p>Gasto, informes, logs, auditoría, tráfico web y reseñas de cada cliente.</p></a></li>
+      <li><a class="acceso" href="#casatomas"><h2>Casa Tomás</h2><p>Su ecommerce, el asistente telefónico, los espacios y el bot de la web.</p></a></li>
       <li><a class="acceso" href="#paneles"><span class="acceso__num">08</span><h2>Paneles</h2><p>Los usuarios y el control de los paneles de cada cliente.</p></a></li>
       <li><a class="acceso" href="#mockup"><span class="acceso__num">09</span><h2>MockUp</h2><p>Maquetas y prototipos.</p><span class="acceso__sub">Próximamente</span></a></li>
       <li><a class="acceso" href="#configuracion"><span class="acceso__num">10</span><h2>Configuración</h2><p>Los ajustes del panel.</p><span class="acceso__sub">Nube · Superadmin de clientes</span></a></li>
@@ -102,6 +111,21 @@
     </div>
     <div class="avisos" data-avisos-apis></div>
     <ul class="clientes cuentas-api" data-cuentas-api aria-busy="true"><li class="cargando">Leyendo el gasto…</li></ul>
+  </section>
+
+  <section class="vista vista--swagger" data-vista="swagger" aria-labelledby="titulo-swagger" hidden>
+    <div class="vista__cabecera">
+      <div>
+        <p class="vista__eyebrow">06 · Integraciones</p>
+        <h1 id="titulo-swagger">Swagger de la API</h1>
+        <p>Todas las rutas de <code>/api</code>: qué hace cada una, qué recibe y qué devuelve. «Try it out» prueba contra producción con tu sesión.</p>
+      </div>
+      <div class="swagger__enlaces">
+        <a class="boton-texto" href="/openapi.json" download>openapi.json</a>
+        <a class="boton-texto" href="/api-docs" target="_blank" rel="noopener">Abrir aparte ↗</a>
+      </div>
+    </div>
+    <iframe class="swagger__marco" data-swagger title="Swagger de la API del panel" loading="lazy"></iframe>
   </section>
 
   <section class="vista" data-vista="configuracion" aria-labelledby="titulo-configuracion" hidden>
@@ -308,7 +332,7 @@
       <div>
         <p class="vista__eyebrow">10 · Configuración</p>
         <h1 id="titulo-superadmin">Superadmin de clientes</h1>
-        <p>El Supabase, el GitHub y el Vercel de cada cliente, aunque estén en cuentas ajenas. Las credenciales salen del <code>.env</code> de tu portátil: el navegador lo lee, los tokens se quedan solo en esta pestaña y <strong>no se guardan en ningún sitio</strong>. Al cerrar o recargar, se olvidan.</p>
+        <p>El Supabase, el GitHub y el Vercel de cada cliente, aunque estén en cuentas ajenas. Las credenciales salen del <code>.env</code> de tu portátil (el mismo que usan Clientes y Paneles): el navegador lo lee, los tokens se quedan solo en esta pestaña y <strong>no se guardan en ningún sitio</strong>. Al cerrar o recargar, se olvidan.</p>
       </div>
       <div class="superadmin__carga">
         <label class="btn btn--amber superadmin__elegir">Cargar .env<input type="file" data-env-archivo hidden></label>
@@ -325,6 +349,9 @@
         <h2>Cómo es el .env</h2>
         <p>Una línea por dato. Cada cliente lleva delante su prefijo y dos guiones bajos:</p>
         <pre class="superadmin__plantilla">CRISTALERIABV__NOMBRE="Cristalería BV"
+CRISTALERIABV__OFICINA="Cristalería BV"
+CRISTALERIABV__WEB=https://…
+CRISTALERIABV__ADMIN_URL=https://…
 CRISTALERIABV__SUPABASE_URL=https://xxxx.supabase.co
 CRISTALERIABV__SUPABASE_ACCESS_TOKEN=sbp_…
 CRISTALERIABV__GITHUB_REPO=cuenta/repo
@@ -334,9 +361,10 @@ CRISTALERIABV__VERCEL_TEAM=slug-o-team_…
 CRISTALERIABV__VERCEL_TOKEN=…
 CRISTALERIABV__STRIPE_SECRET_KEY=…</pre>
         <ol>
-          <li><strong>Supabase:</strong> <em>Personal Access Token</em> de su cuenta en supabase.com/dashboard/account/tokens.</li>
+          <li><strong>Supabase:</strong> <em>Personal Access Token</em> de su cuenta en supabase.com/dashboard/account/tokens. Con él el panel saca solo la clave secreta de su base para Clientes y Paneles (no hace falta copiarla).</li>
           <li><strong>GitHub:</strong> token <em>fine-grained</em> solo para su repo, con lectura y escritura en Contents y Pull requests.</li>
           <li><strong>Vercel:</strong> token de su cuenta en vercel.com/account/settings/tokens, limitado a su equipo.</li>
+          <li><strong>NOMBRE, OFICINA, WEB y ADMIN_URL</strong> son opcionales: cómo se llama, con qué oficina del panel va y los enlaces a su web y a su admin.</li>
           <li>Cualquier otra línea (Stripe, Resend…) sale como variable del .env y se puede subir a su Vercel con un clic.</li>
         </ol>
         <p>En el Mac el .env está oculto: en la ventana de elegir archivo pulsa <kbd>Cmd</kbd>+<kbd>Mayús</kbd>+<kbd>.</kbd> para verlo.</p>
@@ -351,11 +379,14 @@ CRISTALERIABV__STRIPE_SECRET_KEY=…</pre>
         <h1 id="titulo-clientes" data-clientes-titulo>Clientes</h1>
         <p data-clientes-texto>Control de gasto, informes, logs, auditoría, tráfico web y reseñas de cada cliente, desde un mismo sitio.</p>
       </div>
-      <button type="button" class="btn btn--amber" data-nuevo-cliente>＋ Cliente</button>
+      <div class="superadmin__carga">
+        <label class="btn btn--amber superadmin__elegir">Cargar .env<input type="file" data-env-clientes hidden></label>
+        <button type="button" class="btn btn--ghost" data-env-olvidar-clientes hidden>Olvidar</button>
+      </div>
     </div>
     <div class="avisos" data-avisos-clientes></div>
     <div data-clientes-lista>
-      <ul class="clientes" data-clientes aria-busy="true"><li class="cargando">Cargando clientes…</li></ul>
+      <ul class="clientes" data-clientes aria-busy="true"><li class="cargando">Cargando…</li></ul>
     </div>
     <div class="cliente" data-cliente hidden>
       <div class="cliente__cabeza">
@@ -363,13 +394,31 @@ CRISTALERIABV__STRIPE_SECRET_KEY=…</pre>
         <h2 class="cliente__nombre" data-cliente-nombre></h2>
         <div class="cliente__enlaces" data-cliente-enlaces></div>
         <div class="cliente__botones">
-          <button type="button" class="btn btn--ghost btn--mini" data-editar-cliente>Editar</button>
           <button type="button" class="btn btn--ghost btn--mini" data-recargar-cliente>Actualizar</button>
         </div>
       </div>
       <div class="subpestanas" role="tablist" aria-label="Secciones del cliente" data-subpestanas-cliente></div>
       <div class="cliente__cuerpo" role="tabpanel" data-cliente-cuerpo aria-live="polite"></div>
     </div>
+  </section>
+  <!-- Casa Tomás: sus módulos propios (antes en el Super Admin de su panel), con las credenciales del .env. -->
+  <section class="vista" data-vista="casatomas" aria-labelledby="titulo-casatomas" hidden>
+    <div class="vista__cabecera">
+      <div>
+        <p class="vista__eyebrow">07 · Clientes</p>
+        <h1 id="titulo-casatomas">Casa Tomás</h1>
+        <p>Ecommerce, asistente telefónico, espacios y bot de la web, directamente sobre su base de datos.</p>
+      </div>
+    </div>
+    <div class="avisos" data-avisos-casatomas></div>
+    <nav class="subpestanas ct-modulos" aria-label="Módulos de Casa Tomás" data-casatomas-modulos></nav>
+    <nav class="ct-chips ct-sub" aria-label="Secciones del módulo" data-casatomas-sub hidden></nav>
+    <div class="pronto" data-casatomas-sin-env hidden>
+      <p>Para trabajar con Casa Tomás, carga el <strong>.env</strong> de tu portátil (el mismo de Clientes y del Superadmin). No se sube a ningún sitio: se queda en esta pestaña.</p>
+      <p>Tiene que llevar <code>CASATOMAS__SUPABASE_URL</code> y <code>CASATOMAS__SUPABASE_ACCESS_TOKEN</code>.</p>
+      <label class="btn btn--amber">Cargar .env<input type="file" data-casatomas-env hidden></label>
+    </div>
+    <div class="cliente__cuerpo ct-cuerpo" data-casatomas-cuerpo aria-live="polite" hidden></div>
   </section>
   <!-- Espacio propio (sustituye a Notion y Linear): árbol de páginas a la izquierda y la página abierta a la derecha. -->
   <section class="vista vista--fija" data-vista="espacio" aria-label="Espacio" hidden>
@@ -386,6 +435,7 @@ CRISTALERIABV__STRIPE_SECRET_KEY=…</pre>
           <button type="button" class="boton-texto" data-crear="pagina">＋ Página</button>
           <button type="button" class="boton-texto" data-crear="base">＋ Base</button>
           <button type="button" class="boton-texto" data-crear="issues">＋ Issues</button>
+          <button type="button" class="boton-texto" data-crear="caja">＋ Caja fuerte</button>
         </div>
         <a href="#espacio/papelera" class="espacio__papelera">🗑 Papelera</a>
       </aside>
@@ -397,6 +447,14 @@ CRISTALERIABV__STRIPE_SECRET_KEY=…</pre>
     </div>
   </section>
 </main>
+
+<dialog class="dialogo dialogo--ancho ct-dialogo" data-dialogo-casatomas aria-labelledby="dialogo-casatomas-titulo">
+  <div class="dialogo__cabecera">
+    <h2 id="dialogo-casatomas-titulo" data-titulo></h2>
+    <button type="button" class="dialogo__cerrar" data-cerrar aria-label="Cerrar">×</button>
+  </div>
+  <div class="dialogo__cuerpo" data-cuerpo></div>
+</dialog>
 
 <dialog class="dialogo" data-dialogo-puesto aria-labelledby="dialogo-puesto-titulo">
   <div class="dialogo__cabecera">
@@ -596,32 +654,6 @@ CRISTALERIABV__STRIPE_SECRET_KEY=…</pre>
     <div class="dialogo__pie">
       <button type="button" class="btn btn--ghost" data-cerrar>Cancelar</button>
       <button type="submit" class="btn btn--amber" data-guardar-becario>Guardar</button>
-    </div>
-  </form>
-</dialog>
-<dialog class="dialogo" data-dialogo-cliente aria-labelledby="dialogo-cliente-titulo">
-  <form method="dialog" data-form-cliente>
-    <div class="dialogo__cabecera">
-      <h2 id="dialogo-cliente-titulo" data-titulo>Nuevo cliente</h2>
-      <button type="button" class="dialogo__cerrar" data-cerrar aria-label="Cerrar">×</button>
-    </div>
-    <div class="dialogo__cuerpo">
-      <input type="hidden" name="id">
-      <label class="campo">Nombre<input name="nombre" required maxlength="120" autocomplete="off" placeholder="Cristalería BV"></label>
-      <label class="campo">Oficina (opcional)<select name="proyectoId" data-oficinas-cliente><option value="">Sin oficina</option></select></label>
-      <label class="campo">URL de su Supabase<input name="supabaseUrl" type="url" required autocomplete="off" spellcheck="false" placeholder="https://xxxx.supabase.co"></label>
-      <label class="campo">Clave secreta de su Supabase<input name="clave" type="password" autocomplete="off" spellcheck="false" placeholder="sb_secret_… o la service_role (eyJ…)"></label>
-      <p class="dialogo__nota" data-nota-clave>Está en Supabase → Project Settings → API Keys. Se guarda cifrada y no vuelve a salir del servidor. Antes de guardar se comprueba que entra.</p>
-      <div class="campo-fila">
-        <label class="campo">Su web (opcional)<input name="web" type="url" autocomplete="off" placeholder="https://cristaleriabv.es"></label>
-        <label class="campo">Su admin (opcional)<input name="adminUrl" type="url" autocomplete="off" placeholder="https://admin.cristaleriabv.es"></label>
-      </div>
-      <p class="error" data-error-cliente role="alert" hidden></p>
-    </div>
-    <div class="dialogo__pie">
-      <button type="button" class="btn btn--ghost" data-borrar-cliente hidden>Quitar del panel</button>
-      <button type="button" class="btn btn--ghost" data-cerrar>Cancelar</button>
-      <button type="submit" class="btn btn--amber">Guardar cliente</button>
     </div>
   </form>
 </dialog>

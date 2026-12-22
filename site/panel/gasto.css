@@ -1,0 +1,51 @@
+/* Clientes › Control de gasto (site/panel/gasto.js). */
+.gasto { display: flex; flex-direction: column; gap: 14px; }
+.gasto__barra { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px 16px; flex-wrap: wrap; }
+.gasto__pestanas { display: flex; gap: 4px; flex-wrap: wrap; }
+.gasto__pestanas [role="tab"] { background: transparent; border: 2px solid var(--linea); color: var(--claro); padding: 6px 12px; font-size: 13px; cursor: pointer; }
+.gasto__pestanas [role="tab"]:hover { color: var(--ambar); }
+.gasto__pestanas [role="tab"]:focus-visible { outline: 2px solid var(--ambar); outline-offset: -2px; }
+.gasto__pestanas [role="tab"][aria-selected="true"] { border-color: var(--ambar); color: var(--ambar); background: var(--noche-2); }
+.gasto__herramientas, .gasto__rango, .gasto__cambio, .gasto__coste, .recibo__acciones-lineas, .recibo__pie { display: flex; align-items: flex-end; gap: 8px 10px; flex-wrap: wrap; }
+.gasto input, .gasto select { background: var(--noche); border: 2px solid var(--linea); color: var(--claro); padding: 6px 8px; font-size: 13px; border-radius: 0; }
+.gasto input:focus, .gasto select:focus { border-color: var(--ambar); outline: none; }
+.gasto__cambio { margin-top: 6px; }
+.gasto__cambio small { font-size: 12px; opacity: 0.7; padding-bottom: 8px; }
+.gasto__nota { flex: 1; min-width: 180px; }
+.gasto__nota input { width: 100%; }
+.gasto__cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin: 0 0 14px; }
+.gasto__cifras > div { border: 2px solid var(--linea); background: var(--noche-2); padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
+.gasto__cifras dt { font-size: 11px; opacity: 0.75; }
+.gasto__cifras dd { margin: 0; font-family: var(--font-display); font-size: 26px; font-weight: 700; color: var(--ambar); }
+.gasto__cifras dd.alerta, .gasto .alerta { color: var(--e-bloqueado); }
+.gasto__cifras small { font-size: 12px; opacity: 0.75; }
+.gasto .gasto__titulo { margin: 8px 0 0; font-size: 13px; font-weight: 500; opacity: 0.8; }
+.tabla-servicios td:nth-child(4) { min-width: 220px; }
+.gasto__metricas { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.gasto__metricas li { display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
+.gasto__metricas .gasto__medidor { display: block; height: 6px; background: linear-gradient(to right, var(--color) var(--ancho), var(--noche) var(--ancho)); border: 1px solid var(--linea); --color: #7fd18b; }
+.gasto__metricas .gasto__medidor--ambar { --color: var(--ambar); }
+.gasto__metricas .gasto__medidor--rojo { --color: #ff8a7a; }
+.gasto__quitados summary { cursor: pointer; font-size: 13px; opacity: 0.8; }
+.gasto__casilla { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.gasto__casilla input { width: auto; }
+.recibo { display: flex; flex-direction: column; gap: 14px; }
+.recibo__cabeza { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.recibo__cabeza h3 { margin: 0; font-family: var(--font-display); font-size: 20px; }
+.recibo__datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+.recibo__lineas input { width: 100%; min-width: 60px; }
+.recibo__lineas td:first-child { min-width: 240px; }
+.recibo__lineas td:nth-child(5) { white-space: nowrap; text-align: right; }
+.recibo__totales { display: flex; justify-content: flex-end; gap: 24px; margin: 0; flex-wrap: wrap; }
+.recibo__totales div { text-align: right; }
+.recibo__totales dt { font-size: 11px; opacity: 0.75; }
+.recibo__totales dd { margin: 0; font-size: 16px; }
+.recibo__totales strong { color: var(--ambar); font-size: 22px; }
+.recibo__pie { justify-content: flex-end; }
+@media (max-width: 640px) {
+  .gasto__barra { flex-direction: column; align-items: stretch; }
+  .gasto__cifras { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .gasto__cifras > div { padding: 8px 10px; }
+  .gasto__cifras dd { font-size: 18px; }
+  .recibo__totales { justify-content: space-between; gap: 12px; }
+}

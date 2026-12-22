@@ -60,10 +60,52 @@
 .informe__form input { background: var(--noche); border: 2px solid var(--linea); color: var(--claro); padding: 6px 8px; font: inherit; font-size: 13px; color-scheme: dark; }
 .ticket select { background: var(--noche); border: 2px solid var(--linea); color: var(--claro); padding: 4px 6px; font-size: 12px; }
 
+/* Paneles › Usuarios: la gestión de usuarios del admin de cada cliente. */
+.usuarios-cliente__barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
+.usuarios-cliente__cuenta { margin-left: auto; font-size: 12px; opacity: 0.7; }
+.usuarios-cliente__vista > .aviso { margin-bottom: 14px; }
+.usuarios-cliente__permisos { min-width: 220px; max-width: 420px; }
+.usuarios-cliente__acciones { white-space: nowrap; text-align: right; }
+.menu-usuario { display: inline-block; position: relative; }
+.menu-usuario summary { list-style: none; cursor: pointer; }
+.menu-usuario summary::-webkit-details-marker { display: none; }
+.menu-usuario__lista { position: absolute; right: 0; top: calc(100% + 4px); z-index: 5; min-width: 190px; display: flex; flex-direction: column; background: var(--noche); border: 2px solid var(--linea); }
+.menu-usuario__lista button { background: none; border: 0; border-bottom: 1px solid var(--linea); color: var(--claro); text-align: left; padding: 10px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+.menu-usuario__lista button:last-child { border-bottom: 0; }
+.menu-usuario__lista button:hover, .menu-usuario__lista button:focus-visible { background: var(--noche-2); color: var(--ambar); outline: none; }
+.menu-usuario__lista .peligro { color: #ff8a7a; }
+
+.permisos { display: flex; flex-direction: column; border: 2px solid var(--linea); }
+.permiso { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--linea); }
+.permiso:last-child { border-bottom: 0; }
+.permiso__nombre { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.permiso__nombre small { font-size: 11px; opacity: 0.65; line-height: 1.45; }
+.permiso__casillas { display: flex; gap: 14px; justify-content: flex-end; }
+.permiso__casilla { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; cursor: pointer; }
+.permiso__casilla input { width: 16px; height: 16px; accent-color: var(--ambar); }
+.campo__con-boton { display: flex; gap: 6px; }
+.campo__con-boton input { flex: 1; min-width: 0; }
+.presets { list-style: none; margin: 0; padding: 0; border: 2px solid var(--linea); }
+.presets li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; border-bottom: 1px solid var(--linea); }
+.presets li:last-child { border-bottom: 0; }
+.presets small { opacity: 0.7; }
+
 @media (max-width: 640px) {
   .clientes { grid-template-columns: 1fr; }
   .cliente__botones { margin-left: 0; }
   .cliente__cuerpo { padding: 12px; }
+  .permiso { grid-template-columns: 1fr; }
+  .permiso__casillas { justify-content: flex-start; }
+  .dialogo-usuarios .campo-fila { grid-template-columns: 1fr; }
+  /* La tabla de usuarios pasa a tarjetas: una por usuario, con sus datos en dos columnas. */
+  .usuarios-cliente thead { display: none; }
+  .usuarios-cliente, .usuarios-cliente tbody { display: block; }
+  .usuarios-cliente tr { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; padding: 12px 0; border-bottom: 1px solid var(--linea); }
+  .usuarios-cliente td { display: block; padding: 0; border: 0; }
+  .usuarios-cliente td:first-child, .usuarios-cliente .usuarios-cliente__permisos, .usuarios-cliente .usuarios-cliente__acciones { grid-column: 1 / -1; }
+  .usuarios-cliente td[data-etiqueta]::before { content: attr(data-etiqueta); display: block; font-size: 10px; opacity: 0.6; text-transform: uppercase; letter-spacing: 0.06em; }
+  .usuarios-cliente__permisos { min-width: 0; max-width: none; }
+  .usuarios-cliente__acciones { text-align: left; }
   .cliente [data-subpestanas-cliente] [role="tab"] { flex: none; padding: 10px 12px; }
 }
 
@@ -137,3 +179,44 @@
   .panel--apis .gasto-limite { margin-top: 8px; }
   .panel--apis .tabla-gasto th, .panel--apis .tabla-gasto td { padding: 3px 6px; }
 }
+
+/* Bandeja: los tickets de todos los clientes juntos. */
+.bandeja-tickets { grid-column: 1 / -1; list-style: none; display: flex; flex-direction: column; gap: 12px; }
+.bandeja-tickets__cabeza { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.bandeja-tickets__cabeza h2 { margin: 0; font-family: var(--font-display); font-size: 20px; flex: 1; }
+
+/* Paneles → Control paneles: módulos del admin de cada cliente con sus interruptores. */
+.control__resumen { margin: 0 0 6px; font-size: 13px; }
+.control__resumen strong { font-family: var(--font-display); font-size: 18px; color: var(--ambar); }
+.control__grupo { margin-top: 14px; }
+.control__grupo h4 { margin: 0 0 6px; font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.7; }
+.control__lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 8px; }
+.modulo-control { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; border: 1px solid var(--linea); background: var(--noche); padding: 10px 12px; }
+.modulo-control__texto { min-width: 0; flex: 1; }
+.modulo-control__texto p { margin: 2px 0 0; font-size: 12px; opacity: 0.75; }
+.modulo-control__texto .modulo-control__fijo { opacity: 0.6; font-style: italic; }
+.modulo-control__abrir { font-size: 11px; margin-left: 4px; color: var(--ambar); }
+.modulo-control__interruptores { display: flex; flex-direction: column; gap: 8px; flex: 0 0 210px; }
+.llave { position: relative; display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 12px; }
+.llave input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.llave__pista { position: relative; width: 34px; height: 18px; border: 2px solid var(--linea); background: var(--noche-2); flex-shrink: 0; }
+.llave__pista::after { content: ''; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; background: var(--claro); opacity: 0.5; transition: transform 0.15s; }
+.llave input:checked + .llave__pista { border-color: var(--ambar); }
+.llave input:checked + .llave__pista::after { transform: translateX(16px); background: var(--ambar); opacity: 1; }
+.llave input:focus-visible + .llave__pista { outline: 2px solid var(--ambar); outline-offset: 2px; }
+.llave input:disabled + .llave__pista { opacity: 0.4; }
+.llave__texto { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+.llave__texto small { opacity: 0.65; font-size: 11px; }
+@media (max-width: 640px) {
+  .modulo-control { flex-direction: column; }
+  .modulo-control__interruptores { flex: none; flex-direction: row; flex-wrap: wrap; gap: 8px 18px; }
+}
+
+/* Clientes → Redes sociales y Facturas (site/panel/modulos-cliente.js) */
+.modulos__fila { margin: 0 0 6px; font-size: 14px; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+.modulos__cifras { margin-top: 4px; }
+.modulos__desliza { overflow-x: auto; }
+.modulos__acciones { margin-top: 16px; flex-wrap: wrap; }
+.modulos__mensaje { margin: 10px 0 0; font-size: 13px; }
+.modulos .aviso { margin-top: 10px; }
+.modulos .cliente__nota code, .modulos .tabla-cliente code { font-size: 12px; }

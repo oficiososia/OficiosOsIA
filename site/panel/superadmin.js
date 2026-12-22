@@ -2,7 +2,7 @@
 // por cada cliente, se ve el estado de su Supabase, su GitHub y su Vercel y se actúa sobre ellos:
 // variables de Vercel, redesplegar, SQL y fusionar PRs. Los tokens viven solo en esta pestaña y
 // viajan, en cada petición, únicamente los del cliente con el que se trabaja.
-import { leerEnv } from './env.js';
+import { alCambiarEnv, cargarArchivoEnv, clientesEnv, ignoradasEnv, olvidarEnv } from './credenciales.js';
 import { api, enlace, escapar } from './util.js';
 
 const vista = document.querySelector('[data-vista="superadmin"]');
@@ -171,11 +171,11 @@ function pintarTodo() {
   pintarPestanas();
 }
 
-async function cargarTexto(texto, nombreArchivo) {
-  const { clientes: leidos, ignoradas } = leerEnv(texto);
+// El .env lo comparten todas las vistas (credenciales.js): se carga aquí, en Clientes o en Paneles.
+function alCargarEnv({ clientes: leidos, ignoradas, archivo: nombreArchivo }) {
   clientes = leidos.map((c) => ({ ...c, variables_env: c.variables, variables: null, estado: null, sql: null }));
   elegido = clientes[0]?.prefijo || '';
-  avisos.innerHTML = [
+  avisos.innerHTML = !clientes.length ? (nombreArchivo ? '' : '<div class="aviso">Credenciales olvidadas.</div>') : [
     `<div class="aviso">Cargado <strong>${escapar(nombreArchivo)}</strong>: ${clientes.length} cliente${clientes.length === 1 ? '' : 's'}. Solo está en esta pestaña.</div>`,
     ignoradas.length ? `<div class="aviso">Sin prefijo de cliente (no se usan): ${ignoradas.map(escapar).join(', ')}.</div>` : '',
   ].join('');
@@ -261,22 +261,18 @@ async function alEnviar(e) {
 }
 
 async function leerArchivo(file) {
-  if (!file) return;
-  if (file.size > 512 * 1024) {
-    avisos.innerHTML = '<div class="aviso">Ese archivo es demasiado grande para ser un .env.</div>';
-    return;
+  try {
+    await cargarArchivoEnv(file);
+  } catch (error) {
+    avisos.innerHTML = `<div class="aviso">${escapar(error.message)}</div>`;
   }
-  await cargarTexto(await file.text(), file.name);
 }
 
 export function iniciarSuperadmin() {
   archivo.addEventListener('change', () => { leerArchivo(archivo.files[0]); archivo.value = ''; });
-  olvidar.addEventListener('click', () => {
-    clientes = [];
-    elegido = '';
-    avisos.innerHTML = '<div class="aviso">Credenciales olvidadas.</div>';
-    pintarTodo();
-  });
+  olvidar.addEventListener('click', olvidarEnv);
+  alCambiarEnv(alCargarEnv);
+  if (clientesEnv().length) alCargarEnv({ clientes: clientesEnv(), ignoradas: ignoradasEnv(), archivo: '.env' });
   lista.addEventListener('click', alClic);
   lista.addEventListener('submit', alEnviar);
   pestanas.addEventListener('click', (e) => { const b = e.target.closest('[data-elegir]'); if (b) elegir(b.dataset.elegir); });

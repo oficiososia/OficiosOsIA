@@ -1,0 +1,1 @@
+import{a,b as f}from"/panel/informes/casatomas/trozo-DDO4KISF.js";import{l as o}from"/panel/informes/casatomas/trozo-76JE245Q.js";o();function c(e,r){let t=a(e);return isNaN(r)?f(e,NaN):(r&&t.setDate(t.getDate()+r),t)}export{c as a};
