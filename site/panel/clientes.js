@@ -7,6 +7,7 @@
 import { alCambiarEnv, cargarArchivoEnv, clienteEnv, clientesEnv, envCargado, olvidarEnv } from './credenciales.js';
 import { pintarUsuariosCliente } from './usuarios-cliente.js';
 import { iniciarAuditoria, pintarAuditoria } from './auditoria.js';
+import { desmontarInformes, pintarInformes } from './informes-cliente.js';
 import { api, enlace, escapar, normalizar } from './util.js';
 
 const vista = document.querySelector('[data-vista="clientes"]');
@@ -332,6 +333,7 @@ let ultimoInforme = null;
 async function cargarSeccion() {
   const { id, seccion } = actual;
   const yo = ++peticion;
+  desmontarInformes();
   vista.querySelectorAll('[data-sub-cliente]').forEach((b) => {
     const activa = b.dataset.subCliente === seccion;
     b.setAttribute('aria-selected', String(activa));
@@ -355,6 +357,11 @@ async function cargarSeccion() {
   cuerpo.setAttribute('aria-busy', 'true');
   cuerpo.innerHTML = '<p class="cargando">Leyendo su base de datos…</p>';
   try {
+    // Los informes de su Super Admin (Casa Tomás, Cristalería BV…), con su propio código.
+    if (seccion === 'informe') {
+      const opciones = { inicial: actual.informe, alElegir: (informe) => { actual.informe = informe; }, vigente: () => yo === peticion };
+      if (await pintarInformes(cuerpo, clienteEnv(id), opciones)) return;
+    }
     if (seccion === 'informe') {
       const mes = actual.mes || mesAnterior();
       const r = await pedir(id, 'informe', { mes });

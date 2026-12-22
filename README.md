@@ -58,6 +58,20 @@ Los departamentos y sus becarios por defecto están en `lib/becarios.js` (`DEPAR
 
 El equipo de producto está en `.claude/`. Hay tres agentes: `producto-po`, `producto-pm` y `producto-cto`. Los coordina el skill `/producto`, que lleva el formato de las tareas.
 
+## Informes de cada cliente (Clientes › Informes)
+
+En **Clientes › Informes** salen todos los informes que tiene hoy el Super Admin de cada cliente, con su vista previa en diapositivas, «Descargar PDF» y, los de tabla, «Descargar CSV»: los 11 de Casa Tomás (tráfico web, lo que hacen los clientes en la web, redes sociales, gasto por proveedor y por familia, vinos de facturas y carta, votación del vino favorito, costes, recibo mensual de Gestor Gasto, auditoría y cheques regalo) y los 2 de Cristalería BV (costes y auditoría). Arriba se elige el mes (o las fechas) y se queda al cambiar de informe; en el móvil los informes se eligen en un desplegable.
+
+No es una copia: es el **mismo código de informes de su admin** (registro, fuentes, modelos, diapositivas y PDF), empaquetado en `site/panel/informes/<cliente>/` con `scripts/informes.mjs`, así que las cifras y los PDF son idénticos a los de su Super Admin. Solo cambian la maqueta (`informes/comun/`) y por dónde salen las lecturas: cada consulta que haría su `supabase` va a `/api/clientes` (`accion: 'proxy'`, `lib/informes.js`) con las credenciales del .env, y el servidor la hace con su clave secreta. Solo se lee (tablas con GET y funciones); las funciones que exigen ser su super admin (auditoría, acciones web, cheques) se repiten como su super admin con la API de Supabase y su token `sbp_`, en una sola consulta y sin cambiar nada de su base. No hace falta ningún SQL ni credencial nueva: basta con `SUPABASE_URL` y `SUPABASE_ACCESS_TOKEN` de cada cliente en el .env. Un cliente sin paquete sigue viendo el resumen del mes de antes.
+
+Cuando cambien los informes en el admin de un cliente, se vuelve a empaquetar con una copia de su repositorio (con `npm ci` hecho) y se sube lo que sale:
+
+```bash
+node scripts/informes.mjs casatomas=../admin-casatomas cristaleriabv=../admin-cristaleriabv
+```
+
+`site/panel/informes/<cliente>/VERSION` dice de qué commit de su admin es cada paquete.
+
 ## Variables de entorno en Vercel
 
 Se configuran en Vercel → proyecto → Settings → Environment Variables, para **Production** y **Preview**. Ninguna va en el repositorio, porque es público.
