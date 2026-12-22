@@ -9,6 +9,7 @@ import { pintarUsuariosCliente } from './usuarios-cliente.js';
 import { iniciarAuditoria, pintarAuditoria } from './auditoria.js';
 import { desmontarInformes, pintarInformes } from './informes-cliente.js';
 import { api, enlace, escapar, normalizar } from './util.js';
+import { montarGasto } from './gasto.js';
 
 const vista = document.querySelector('[data-vista="clientes"]');
 const lista = vista.querySelector('[data-clientes]');
@@ -37,7 +38,7 @@ const GRUPOS = {
   },
 };
 // Secciones que aún no tienen contenido: se preparan cada una en su propia tarea.
-const PRONTO = { gasto: 'El control de gasto', resenas: 'Las reseñas' };
+const PRONTO = { resenas: 'Las reseñas' };
 const ESTADOS_TICKET = { nueva: 'Nueva', en_analisis: 'En análisis', aceptada: 'Aceptada', hecha: 'Hecha', descartada: 'Descartada' };
 const CLASE_TICKET = { nueva: 'pendiente', en_analisis: 'en-curso', aceptada: 'en-curso', hecha: 'hecha', descartada: 'descartada' };
 
@@ -352,6 +353,12 @@ async function cargarSeccion() {
   // La auditoría (filtros, páginas y «Deshacer») vive en auditoria.js.
   if (seccion === 'auditoria') {
     await pintarAuditoria(cuerpo, id);
+    return;
+  }
+  if (seccion === 'gasto') {
+    // Control de gasto: servicios, costes del mes, IA y recibos (site/panel/gasto.js).
+    montarGasto(cuerpo, (accion, extra) => pedir(id, accion, extra));
+    cuerpo.setAttribute('aria-busy', 'false');
     return;
   }
   cuerpo.setAttribute('aria-busy', 'true');
