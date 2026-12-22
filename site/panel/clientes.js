@@ -106,17 +106,19 @@ async function leerResumen(c) {
 }
 
 async function cargarLista(seccionPedida = '') {
+  const yo = ++peticion;
   lista.setAttribute('aria-busy', 'true');
   try {
     if (!datos) datos = await api('/api/clientes').catch(() => ({ proyectos: [] }));
+    if (yo !== peticion) return;
     pintarLista(seccionPedida);
     const pendientes = clientesEnv().filter((c) => !resumenes.has(c.prefijo));
     await Promise.all(pendientes.map(async (c) => {
       await leerResumen(c);
-      if (!contenedorLista.hidden) pintarLista(seccionPedida);
+      if (yo === peticion) pintarLista(seccionPedida);
     }));
   } finally {
-    lista.setAttribute('aria-busy', 'false');
+    if (yo === peticion) lista.setAttribute('aria-busy', 'false');
   }
 }
 
@@ -317,7 +319,7 @@ async function cargarSeccion() {
   }
   // La auditoría (filtros, páginas y «Deshacer») vive en auditoria.js.
   if (seccion === 'auditoria') {
-    await pintarAuditoria(cuerpo, id);
+    await pintarAuditoria(cuerpo, id, () => yo === peticion);
     return;
   }
   if (seccion === 'gasto') {
@@ -484,10 +486,11 @@ function descargarCsv() {
 // Al cargar u olvidar el .env (aquí, en Paneles o en Superadmin) se vuelve a pintar lo que se ve.
 function alCambiar() {
   resumenes.clear();
+  ticketsBandeja = null;
   if (vista.hidden) return;
   const { grupo, id, seccion } = actual;
   actual = { ...actual, id: null };
-  cargarClientes(grupo, id || '', id ? seccion : '');
+  cargarClientes(grupo, id || '', id || seccion === 'tickets' ? seccion : '');
 }
 
 async function leerArchivo(file) {

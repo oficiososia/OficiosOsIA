@@ -110,25 +110,29 @@ function pedir(accion, datos = {}) {
   return api('/api/clientes', { method: 'POST', body: { accion, credenciales: c.credenciales, ...datos } });
 }
 
+let vigente = () => true; // si se cambia de sección mientras carga, no se pinta encima
+
 async function cargar() {
   contenedor.setAttribute('aria-busy', 'true');
   const yo = estado;
+  const caduca = () => yo !== estado || !vigente();
   try {
     const r = await pedir('auditoria', estado.filtros);
-    if (yo !== estado) return;
+    if (caduca()) return;
     estado.datos = r.datos;
     if (r.datos) estado.filtros = { ...r.datos.filtros };
     pintar();
   } catch (error) {
-    if (yo !== estado) return;
+    if (caduca()) return;
     contenedor.innerHTML = `${estado.datos ? htmlFiltros(estado.datos.filtros, estado.datos.tablas) : ''}<div class="aviso"><strong>No se ha podido leer.</strong> ${escapar(error.message)}</div>`;
   } finally {
-    if (yo === estado) contenedor.setAttribute('aria-busy', 'false');
+    if (!caduca()) contenedor.setAttribute('aria-busy', 'false');
   }
 }
 
 // Lo llama clientes.js al abrir «Auditoría» de un cliente.
-export function pintarAuditoria(elemento, id) {
+export function pintarAuditoria(elemento, id, sigueAbierta = () => true) {
+  vigente = sigueAbierta;
   contenedor = elemento;
   const mismoCliente = estado.id === id;
   estado = { id, filtros: mismoCliente ? estado.filtros : {}, datos: null };

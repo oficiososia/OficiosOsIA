@@ -31,7 +31,11 @@ const precioServicio = (s) => {
   return `${cifra(s.precio_mensual)} ${s.moneda} al mes${s.ciclo === 'por_uso' ? ' + uso' : ''}`;
 };
 
-export function montarGasto(contenedor, pedir, { pestana = 'resumen' } = {}) {
+export function montarGasto(anfitrion, pedir, { pestana = 'resumen' } = {}) {
+  // Raíz propia: el contenedor de la ficha se reutiliza entre secciones y clientes, y los eventos
+  // de un cliente no pueden seguir vivos cuando ya se está mirando otro.
+  const contenedor = document.createElement('div');
+  anfitrion.replaceChildren(contenedor);
   const estado = { pestana: PESTANAS.some(([p]) => p === pestana) ? pestana : 'resumen', mes: mesActual(), datos: null, ia: null, recibos: null, editando: null, abierta: null };
   let turno = 0;
 
