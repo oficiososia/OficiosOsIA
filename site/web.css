@@ -271,18 +271,16 @@ input, textarea, button { font: inherit; }
 .js .chat { opacity: 0; transform: translateY(30px) rotate(1.5deg); animation: subir .9s var(--ease) .35s forwards; }
 @keyframes subir { to { opacity: 1; transform: none; } }
 
-/* Chat que se va escribiendo */
-.js .chat .msg { opacity: 0; transform: translateY(8px) scale(.98); transition: opacity .4s ease, transform .4s var(--ease); }
+/* Chat que se va escribiendo. Cada mensaje ocupa su sitio desde el principio (solo cambia la opacidad),
+   y los puntos de «escribiendo…» se pintan dentro del propio hueco del mensaje: el chat nunca cambia de alto. */
+.js .chat .msg { position: relative; opacity: 0; transform: translateY(6px); transition: opacity .35s ease, transform .4s var(--ease), color .25s ease; }
+.js .chat .msg.is-typing { opacity: 1; transform: none; color: transparent; }
+.js .chat .msg.is-typing::after { content: ""; position: absolute; left: 14px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; color: var(--claro); background: currentColor; box-shadow: 10px 0 0 currentColor, 20px 0 0 currentColor; animation: puntos 1s infinite; }
+.js .chat .msg--out.is-typing::after { left: auto; right: 34px; color: var(--noche); }
 .js .chat .msg.is-in { opacity: 1; transform: none; }
 .js .chat .chat__foot { opacity: 0; transition: opacity .5s ease; }
 .js .chat .chat__foot.is-in { opacity: .8; }
-.typing { align-self: flex-start; display: none; gap: 4px; padding: 12px 14px; background: var(--noche); border: 1px solid var(--linea); }
-.typing.out { align-self: flex-end; background: var(--ambar); border-color: var(--ambar); }
-.typing.is-on { display: inline-flex; }
-.typing i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .4; animation: punto 1s infinite; }
-.typing.out i { color: var(--noche); }
-.typing i:nth-child(2) { animation-delay: .15s; } .typing i:nth-child(3) { animation-delay: .3s; }
-@keyframes punto { 0%, 60%, 100% { opacity: .3; transform: none; } 30% { opacity: 1; transform: translateY(-3px); } }
+@keyframes puntos { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
 .dot { animation: latido 2s infinite; }
 @keyframes latido { 0% { box-shadow: 0 0 0 0 rgba(62,207,110,.6); } 70% { box-shadow: 0 0 0 8px rgba(62,207,110,0); } 100% { box-shadow: 0 0 0 0 rgba(62,207,110,0); } }
 
@@ -353,6 +351,10 @@ input, textarea, button { font: inherit; }
 .steps.stack .step:hover { background: inherit; }
 .steps.stack .step:nth-child(odd):hover { background: var(--noche); }
 .steps.stack .step:nth-child(even):hover { background: #fff; }
+@media (max-width: 900px), (hover: none) {
+  /* En el móvil las tarjetas se apilan sin encogerse: solo se oscurece un poco la de debajo. */
+  .steps.stack .step { transform: none !important; }
+}
 @media (max-width: 640px) {
   .steps.stack { gap: 16px; }
   .steps.stack .step { grid-template-columns: 1fr; min-height: 0; padding: 22px; row-gap: 10px; top: calc(var(--top-h, 64px) + 12px + var(--i, 0) * 10px); font-size: 14px; }
