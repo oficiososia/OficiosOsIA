@@ -4,6 +4,7 @@
 -- Todo vive en una tabla, como en Notion: cada cosa es una «página».
 --   tipo 'pagina' → documento con bloques (contenido).
 --   tipo 'base'   → base de datos: su esquema (propiedades y vistas) va en «esquema».
+--   tipo 'caja'   → caja fuerte: su contenido va cifrado en «caja» (ver sql/caja-fuerte.sql).
 --   Las filas de una base son páginas con base_id = la base y sus valores en «propiedades».
 --   Una base con «prefijo» (p. ej. OSI) numera sus filas: OSI-1, OSI-2… (issues tipo Linear).
 -- El panel entra con la clave secreta (service_role) desde las funciones de Vercel; la RLS
@@ -13,7 +14,7 @@ create extension if not exists pgcrypto;
 
 create table if not exists public.espacio_paginas (
   id              uuid primary key default gen_random_uuid(),
-  tipo            text not null default 'pagina' check (tipo in ('pagina', 'base')),
+  tipo            text not null default 'pagina' check (tipo in ('pagina', 'base', 'caja')),
   padre_id        uuid references public.espacio_paginas(id) on delete cascade,
   base_id         uuid references public.espacio_paginas(id) on delete cascade,
   titulo          text not null default '' check (char_length(titulo) <= 300),
@@ -21,6 +22,7 @@ create table if not exists public.espacio_paginas (
   contenido       jsonb not null default '[]'::jsonb,
   esquema         jsonb,
   propiedades     jsonb not null default '{}'::jsonb,
+  caja            jsonb,
   numero          integer,
   orden           double precision not null default 0,
   archivada       boolean not null default false,
@@ -30,6 +32,17 @@ create table if not exists public.espacio_paginas (
   creada_en       timestamptz not null default now(),
   editada_en      timestamptz not null default now(),
   constraint espacio_base_es_base check (base_id is null or padre_id = base_id)
+);
+
+-- Bases creadas antes de la caja fuerte: se pone al día (no hace nada si ya lo está).
+alter table public.espacio_paginas add column if not exists caja jsonb;
+alter table public.espacio_paginas drop constraint if exists espacio_paginas_tipo_check;
+alter table public.espacio_paginas add constraint espacio_paginas_tipo_check check (tipo in ('pagina', 'base', 'caja'));
+alter table public.espacio_paginas drop constraint if exists espacio_caja_cifrada;
+alter table public.espacio_paginas add constraint espacio_caja_cifrada check (
+  (tipo = 'caja' and contenido = '[]'::jsonb and esquema is null and base_id is null
+     and (caja is null or (caja->>'v' = '1' and caja ? 'datos' and caja ? 'clave' and caja ? 'iv')))
+  or (tipo <> 'caja' and caja is null)
 );
 
 create index if not exists espacio_paginas_padre on public.espacio_paginas (padre_id, orden) where base_id is null;
@@ -88,3 +101,5 @@ alter table public.espacio_paginas enable row level security;
 alter table public.espacio_comentarios enable row level security;
 revoke all on public.espacio_paginas, public.espacio_comentarios from anon, authenticated;
 grant all on public.espacio_paginas, public.espacio_comentarios to service_role;
+
+-- La caja fuerte (tipo 'caja') tiene además sus propias reglas: ver sql/caja-fuerte.sql.
