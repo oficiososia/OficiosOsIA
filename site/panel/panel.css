@@ -901,5 +901,5 @@
 .vista--swagger:not([hidden]) { display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; }
 .vista--swagger .vista__cabecera { padding-bottom: 10px; align-items: center; }
 .swagger__enlaces { display: flex; gap: 20px; }
-.swagger__marco { flex: 1; min-height: 70vh; width: 100%; border: 2px solid var(--linea); background: #fff; }
+.swagger__marco { flex: 1; min-height: 70vh; width: 100%; border: 2px solid var(--linea); background: var(--noche); }
 @media (min-width: 900px) { .swagger__marco { min-height: 0; } }
