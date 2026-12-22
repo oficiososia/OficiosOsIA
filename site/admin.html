@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="panel/gasto.css">
 <link rel="stylesheet" href="panel/clientes-web.css">
 <link rel="stylesheet" href="panel/resenas.css">
+<link rel="stylesheet" href="panel/casatomas.css">
 <script type="module" src="panel/app.js"></script>
 </head>
 <body class="panel">
@@ -45,6 +46,7 @@
       <a href="#clientes//trafico" data-pestana="clientes/trafico" data-padre="clientes" class="pestanas__sub"><span class="texto-largo">Tráfico web</span><span class="texto-corto">Tráfico</span></a>
       <a href="#clientes//resenas" data-pestana="clientes/resenas" data-padre="clientes" class="pestanas__sub"><span class="texto-largo">Reseñas</span><span class="texto-corto">Reseñas</span></a>
       <a href="#clientes//tickets" data-pestana="clientes/tickets" data-padre="clientes" class="pestanas__sub"><span class="texto-largo">Tickets</span><span class="texto-corto">Tickets</span></a>
+      <a href="#casatomas" data-pestana="casatomas" data-padre="clientes" class="pestanas__sub"><span class="texto-largo">Casa Tomás</span><span class="texto-corto">C. Tomás</span></a>
       <a href="#paneles" data-pestana="paneles"><svg class="pestanas__icono" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="2" width="14" height="12"/><rect class="hueco" x="2" y="5" width="12" height="8"/><rect x="3" y="6" width="3" height="6"/><rect x="7" y="6" width="6" height="2"/><rect x="7" y="9" width="6" height="2"/></svg><span class="pestanas__num" aria-hidden="true">08</span><span class="texto-largo">Paneles</span><span class="texto-corto">Paneles</span></a>
       <a href="#paneles//usuarios" data-pestana="paneles/usuarios" data-padre="paneles" class="pestanas__sub"><span class="texto-largo">Usuarios</span><span class="texto-corto">Usuarios</span></a>
       <a href="#paneles//control" data-pestana="paneles/control" data-padre="paneles" class="pestanas__sub"><span class="texto-largo">Control paneles</span><span class="texto-corto">Control</span></a>
@@ -79,6 +81,7 @@
       <li><a class="acceso" href="#espacio"><span class="acceso__num">05</span><h2>Wiki</h2><p>Páginas, documentación e issues, por espacio.</p></a></li>
       <li><a class="acceso" href="#apis"><span class="acceso__num">06</span><h2>APIs</h2><p>El gasto del mes en la API de Claude de cada cuenta.</p><span class="acceso__sub">Gasto Claude</span></a></li>
       <li><a class="acceso" href="#clientes"><span class="acceso__num">07</span><h2>Clientes</h2><p>Gasto, informes, logs, auditoría, tráfico web y reseñas de cada cliente.</p></a></li>
+      <li><a class="acceso" href="#casatomas"><h2>Casa Tomás</h2><p>Su ecommerce, el asistente telefónico, los espacios y el bot de la web.</p></a></li>
       <li><a class="acceso" href="#paneles"><span class="acceso__num">08</span><h2>Paneles</h2><p>Los usuarios y el control de los paneles de cada cliente.</p></a></li>
       <li><a class="acceso" href="#mockup"><span class="acceso__num">09</span><h2>MockUp</h2><p>Maquetas y prototipos.</p><span class="acceso__sub">Próximamente</span></a></li>
       <li><a class="acceso" href="#configuracion"><span class="acceso__num">10</span><h2>Configuración</h2><p>Los ajustes del panel.</p><span class="acceso__sub">Nube · Superadmin de clientes</span></a></li>
@@ -382,6 +385,25 @@ CRISTALERIABV__STRIPE_SECRET_KEY=…</pre>
       <div class="cliente__cuerpo" role="tabpanel" data-cliente-cuerpo aria-live="polite"></div>
     </div>
   </section>
+  <!-- Casa Tomás: sus módulos propios (antes en el Super Admin de su panel), con las credenciales del .env. -->
+  <section class="vista" data-vista="casatomas" aria-labelledby="titulo-casatomas" hidden>
+    <div class="vista__cabecera">
+      <div>
+        <p class="vista__eyebrow">07 · Clientes</p>
+        <h1 id="titulo-casatomas">Casa Tomás</h1>
+        <p>Ecommerce, asistente telefónico, espacios y bot de la web, directamente sobre su base de datos.</p>
+      </div>
+    </div>
+    <div class="avisos" data-avisos-casatomas></div>
+    <nav class="subpestanas ct-modulos" aria-label="Módulos de Casa Tomás" data-casatomas-modulos></nav>
+    <nav class="ct-chips ct-sub" aria-label="Secciones del módulo" data-casatomas-sub hidden></nav>
+    <div class="pronto" data-casatomas-sin-env hidden>
+      <p>Para trabajar con Casa Tomás, carga el <strong>.env</strong> de tu portátil (el mismo de Clientes y del Superadmin). No se sube a ningún sitio: se queda en esta pestaña.</p>
+      <p>Tiene que llevar <code>CASATOMAS__SUPABASE_URL</code> y <code>CASATOMAS__SUPABASE_ACCESS_TOKEN</code>.</p>
+      <label class="btn btn--amber">Cargar .env<input type="file" data-casatomas-env hidden></label>
+    </div>
+    <div class="cliente__cuerpo ct-cuerpo" data-casatomas-cuerpo aria-live="polite" hidden></div>
+  </section>
   <!-- Espacio propio (sustituye a Notion y Linear): árbol de páginas a la izquierda y la página abierta a la derecha. -->
   <section class="vista vista--fija" data-vista="espacio" aria-label="Espacio" hidden>
     <div class="espacio">
@@ -408,6 +430,14 @@ CRISTALERIABV__STRIPE_SECRET_KEY=…</pre>
     </div>
   </section>
 </main>
+
+<dialog class="dialogo dialogo--ancho ct-dialogo" data-dialogo-casatomas aria-labelledby="dialogo-casatomas-titulo">
+  <div class="dialogo__cabecera">
+    <h2 id="dialogo-casatomas-titulo" data-titulo></h2>
+    <button type="button" class="dialogo__cerrar" data-cerrar aria-label="Cerrar">×</button>
+  </div>
+  <div class="dialogo__cuerpo" data-cuerpo></div>
+</dialog>
 
 <dialog class="dialogo" data-dialogo-puesto aria-labelledby="dialogo-puesto-titulo">
   <div class="dialogo__cabecera">
