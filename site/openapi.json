@@ -2955,6 +2955,409 @@
           }
         }
       }
+    },
+    "/api/gastos": {
+      "get": {
+        "tags": [
+          "Clientes"
+        ],
+        "summary": "Gasto de OficiosOsIA y Nexo",
+        "operationId": "leerGastosPropios",
+        "description": "Lo apuntado a mano más lo gastado este mes en la API de Claude por la cuenta que se llame como el proyecto.",
+        "responses": {
+          "200": {
+            "description": "El gasto del mes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "disponible": {
+                      "type": "boolean",
+                      "description": "false si falta crear la tabla (sql/gastos-propios.sql)."
+                    },
+                    "proyectos": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "enum": [
+                              "oficiososia",
+                              "nexo"
+                            ]
+                          },
+                          "nombre": {
+                            "type": "string"
+                          },
+                          "gasto": {
+                            "type": "object",
+                            "description": "Lo del mes en euros: totalEur, diferenciaEur y servicios."
+                          },
+                          "avisoClaude": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "apuntados": {
+                            "type": "array",
+                            "items": {
+                              "type": "object"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SinSesion"
+          },
+          "405": {
+            "$ref": "#/components/responses/Metodo"
+          },
+          "502": {
+            "$ref": "#/components/responses/Fallo"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Clientes"
+        ],
+        "summary": "Apuntar un gasto propio",
+        "operationId": "apuntarGastoPropio",
+        "description": "Cuenta desde el mes en curso.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "proyecto",
+                  "nombre",
+                  "importe",
+                  "moneda",
+                  "ciclo"
+                ],
+                "properties": {
+                  "proyecto": {
+                    "type": "string",
+                    "enum": [
+                      "oficiososia",
+                      "nexo"
+                    ]
+                  },
+                  "nombre": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "importe": {
+                    "type": [
+                      "number",
+                      "string"
+                    ]
+                  },
+                  "moneda": {
+                    "type": "string",
+                    "enum": [
+                      "EUR",
+                      "USD"
+                    ]
+                  },
+                  "ciclo": {
+                    "type": "string",
+                    "enum": [
+                      "mensual",
+                      "anual",
+                      "puntual"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Apuntado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "disponible": {
+                      "type": "boolean",
+                      "description": "false si falta crear la tabla (sql/gastos-propios.sql)."
+                    },
+                    "proyectos": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "enum": [
+                              "oficiososia",
+                              "nexo"
+                            ]
+                          },
+                          "nombre": {
+                            "type": "string"
+                          },
+                          "gasto": {
+                            "type": "object",
+                            "description": "Lo del mes en euros: totalEur, diferenciaEur y servicios."
+                          },
+                          "avisoClaude": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "apuntados": {
+                            "type": "array",
+                            "items": {
+                              "type": "object"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Peticion"
+          },
+          "401": {
+            "$ref": "#/components/responses/SinSesion"
+          },
+          "405": {
+            "$ref": "#/components/responses/Metodo"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "502": {
+            "$ref": "#/components/responses/Fallo"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Clientes"
+        ],
+        "summary": "Dar de baja un gasto propio",
+        "operationId": "darDeBajaGastoPropio",
+        "description": "Este mes todavía cuenta; desde el que viene, no.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "id"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "De baja.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "disponible": {
+                      "type": "boolean",
+                      "description": "false si falta crear la tabla (sql/gastos-propios.sql)."
+                    },
+                    "proyectos": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "enum": [
+                              "oficiososia",
+                              "nexo"
+                            ]
+                          },
+                          "nombre": {
+                            "type": "string"
+                          },
+                          "gasto": {
+                            "type": "object",
+                            "description": "Lo del mes en euros: totalEur, diferenciaEur y servicios."
+                          },
+                          "avisoClaude": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "apuntados": {
+                            "type": "array",
+                            "items": {
+                              "type": "object"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Peticion"
+          },
+          "401": {
+            "$ref": "#/components/responses/SinSesion"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Metodo"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "502": {
+            "$ref": "#/components/responses/Fallo"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Clientes"
+        ],
+        "summary": "Borrar un gasto propio",
+        "operationId": "borrarGastoPropio",
+        "description": "Lo quita también de los meses pasados.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "id"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Borrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "disponible": {
+                      "type": "boolean",
+                      "description": "false si falta crear la tabla (sql/gastos-propios.sql)."
+                    },
+                    "proyectos": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "enum": [
+                              "oficiososia",
+                              "nexo"
+                            ]
+                          },
+                          "nombre": {
+                            "type": "string"
+                          },
+                          "gasto": {
+                            "type": "object",
+                            "description": "Lo del mes en euros: totalEur, diferenciaEur y servicios."
+                          },
+                          "avisoClaude": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "apuntados": {
+                            "type": "array",
+                            "items": {
+                              "type": "object"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Peticion"
+          },
+          "401": {
+            "$ref": "#/components/responses/SinSesion"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Metodo"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "502": {
+            "$ref": "#/components/responses/Fallo"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
     }
   },
   "components": {

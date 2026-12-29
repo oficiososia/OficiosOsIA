@@ -10,7 +10,7 @@ import { iniciarAuditoria, pintarAuditoria } from './auditoria.js';
 import { desmontarInformes, pintarInformes } from './informes-cliente.js';
 import { abrirLogs, abrirTraficoWeb } from './clientes-web.js';
 import { montarResenas } from './resenas.js';
-import { APARTADOS, htmlPortada } from './portada-clientes.js';
+import { APARTADOS, faviconCargado, faviconFallido, htmlPortada } from './portada-clientes.js';
 import { olvidarModulos, pintarModulo } from './modulos-cliente.js';
 import { api, enlace, escapar, normalizar } from './util.js';
 import { montarGasto } from './gasto.js';
@@ -48,6 +48,7 @@ const CLASE_TICKET = { nueva: 'pendiente', en_analisis: 'en-curso', aceptada: 'e
 let datos = null; // { proyectos } del panel, para enlazar cada cliente con su oficina
 const resumenes = new Map(); // prefijo → { resumen } o { error } (tarjetas de Paneles)
 const portadas = new Map(); // prefijo → { portada, leida } o { error } (tarjetas de Clientes)
+let propios = null; // lo que gastan OficiosOsIA y Nexo (/api/gastos), para Control de gasto
 const PORTADA_VALE = 60000; // al volver a la portada, lo leído hace más de un minuto se vuelve a pedir
 let actual = { grupo: 'clientes', id: null, seccion: 'gasto' };
 let ultimoId = '';
@@ -95,6 +96,21 @@ function marcarPortada(activa) {
   cabecera.classList.toggle('vista__cabecera--oculta', actual.grupo === 'clientes' && envCargado());
 }
 
+// Repintar no puede borrar un gasto a medio escribir: devuelve la función que lo repone.
+function guardarEscrito() {
+  const form = [...lista.querySelectorAll('[data-form-gasto]')].find((f) => f.closest('details').open);
+  if (!form) return () => {};
+  const valores = Object.fromEntries(new FormData(form));
+  const foco = form.contains(document.activeElement) ? document.activeElement.name : '';
+  return () => {
+    const nuevo = lista.querySelector(`[data-form-gasto="${form.dataset.formGasto}"]`);
+    if (!nuevo) return;
+    nuevo.closest('details').open = true;
+    Object.entries(valores).forEach(([k, v]) => { nuevo.elements[k].value = v; });
+    if (foco) nuevo.elements[foco].focus();
+  };
+}
+
 function pintarLista(seccionPedida = '') {
   const { grupo } = actual;
   const conf = GRUPOS[grupo];
@@ -104,9 +120,11 @@ function pintarLista(seccionPedida = '') {
   olvidar.hidden = !clientes.length;
   marcarPortada(grupo === 'clientes' && clientes.length > 0);
   avisos.innerHTML = clientes.length && seccionPedida && grupo === 'paneles' ? `<div class="aviso">Elige un cliente para ver <strong>${escapar(nombre)}</strong>.</div>` : '';
+  const escrito = guardarEscrito();
   lista.innerHTML = clientes.length
-    ? grupo === 'clientes' ? htmlPortada(clientes, portadas, seccion) : clientes.map((c) => htmlTarjeta(c, grupo, seccion)).join('')
+    ? grupo === 'clientes' ? htmlPortada(clientes, portadas, seccion, propios) : clientes.map((c) => htmlTarjeta(c, grupo, seccion)).join('')
     : `<li class="aviso">${ayudaEnv}</li>`;
+  escrito();
   // En el móvil los apartados van en una tira que se desliza: el abierto tiene que verse.
   const tira = lista.querySelector('.portada__apartados');
   const abierto = tira?.querySelector('[aria-current]');
@@ -119,6 +137,25 @@ async function leerPortada(c) {
   } catch (error) {
     portadas.set(c.prefijo, { error: error.message });
   }
+}
+
+async function leerPropios() {
+  try {
+    propios = { ...await api('/api/gastos'), leida: Date.now() };
+  } catch (error) {
+    propios = { fallo: error.message };
+  }
+}
+
+// Apuntar, dar de baja o borrar un gasto propio; la respuesta trae todo ya actualizado.
+async function cambiarPropio(proyecto, method, body) {
+  try {
+    propios = { ...await api('/api/gastos', { method, body }), leida: Date.now(), editando: proyecto };
+    if (method === 'POST') lista.querySelector(`[data-form-gasto="${proyecto}"]`)?.reset();
+  } catch (error) {
+    propios = { ...propios, editando: proyecto, error: error.message };
+  }
+  if (actual.grupo === 'clientes' && !actual.id && actual.seccion === 'gasto') pintarLista('gasto');
 }
 
 async function leerResumen(c) {
@@ -138,8 +175,10 @@ async function cargarLista(seccionPedida = '') {
     pintarLista(seccionPedida);
     const enPortada = actual.grupo === 'clientes';
     const pendientes = clientesEnv().filter((c) => (enPortada ? !(Date.now() - portadas.get(c.prefijo)?.leida < PORTADA_VALE) : !resumenes.has(c.prefijo)));
-    await Promise.all(pendientes.map(async (c) => {
-      await (enPortada ? leerPortada(c) : leerResumen(c));
+    const leer = pendientes.map((c) => () => (enPortada ? leerPortada(c) : leerResumen(c)));
+    if (enPortada && envCargado() && seccionPedida === 'gasto' && !(Date.now() - propios?.leida < PORTADA_VALE)) leer.push(leerPropios);
+    await Promise.all(leer.map(async (hacer) => {
+      await hacer();
       if (yo === peticion) pintarLista(seccionPedida);
     }));
   } finally {
@@ -569,10 +608,28 @@ export function iniciarClientes() {
     if (e.target.matches('[data-estado-ticket]')) cambiarEstadoTicket(e.target);
     if (e.target.matches('[data-filtro-bandeja]')) { filtroBandeja = e.target.value; pintarBandeja(); }
   });
+  // «load» y «error» no burbujean: se escuchan en la captura.
+  lista.addEventListener('load', (e) => { if (e.target.matches?.('img[data-favicon]')) faviconCargado(e.target); }, true);
+  lista.addEventListener('error', (e) => { if (e.target.matches?.('img[data-favicon]')) faviconFallido(e.target); }, true);
+  lista.addEventListener('submit', (e) => {
+    if (!e.target.matches('[data-form-gasto]')) return;
+    e.preventDefault();
+    const boton = e.target.querySelector('[type="submit"]');
+    if (boton.disabled) return;
+    boton.disabled = true;
+    const proyecto = e.target.dataset.formGasto;
+    cambiarPropio(proyecto, 'POST', { proyecto, ...Object.fromEntries(new FormData(e.target)) });
+  });
   lista.addEventListener('click', (e) => {
+    const gasto = e.target.closest('[data-gasto-baja], [data-gasto-borrar]');
+    if (gasto) {
+      gasto.disabled = true;
+      const { gastoBaja, gastoBorrar } = gasto.dataset;
+      cambiarPropio(gasto.closest('[data-editor]').dataset.editor, gastoBaja ? 'PATCH' : 'DELETE', { id: gastoBaja || gastoBorrar });
+    }
     if (e.target.closest('[data-recargar-bandeja]')) cargarBandeja();
     const accion = e.target.closest('[data-portada]')?.dataset.portada;
-    if (accion === 'actualizar') { portadas.clear(); cargarLista(actual.seccion); }
+    if (accion === 'actualizar') { portadas.clear(); propios = null; cargarLista(actual.seccion); }
     if (accion === 'cargar') archivoEnv.click();
     if (accion === 'olvidar') olvidarEnv();
   });

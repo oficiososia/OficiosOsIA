@@ -2,9 +2,16 @@
 // tarjeta por cliente ya abierta; pulsar su cabecera la pliega. Los datos llegan de /api/clientes
 // (acción «portada», lib/portada-cliente.js).
 import { textoMovimiento } from './auditoria.js';
-import { escapar, normalizar } from './util.js';
+import { enlace, escapar, normalizar } from './util.js';
 
-const LOGOS = { 'casa tomas': '/proyectos/casa-tomas.png' };
+// El favicon de cada web. Los que no están aquí se piden a su propia web (Nexo, y los del .env con WEB).
+const LOGOS = {
+  'casa tomas': '/proyectos/casa-tomas-favicon.png',
+  'cristaleria bv': '/proyectos/cristaleria-bv-favicon.png',
+  oficiososia: '/logo/oficiososia-icono-app.svg',
+};
+const WEB_NEXO = 'https://entrenos-atleta.vercel.app';
+const FAVICONES = ['favicon.ico', 'favicon.svg', 'favicon.png', 'icon.png', 'apple-touch-icon.png'];
 const TICKETS = [['nueva', 'nuevo', 'nuevos'], ['en_analisis', 'en análisis', 'en análisis'], ['aceptada', 'aceptado', 'aceptados']];
 const GRAVEDAD = [['critico', 'crítica', 'críticas'], ['error', 'error', 'errores'], ['aviso', 'aviso', 'avisos'], ['info', 'leve', 'leves']];
 const DISPOSITIVOS = { mobile: 'el móvil', desktop: 'el ordenador', tablet: 'la tablet', movil: 'el móvil', escritorio: 'el ordenador' };
@@ -27,9 +34,35 @@ function siglas(nombre) {
   return palabras.slice(0, 2).map((p) => p.charAt(0)).join('').toUpperCase();
 }
 
-function placa(nombre) {
-  const logo = LOGOS[normalizar(nombre)];
-  return logo ? `<span class="portada__placa portada__placa--logo"><img src="${logo}" alt=""></span>` : `<span class="portada__placa" aria-hidden="true">${escapar(siglas(nombre))}</span>`;
+// Favicones ya buscados: web → su dirección, o '' si no tiene. Así al repintar no se vuelve a probar.
+const encontrados = new Map();
+
+function placa(nombre, web = '') {
+  const suya = enlace(web);
+  const origen = suya && new URL(suya).origin;
+  const logo = LOGOS[normalizar(nombre)] || encontrados.get(origen);
+  if (logo) return `<span class="portada__placa portada__placa--logo${logo.endsWith('icono-app.svg') ? ' portada__placa--llena' : ''}"><img src="${escapar(logo)}" alt="" referrerpolicy="no-referrer"></span>`;
+  const buscar = origen && !encontrados.has(origen);
+  return `<span class="portada__placa">${escapar(siglas(nombre))}${buscar ? `<img src="${escapar(`${origen}/${FAVICONES[0]}`)}" alt="" referrerpolicy="no-referrer" data-favicon="0" hidden>` : ''}</span>`;
+}
+
+// Se ven las siglas hasta que carga el favicon; si no está en un sitio, se prueba el siguiente.
+export function faviconCargado(img) {
+  encontrados.set(new URL(img.src).origin, img.src);
+  img.hidden = false;
+  img.closest('.portada__placa').classList.add('portada__placa--logo');
+  img.parentElement.replaceChildren(img);
+}
+export function faviconFallido(img) {
+  const i = Number(img.dataset.favicon) + 1;
+  const { origin } = new URL(img.src);
+  if (i < FAVICONES.length) {
+    img.dataset.favicon = i;
+    img.src = `${origin}/${FAVICONES[i]}`;
+  } else {
+    encontrados.set(origin, '');
+    img.remove();
+  }
 }
 
 // Gráfica de visitas. Los días sin dato se saltan: la línea une los que sí lo tienen.
@@ -174,13 +207,53 @@ function htmlTarjeta(c, estado, seccion) {
       ${t.nota ? `<p class="portada__nota">${escapar(t.nota)}</p>` : ''}
       <a class="portada__abrir" href="#clientes/${escapar(c.prefijo)}/${seccion}" aria-label="${a.abrir} de ${escapar(c.nombre)}">${a.abrir}</a>`;
   }
-  return `<details class="portada__tarjeta" open><summary>${placa(c.nombre)}<h3>${escapar(c.nombre)}</h3>${cifra}
+  return `<details class="portada__tarjeta" open><summary>${placa(c.nombre, c.datos?.web)}<h3>${escapar(c.nombre)}</h3>${cifra}
       <svg class="portada__flecha" viewBox="0 0 14 9" aria-hidden="true"><path d="M1 1l6 6 6-6"/></svg></summary>
     <div class="portada__dentro">${dentro}</div></details>`;
 }
 
+// OficiosOsIA y Nexo, solo en Control de gasto: lo suyo se apunta aquí mismo (/api/gastos).
+const CICLOS = { mensual: 'al mes', anual: 'al año', puntual: 'una vez' };
+const importe = (g) => `${Number(g.importe).toLocaleString('es-ES', { minimumFractionDigits: 2 })} ${g.moneda === 'USD' ? '$' : '€'} ${CICLOS[g.ciclo]}`;
+
+function htmlEditor(p, editando, error) {
+  return `<details class="portada__editor" data-editor="${p.id}"${editando ? ' open' : ''}><summary>Editar gastos</summary>
+    ${p.apuntados.length ? `<ul class="portada__apuntados">${p.apuntados.map((g) => `<li><span>${escapar(g.nombre)}<small>${importe(g)}${g.hasta ? '. De baja: el mes que viene ya no cuenta' : ''}</small></span>
+      ${g.ciclo === 'puntual' || g.hasta ? '' : `<button type="button" data-gasto-baja="${escapar(g.id)}" aria-label="Dar de baja ${escapar(g.nombre)}">Dar de baja</button>`}
+      <button type="button" data-gasto-borrar="${escapar(g.id)}" aria-label="Borrar ${escapar(g.nombre)}">Borrar</button></li>`).join('')}</ul>` : ''}
+    <form data-form-gasto="${p.id}">
+      <label>Servicio<input name="nombre" maxlength="80" required autocomplete="off"></label>
+      <label>Importe<input name="importe" inputmode="decimal" required autocomplete="off"></label>
+      <label>Moneda<select name="moneda"><option value="EUR">Euros</option><option value="USD">Dólares</option></select></label>
+      <label>Se paga<select name="ciclo"><option value="mensual">Cada mes</option><option value="anual">Cada año</option><option value="puntual">Una sola vez</option></select></label>
+      <button type="submit" class="btn btn--amber">Añadir gasto</button>
+    </form>
+    <p class="portada__fallo" role="alert">${escapar(error || '')}</p></details>`;
+}
+
+function htmlPropio(p, { disponible, editando, error }) {
+  const t = gasto(p.gasto);
+  const vacio = !p.gasto.servicios.length;
+  return `<details class="portada__tarjeta" open><summary>${placa(p.nombre, p.id === 'nexo' ? WEB_NEXO : '')}<h3>${escapar(p.nombre)}</h3>${vacio ? '' : `<span class="portada__cifra">${t.cifra}</span>`}
+      <svg class="portada__flecha" viewBox="0 0 14 9" aria-hidden="true"><path d="M1 1l6 6 6-6"/></svg></summary>
+    <div class="portada__dentro">
+      ${vacio ? '<p class="portada__nota">Aún no hay ningún gasto apuntado este mes.</p>' : `${t.linea ? `<p class="portada__linea">${t.linea}</p>` : ''}<ul class="portada__filas">${t.filas.map(htmlFila).join('')}</ul>`}
+      ${p.avisoClaude ? `<p class="portada__fallo">No se ha podido leer el gasto de Claude: ${escapar(p.avisoClaude)}</p>` : ''}
+      ${disponible ? htmlEditor(p, editando === p.id, editando === p.id ? error : '') : '<p class="portada__nota">Para apuntar sus gastos falta pegar sql/gastos-propios.sql en Supabase.</p>'}
+    </div></details>`;
+}
+
+function htmlPropios(propios, clientes) {
+  if (!propios) return '';
+  if (propios.fallo) return `<p class="portada__fallo" role="alert">No se ha podido leer el gasto de OficiosOsIA y Nexo: ${escapar(propios.fallo)}</p>`;
+  // Si alguno está también en el .env como cliente, manda su tarjeta de cliente.
+  const deEnv = new Set(clientes.map((c) => normalizar(c.nombre)));
+  return propios.proyectos.filter((p) => !deEnv.has(normalizar(p.nombre))).map((p) => htmlPropio(p, propios)).join('');
+}
+
 // `estados`: prefijo → { portada } o { error }; sin entrada, aún se está leyendo.
-export function htmlPortada(clientes, estados, seccion) {
+// `propios`: lo de /api/gastos más { editando, error }, o { fallo }.
+export function htmlPortada(clientes, estados, seccion, propios = null) {
   const a = APARTADOS[seccion];
   return `<li class="portada">
     <nav class="portada__apartados" aria-label="Apartados de Clientes">${Object.entries(APARTADOS).map(([s, x]) => `<a href="#clientes//${s}"${s === seccion ? ' aria-current="page"' : ''}>${x.titulo}</a>`).join('')}</nav>
@@ -189,5 +262,5 @@ export function htmlPortada(clientes, estados, seccion) {
         <button type="button" data-portada="actualizar">Actualizar</button>
         <button type="button" data-portada="cargar">Cargar .env</button>
         <button type="button" data-portada="olvidar">Olvidar .env</button></div></div>
-    <div class="portada__tarjetas">${clientes.map((c) => htmlTarjeta(c, estados.get(c.prefijo), seccion)).join('')}</div></li>`;
+    <div class="portada__tarjetas">${clientes.map((c) => htmlTarjeta(c, estados.get(c.prefijo), seccion)).join('')}${seccion === 'gasto' ? htmlPropios(propios, clientes) : ''}</div></li>`;
 }
