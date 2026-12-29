@@ -19,6 +19,7 @@
 <link rel="stylesheet" href="panel/clientes-web.css">
 <link rel="stylesheet" href="panel/resenas.css">
 <link rel="stylesheet" href="panel/casatomas.css">
+<link rel="stylesheet" href="panel/modulos.css">
 <script type="module" src="panel/app.js"></script>
 </head>
 <body class="panel">
@@ -94,10 +95,15 @@
       <div>
         <p class="vista__eyebrow">03 · Producto</p>
         <h1 id="titulo-modulos">Módulos</h1>
-        <p>Los módulos de producto que ofrecemos a los clientes.</p>
+        <p>Todos los módulos que ya tenemos hechos y lo que hace cada uno.</p>
       </div>
     </div>
-    <p class="pronto">Próximamente. Este apartado se preparará en su propia tarea.</p>
+    <div class="modulos-barra">
+      <label class="campo">Buscar<input type="search" placeholder="Ej.: WhatsApp, facturas, IA…" data-buscar-modulos></label>
+      <p class="modulos-cuenta" role="status" data-cuenta-modulos></p>
+    </div>
+    <div class="modulos-filtros" role="group" aria-label="Áreas" data-areas-modulos></div>
+    <div class="modulos-lista" data-lista-modulos></div>
   </section>
 
   <section class="vista" data-vista="apis" aria-labelledby="titulo-apis" hidden>
