@@ -1,0 +1,245 @@
+/* Aspecto del panel: «Grafito suave». Se carga el último, después de las hojas de cada apartado.
+   Primero los colores (oscuro, y claro con <html data-modo="claro">, que pone modo.js) y después las
+   formas. Un apartado nuevo solo tiene que usar estas variables para salir bien en los dos modos. */
+
+/* ── Colores ── El suelo de la oficina es una escena dibujada en oscuro y se queda así en los dos modos. */
+:root, .sala__suelo {
+  --noche: #1c1d20;         /* fondo de la página y de los campos */
+  --noche-2: #26282c;       /* tarjetas */
+  --sup-2: #313338;         /* lo que va encima de una tarjeta */
+  --linea: #3b3e44;
+  --claro: #f0eeea;         /* texto */
+  --texto-2: #a9a8a5;       /* texto secundario */
+  --ambar: #ffb000;         /* enlaces y lo que está activo */
+  --ambar-hover: #ffc84d;
+  --ambar-vivo: #ffb000;    /* rellenos: botón principal y barras */
+  --ambar-suave: #453a1f;
+  --ok: #7fd18b;
+  --mal: #ff9180;
+  --mal-suave: #4a302d;
+  --rosa: #e58bb5;
+  --e-trabajando: var(--ambar);
+  --e-bloqueado: var(--mal);
+  --e-en-cola: #8fb3ff;
+  --e-libre: #8d8b83;
+  --velo: rgba(0, 0, 0, 0.6);
+  --sombra: 0 12px 32px rgba(0, 0, 0, 0.4);
+  color-scheme: dark;
+}
+:root {
+  --font-body: "Sora", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --r: 16px;
+  --r-medio: 11px;
+  --r-campo: 10px;
+  --r-chip: 7px;
+}
+:root[data-modo="claro"] {
+  --noche: #f1f1f3;
+  --noche-2: #ffffff;
+  --sup-2: #e8e8ec;
+  --linea: #d9d9de;
+  --claro: #1f2024;
+  --texto-2: #5a5b63;
+  --ambar: #875300;
+  --ambar-hover: #6b4200;
+  --ambar-suave: #ffecc2;
+  --ok: #1c7440;
+  --mal: #b23a28;
+  --mal-suave: #fbe5e1;
+  --rosa: #a33a6d;
+  --e-en-cola: #2f58b0;
+  --e-libre: #6d6b64;
+  --velo: rgba(31, 32, 36, 0.4);
+  --sombra: 0 12px 32px rgba(31, 32, 36, 0.16);
+  color-scheme: light;
+}
+.panel { --e-trabajando: var(--ambar); --e-bloqueado: var(--mal); background: var(--noche); position: relative; }
+:root[data-modo="claro"] .panel { --e-en-cola: #2f58b0; --e-libre: #6d6b64; }
+.sala__suelo { color: var(--claro); }
+.portada { --t2: var(--texto-2); --coral: var(--mal); --sup: var(--noche-2); }
+
+/* ── Barra lateral ── */
+.panel-cabecera, .panel-cabecera__usuario, .panel-cabecera .brand { border: 0; }
+.brand .ia { color: inherit; }
+.panel-cabecera__avatar { background: var(--sup-2); color: var(--ambar); border-radius: var(--r-campo); }
+.panel-cabecera .boton-texto { color: var(--texto-2); text-decoration: none; }
+.panel-cabecera .boton-texto:hover { color: var(--claro); }
+.icono { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.pestanas__icono { fill: none; }
+.pestanas a { border: 0; border-radius: var(--r-medio); color: var(--texto-2); font-weight: 500; }
+.pestanas a:hover, .pestanas a.pestanas__padre-activo { color: var(--claro); }
+.pestanas a.pestanas__padre-activo { font-weight: 600; }
+.pestanas a[aria-current="page"] { background: var(--sup-2); color: var(--ambar); font-weight: 600; }
+.pestanas a[aria-current="page"]::before { display: none; }
+
+/* Botón de la versión clara u oscura, arriba a la derecha. */
+.boton-modo { position: absolute; z-index: 25; top: 22px; right: var(--gutter); display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: var(--r-medio); background: var(--sup-2); color: var(--claro); cursor: pointer; }
+.boton-modo:hover { color: var(--ambar); }
+.boton-modo:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
+.icono--luna, :root[data-modo="claro"] .icono--sol { display: none; }
+:root[data-modo="claro"] .icono--luna { display: block; }
+
+/* ── Cabeceras ── */
+.vista__eyebrow { display: none; }
+.vista__cabecera { border-bottom: 0; padding-bottom: 0; }
+.vista__cabecera h1 { font-size: 32px; font-weight: 600; letter-spacing: -0.025em; }
+.vista__cabecera p { color: var(--texto-2); opacity: 1; }
+.barra-tablero h1 { font-weight: 600; }
+
+/* ── Tarjetas y bloques: sin borde y redondeados ── */
+.acceso, .columna, .producto__peticion, .como, .rol, .ficha, .conexion, .servicio, .tarjeta-cliente, .portada__tarjeta,
+.chat__mensajes, .editor__vista, .superadmin__plantilla, .resenas__plegable, .resena, .gasto__cifras > div, .web-nota,
+.pronto, .prop-editor, .web fieldset.web-cfg, .inf-estado { border: 0; border-radius: var(--r); }
+.espacio, .matriz__tabla, .sala, .swagger__marco, .dialogo, .cliente__cuerpo { border-radius: var(--r); }
+.espacio, .sala { overflow: hidden; border: 0; }
+.tarjeta, .tarjeta-base, .tarjeta-crear, .mensaje, .ticket, .modulo-control, .permisos, .presets, .ct-grupo, .ct-modo, .gasto-limite,
+.auditoria__previa, .aviso, .resultado, .aviso-env, .opcion-avatar, .ritmo, .sala__vacia, .sala__nota, .caja--cerrada, .caja__barra, .bloque--aviso,
+.inf-lista__item, .kanban-base__columna, .web-pre, .ct-json, .ficha__md pre, .bloque--codigo pre.bloque__texto { border-radius: var(--r-medio); }
+.web-nota, .servicio, .conexion, .superadmin__plantilla { background: var(--noche-2); }
+.ticket, .modulo-control, .tarjeta-crear, .ct-grupo, .permisos, .presets, .bloque--aviso { border-color: transparent; }
+.aviso { border: 0; background: var(--ambar-suave); }
+.resultado { border-width: 1px; }
+.pronto { color: var(--texto-2); }
+.dialogo { border: 0; box-shadow: var(--sombra); }
+.dialogo::backdrop { background: var(--velo); }
+.menu-bloques, .barra-formato, .selector-icono, .multi__opciones, .menu-usuario__lista, .espacio__resultados { border-radius: var(--r-medio); box-shadow: var(--sombra); }
+.espacio__resultados { border-width: 1px; }
+.roles { gap: 12px; border: 0; background: none; }
+
+.accesos { gap: 16px; }
+.acceso { padding: 22px; gap: 8px; }
+.acceso:hover, .acceso:focus-visible { background: var(--sup-2); }
+.acceso:focus-visible { outline: 2px solid var(--ambar); }
+.acceso .icono { width: 24px; height: 24px; margin-bottom: 10px; color: var(--ambar); }
+.acceso h2 { font-size: 18px; font-weight: 600; letter-spacing: -0.015em; }
+.acceso p { font-size: 14px; line-height: 1.5; color: var(--texto-2); opacity: 1; }
+
+/* ── Botones, campos y etiquetas ── */
+.btn { border-radius: var(--r-medio); font-weight: 600; }
+.btn--amber, .btn--amber:hover { background: var(--ambar-vivo); color: #1c1d20; }
+.btn--amber:hover { background: #ffc84d; }
+.btn--ghost { border-width: 1px; }
+.sala__boton, .boton-nube, .sala__nube, .sala__logo, .pestana-oficina, .ct-chip, .panel button.ct-chip, .panel .filtro-departamentos__boton, .gasto__pestanas [role="tab"],
+.superadmin__pestanas button, .menu-usuario__lista button, .barra-formato button, .espacio__resultados a, .arbol__fila, .menu-bloques__opcion { border-radius: var(--r-campo); }
+.boton-nube, .sala__nube { border-width: 1px; }
+.filtro select, .campo input:not([type="checkbox"], [type="radio"]), .campo select, .campo textarea, .ficha__campo input, .ficha__campo select, .ficha__campo textarea,
+.ficha__editor, .ficha__comentar textarea, .ficha__nueva input, .espacio__buscador input, .comentarios__form textarea, .base__buscar, .celda__input, .celda__select,
+.filtro-vista select, .filtro-vista input, .opcion-prop input, .opcion-prop select, .prop-editor input, .prop-editor select, .caja__campo input, .barra-formato__enlace input,
+.informe__form input, .ticket select, .auditoria__filtros input, .auditoria__filtros select, .gasto input:not([type="checkbox"]), .gasto select,
+.web .filtro input, .web .filtro textarea, .web .filtro select, .resena__indicacion, .vista[data-vista="casatomas"] .filtro input,
+.vista[data-vista="casatomas"] .tabla-cliente select, .ct-franja input, .ct-franja select, .inf-mes select, .inf-mes input, .inf-selector-movil select { border-radius: var(--r-campo); }
+.barra-tablero .filtro { color: var(--texto-2); }
+.barra-tablero .filtro select { background: var(--noche-2); padding: 9px 10px; }
+.etiqueta, .estado, .chip, .subpestana__num, .mensaje__tareas a, .web-contador { border-radius: var(--r-chip); }
+.etiqueta { border: 0; background: var(--sup-2); padding: 3px 9px; }
+.tarjeta .etiqueta { background: color-mix(in srgb, var(--claro) 9%, transparent); }
+.etiquetas .etiqueta--trabajando { background: var(--ambar-suave); color: var(--ambar); }
+.etiquetas .etiqueta--bloqueado { background: var(--mal-suave); color: var(--mal); }
+.persona__inicial { border-radius: 50%; }
+.panel code { border-radius: 5px; background: var(--sup-2); color: inherit; }
+.panel code, .panel pre, .panel kbd, .bloque--codigo pre.bloque__texto { font-family: var(--font-mono); }
+.llave__pista { border-radius: 99px; }
+.llave__pista::after { border-radius: 50%; }
+.portada__placa { border-radius: var(--r-campo); color: #1c1d20; }
+.portada__barra, .portada__barra i { height: 6px; border-radius: 6px; }
+.portada__barra { background: var(--sup-2); }
+.portada__barra i, .barras__barra, .grafica span, .gasto-limite__barra--aviso, .web-leyenda__barra { background: var(--ambar-vivo); }
+.barras__barra { border-radius: 6px; }
+.gasto-limite { overflow: hidden; }
+
+/* ── Pestañas dentro de una vista: una línea debajo de la elegida ── */
+.subpestanas [role="tab"], .ct-modulos a { margin-bottom: 0; border: 0; color: var(--texto-2); }
+.subpestanas [role="tab"][aria-selected="true"], .ct-modulos a[aria-current="page"] { background: none; color: var(--claro); font-weight: 600; box-shadow: inset 0 -2px var(--ambar); }
+.subpestanas:has(+ .cliente__cuerpo), .ct-modulos { border-bottom: 0; }
+.cliente__cuerpo, .ct-sub { border: 0; }
+.ct-sub { border-radius: var(--r) var(--r) 0 0; }
+.ct-sub:not([hidden]) ~ .cliente__cuerpo { border-radius: 0 0 var(--r) var(--r); }
+.ct-chip[aria-current="page"], .ct-chip[aria-pressed="true"], .panel .filtro-departamentos__boton[aria-pressed="true"],
+.gasto__pestanas [role="tab"][aria-selected="true"], .inf-lista__item.activo { background: var(--ambar-suave); border-color: transparent; }
+
+/* ── Tareas ── */
+.tablero { gap: 14px; align-items: flex-start; }
+.columna { max-height: 100%; }
+.columna__cabeza { justify-content: flex-start; border-bottom: 0; padding: 14px 16px 6px; }
+.columna__cabeza::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--fase, var(--e-libre)); }
+.columna__num { margin-left: auto; }
+.columna__lista { padding: 10px; }
+.columna--preparacion { --fase: #9b9a97; }
+.columna--desarrollo-y-unitarias { --fase: #3f7fd6; }
+.columna--despliegue-demo { --fase: #9065c9; }
+.columna--qa-demo { --fase: #d6b13a; }
+.columna--pr-y-revision { --fase: #e07b2a; }
+.columna--despliegue-prod { --fase: #c05b8f; }
+.columna--qa-prod { --fase: #c9473f; }
+.columna--cerrada { --fase: #4f9a5a; }
+.tarjeta { border: 0; background: var(--sup-2); padding: 14px; gap: 8px; }
+.tarjeta__titulo { font-size: 14px; font-weight: 600; }
+.tarjeta__proyecto { color: var(--texto-2); opacity: 1; }
+:root[data-modo="claro"] .columna { background: #e6e6ea; }
+:root[data-modo="claro"] .tarjeta { background: #fff; }
+
+/* ── Espacio ── */
+.espacio__lateral { border-right: 0; border-radius: var(--r); }
+.kanban-base__columna { border-color: transparent; border-radius: var(--r); }
+.kanban-base__columna--sobre { border-color: var(--ambar); }
+.tarjeta-base { border-color: transparent; background: var(--sup-2); }
+.tarjeta-base:hover { border-color: var(--linea); }
+.chip { border-color: transparent; }
+:root[data-modo="claro"] .kanban-base__columna { background: #e6e6ea; }
+:root[data-modo="claro"] .tarjeta-base { background: #fff; }
+
+/* Texto secundario que iba con opacidad baja: con un color propio se lee en los dos modos. */
+.columna__vacia, .columna__num, .columna--vacia .columna__cabeza h2, .tarjeta__clave, .tarjeta__subtareas, .ficha__id, .ficha__num, .ficha__vacio, .ficha__campo > span,
+.ficha__comentarios time, .ficha__entregas time, .ficha__pie, .ficha__borrar, .celda-equipo__num, .filtro-departamentos__boton span, .matriz__becario small, .arbol__flecha:not(:disabled), .arbol__vacio,
+.espacio__resultados small, .papelera small, .menu-bloques kbd, .espacio kbd, .base__num, .base__anadir, .kanban-base__num, .propiedad__nombre, .propiedad__meta, .pagina__guardado,
+.espacio-inicio__recientes small, .caja__aviso-titulo, .caja__nota, .gasto-dias__ejes, .cuenta-api__cifras p, .permiso__nombre small, .llave__texto small,
+.modulo-control__texto .modulo-control__fijo { color: var(--texto-2); opacity: 1; }
+.ficha__campo { opacity: 1; }
+.espacio-inicio > p { color: var(--texto-2); opacity: 1; }
+small.alerta, td small.alerta, .espacio p > kbd { opacity: 1 !important; }
+.btn--amber kbd, .btn--amber kbd:hover { color: inherit; opacity: 1; }
+.estado--pausado { color: var(--texto-2); }
+
+/* ── Oficina ── */
+.pestana-oficina { border-color: transparent; border-left-width: 1px; background: var(--noche-2); }
+.pestana-oficina[aria-selected="true"] { color: var(--claro); border-color: var(--acento); }
+.pestana-oficina__punto { border-radius: 50%; }
+.sala__boton--principal:hover, .sala__boton--principal:focus-visible { color: var(--claro); }
+
+/* ── Chips de color ── */
+.chip, .celda__select[class*="chip--"] { color: color-mix(in srgb, rgb(var(--c)) 60%, #fff); }
+
+/* ── Versión clara: lo que no se arregla solo con las variables ── */
+:root[data-modo="claro"] .chip, :root[data-modo="claro"] .celda__select[class*="chip--"] { color: color-mix(in srgb, rgb(var(--c)) 45%, #000); }
+:root[data-modo="claro"] .portada__placa--logo { background: var(--noche); }
+
+@media (min-width: 1025px) {
+  /* Sitio para el botón de modo en la primera fila de cada vista. */
+  .panel-main { padding-top: 28px; }
+  .panel--fija .panel-main { padding-top: 20px; }
+  .panel--portada .panel-main { padding-top: 28px; }
+  .vista__cabecera, .barra-tablero, .barra-oficina, .cliente__cabeza { padding-right: 56px; }
+  .pagina--base .pagina__barra, .pagina__barra:has(~ .base) { padding-right: 40px; }
+  .panel-cabecera .brand { margin-bottom: 8px; }
+}
+@media (min-width: 1025px) and (max-width: 1599px) {
+  .pestanas a { border-radius: var(--r-campo); }
+  .portada__cabeza { padding-right: 56px; }
+}
+@media (max-width: 1024px) {
+  .panel-cabecera { border-bottom: 1px solid var(--linea); }
+  .panel-cabecera__dentro { padding-right: calc(var(--gutter) + 50px); }
+  .boton-modo { position: fixed; top: 6px; }
+  .pestanas a[aria-current="page"] { background: none; }
+  .vista__cabecera h1 { font-size: 28px; }
+  .subnav a { border: 0; border-radius: var(--r-campo); background: var(--noche-2); }
+  .subnav a[aria-current="page"] { background: var(--sup-2); }
+  .accesos { margin-top: 8px; gap: 12px; }
+  .acceso { padding: 18px; }
+  .dialogo--tarea { border-radius: 0; }
+  .superadmin__carga { flex: initial; flex-wrap: wrap; }
+  .espacio__lateral { border: 0; border-radius: 0 var(--r) var(--r) 0; }
+  .espacio__lateral:not(.espacio__lateral--abierto) { box-shadow: none; }
+  .espacio__lateral--abierto { box-shadow: var(--sombra); }
+}

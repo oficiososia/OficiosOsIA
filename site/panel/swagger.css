@@ -1,30 +1,49 @@
-/* Swagger UI con el aspecto del panel: «Turno de noche» (fondo oscuro, ámbar, Sora + IBM Plex Mono,
-   esquinas rectas y bordes de 2px). Va encima de swagger-ui.css y lo usa /api-docs. */
+/* Swagger UI con el aspecto del panel: «Grafito suave», oscuro o claro (ver aspecto.css). Va encima de
+   swagger-ui.css y lo usa /api-docs. */
 :root {
-  --noche: #18191b;
-  --noche-2: #26282b;
-  --noche-3: #2f3135;
-  --linea: #55534f;
-  --linea-suave: #3a3b3e;
-  --claro: #eeece8;
-  --gris: #a9a6a0;
+  --noche: #1c1d20;
+  --noche-2: #26282c;
+  --noche-3: #313338;
+  --codigo: #141517;
+  --linea: #3b3e44;
+  --linea-suave: #33363b;
+  --claro: #f0eeea;
+  --gris: #a9a8a5;
   --ambar: #ffb000;
   --ambar-hover: #ffc84d;
   --get: #6cb6ff;
   --post: #4fd18b;
   --put: #ffb000;
   --patch: #c39bff;
-  --delete: #ff6f61;
+  --delete: #ff8a7a;
   --font-display: "Sora", system-ui, sans-serif;
-  --font-body: "IBM Plex Mono", ui-monospace, monospace;
+  --font-body: "Sora", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
   color-scheme: dark;
+}
+:root[data-modo="claro"] {
+  --noche: #f1f1f3;
+  --noche-2: #ffffff;
+  --noche-3: #e6e6ea;
+  --linea: #d6d6db;
+  --linea-suave: #e2e2e6;
+  --claro: #1f2024;
+  --gris: #5f6068;
+  --ambar: #875300;
+  --ambar-hover: #6b4200;
+  --get: #1d5fae;
+  --post: #1c7440;
+  --put: #875300;
+  --patch: #6a3fc0;
+  --delete: #b23a28;
+  color-scheme: light;
 }
 
 body { margin: 0; background: var(--noche); color: var(--claro); font-family: var(--font-body); }
 ::selection { background: var(--ambar); color: var(--noche); }
 
 /* ── Barra propia de arriba (no sale dentro del panel) ── */
-.api-docs__barra { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 12px 24px; flex-wrap: wrap; padding: 14px 32px; background: var(--noche); border-bottom: 2px solid var(--linea); font-size: 13px; }
+.api-docs__barra { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 12px 24px; flex-wrap: wrap; padding: 14px 32px; background: var(--noche); border-bottom: 1px solid var(--linea); font-size: 13px; }
 .api-docs__marca { display: flex; align-items: center; gap: 10px; color: var(--claro); text-decoration: none; font-family: var(--font-display); font-weight: 700; font-size: 18px; letter-spacing: -0.04em; }
 .api-docs__nombre span { color: var(--ambar); }
 .api-docs__aviso { flex: 1; margin: 0; color: var(--gris); }
@@ -47,27 +66,27 @@ body { margin: 0; background: var(--noche); color: var(--claro); font-family: va
 .swagger-ui .dialog-ux .modal-ux-content h4, .swagger-ui .dialog-ux .modal-ux-header h3, .swagger-ui .auth-container h4, .swagger-ui .auth-container h6 { color: var(--claro); font-family: var(--font-body); }
 .swagger-ui a, .swagger-ui .info a, .swagger-ui .info .link { color: var(--ambar); }
 .swagger-ui a:hover { color: var(--ambar-hover); }
-.swagger-ui svg:not(:root) { fill: var(--claro); }
-.swagger-ui .arrow, .swagger-ui .expand-operation svg, .swagger-ui .opblock-control-arrow svg { fill: var(--gris); }
-.swagger-ui code, .swagger-ui .markdown code, .swagger-ui .renderedMarkdown code { background: var(--noche-3); color: var(--ambar); font-family: var(--font-body); padding: 1px 6px; border-radius: 0; font-weight: 500; }
+.swagger-ui svg:not(:root) { fill: var(--claro); color: var(--claro); }
+.swagger-ui .arrow, .swagger-ui .expand-operation svg, .swagger-ui .opblock-control-arrow svg { fill: var(--gris); color: var(--gris); }
+.swagger-ui code, .swagger-ui .markdown code, .swagger-ui .renderedMarkdown code { background: var(--noche-3); color: var(--ambar); font-family: var(--font-body); padding: 1px 6px; border-radius: 10px; font-weight: 500; }
 
 /* ── Cabecera (info) ── */
 .swagger-ui .info { margin: 32px 0 24px; }
 .swagger-ui .info .title { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.04em; font-size: 40px; line-height: 1.1; color: var(--claro); }
-.swagger-ui .info .title small { top: -12px; margin-left: 10px; background: var(--noche-3); border-radius: 0; padding: 3px 8px; }
+.swagger-ui .info .title small { top: -12px; margin-left: 10px; background: var(--noche-3); border-radius: 10px; padding: 3px 8px; }
 .swagger-ui .info .title small pre { color: var(--claro); font-family: var(--font-body); }
 .swagger-ui .info .title small.version-stamp { background: var(--ambar); }
 .swagger-ui .info .title small.version-stamp pre { color: var(--noche); font-weight: 500; }
 .swagger-ui .info .base-url { color: var(--gris); font-family: var(--font-body); }
-.swagger-ui .info .description { max-width: 900px; border-left: 4px solid var(--ambar); padding: 4px 0 4px 20px; }
+.swagger-ui .info .description { max-width: 900px; }
 .swagger-ui .info .description p, .swagger-ui .info li { font-size: 14px; line-height: 1.7; color: var(--claro); }
 .swagger-ui .info .description strong { color: var(--ambar); font-weight: 500; }
 
 /* ── Servidor, autorizar y filtro ── */
-.swagger-ui .scheme-container { background: transparent; box-shadow: none; border-top: 2px solid var(--linea); border-bottom: 2px solid var(--linea); margin: 0 0 24px; padding: 18px 0; }
+.swagger-ui .scheme-container { background: transparent; box-shadow: none; border-top: 1px solid var(--linea); border-bottom: 1px solid var(--linea); margin: 0 0 24px; padding: 18px 0; }
 .swagger-ui select, .swagger-ui input[type=text], .swagger-ui input[type=password], .swagger-ui input[type=search], .swagger-ui input[type=email], .swagger-ui textarea,
 .swagger-ui .filter .operation-filter-input {
-  background: var(--noche-2); color: var(--claro); border: 2px solid var(--linea); border-radius: 0; box-shadow: none; font-family: var(--font-body);
+  background: var(--noche-2); color: var(--claro); border: 1px solid var(--linea); border-radius: 10px; box-shadow: none; font-family: var(--font-body);
 }
 .swagger-ui select { background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill='%23ffb000' d='M13.418 7.859a.695.695 0 0 1 .978 0 .68.68 0 0 1 0 .969l-3.908 3.83a.697.697 0 0 1-.979 0l-3.908-3.83a.68.68 0 0 1 0-.969.695.695 0 0 1 .978 0L10 11l3.418-3.141z'/%3E%3C/svg%3E"); }
 .swagger-ui select:focus, .swagger-ui input:focus, .swagger-ui textarea:focus, .swagger-ui .filter .operation-filter-input:focus { outline: none; border-color: var(--ambar); }
@@ -76,7 +95,7 @@ body { margin: 0; background: var(--noche); color: var(--claro); font-family: va
 .swagger-ui .filter .operation-filter-input { margin: 0; padding: 12px 14px; }
 
 /* ── Botones ── */
-.swagger-ui .btn { border-radius: 0; box-shadow: none; font-family: var(--font-body); font-weight: 500; border: 2px solid var(--linea); color: var(--claro); background: transparent; }
+.swagger-ui .btn { border-radius: 10px; box-shadow: none; font-family: var(--font-body); font-weight: 500; border: 1px solid var(--linea); color: var(--claro); background: transparent; }
 .swagger-ui .btn:hover { box-shadow: none; border-color: var(--ambar); color: var(--ambar); }
 .swagger-ui .btn.authorize { color: var(--ambar); border-color: var(--ambar); }
 .swagger-ui .btn.authorize svg { fill: var(--ambar); }
@@ -86,18 +105,19 @@ body { margin: 0; background: var(--noche); color: var(--claro); font-family: va
 .swagger-ui .btn.try-out__btn { border-color: var(--ambar); color: var(--ambar); }
 .swagger-ui .btn-clear { color: var(--claro); }
 .swagger-ui .authorization__btn svg, .swagger-ui .authorization__btn.unlocked svg, .swagger-ui .authorization__btn.locked svg { fill: var(--gris); }
-.swagger-ui .copy-to-clipboard { background: var(--noche-3); border-radius: 0; }
+.swagger-ui .copy-to-clipboard { background: var(--noche-3); border-radius: 10px; }
 .swagger-ui .copy-to-clipboard button { filter: invert(1); }
+:root[data-modo="claro"] .swagger-ui .copy-to-clipboard button { filter: none; }
 
 /* ── Grupos (tags) ── */
 .swagger-ui .opblock-tag-section { margin-top: 28px; }
-.swagger-ui .opblock-tag { border-bottom: 2px solid var(--linea); padding: 10px 0; margin: 0 0 12px; color: var(--claro); font-family: var(--font-display); }
+.swagger-ui .opblock-tag { border-bottom: 1px solid var(--linea); padding: 10px 0; margin: 0 0 12px; color: var(--claro); font-family: var(--font-display); }
 .swagger-ui .opblock-tag:hover { background: transparent; }
 .swagger-ui .opblock-tag a.nostyle span, .swagger-ui .opblock-tag .nostyle { color: var(--claro); font-family: var(--font-display); font-weight: 700; font-size: 22px; letter-spacing: -0.03em; }
 .swagger-ui .opblock-tag small { color: var(--gris); font-family: var(--font-body); font-size: 13px; padding: 0 16px; }
 
 /* ── Cada ruta ── */
-.swagger-ui .opblock { --metodo: var(--ambar); border-radius: 0; box-shadow: none; margin: 0 0 8px; background: var(--noche-2); border: 2px solid var(--linea-suave); border-left: 4px solid var(--metodo); }
+.swagger-ui .opblock { --metodo: var(--ambar); border-radius: 10px; box-shadow: none; margin: 0 0 8px; background: var(--noche-2); border: 1px solid var(--linea-suave); }
 .swagger-ui .opblock.opblock-get { --metodo: var(--get); }
 .swagger-ui .opblock.opblock-post { --metodo: var(--post); }
 .swagger-ui .opblock.opblock-put { --metodo: var(--put); }
@@ -105,13 +125,13 @@ body { margin: 0; background: var(--noche); color: var(--claro); font-family: va
 .swagger-ui .opblock.opblock-delete { --metodo: var(--delete); }
 .swagger-ui .opblock.is-open { border-color: var(--linea); border-left-color: var(--metodo); }
 .swagger-ui .opblock .opblock-summary { border: 0; padding: 8px 12px; }
-.swagger-ui .opblock.is-open .opblock-summary { border-bottom: 2px solid var(--linea-suave); }
+.swagger-ui .opblock.is-open .opblock-summary { border-bottom: 1px solid var(--linea-suave); }
 .swagger-ui .opblock .opblock-summary:hover { background: var(--noche-3); }
-.swagger-ui .opblock .opblock-summary-method { background: transparent; color: var(--metodo); border: 2px solid var(--metodo); border-radius: 0; text-shadow: none; font-family: var(--font-body); font-weight: 500; font-size: 13px; min-width: 76px; padding: 5px 0; }
+.swagger-ui .opblock .opblock-summary-method { background: transparent; color: var(--metodo); border: 1px solid var(--metodo); border-radius: 10px; text-shadow: none; font-family: var(--font-body); font-weight: 500; font-size: 13px; min-width: 76px; padding: 5px 0; }
 .swagger-ui .opblock .opblock-summary-path, .swagger-ui .opblock .opblock-summary-path a, .swagger-ui .opblock .opblock-summary-path__deprecated { color: var(--claro); font-family: var(--font-body); font-weight: 500; font-size: 15px; }
 .swagger-ui .opblock .opblock-summary-description { color: var(--gris); font-family: var(--font-body); font-size: 13px; }
 .swagger-ui .opblock-body { background: var(--noche); }
-.swagger-ui .opblock .opblock-section-header { background: var(--noche-2); box-shadow: none; border-bottom: 2px solid var(--linea-suave); padding: 10px 20px; }
+.swagger-ui .opblock .opblock-section-header { background: var(--noche-2); box-shadow: none; border-bottom: 1px solid var(--linea-suave); padding: 10px 20px; }
 .swagger-ui .opblock .opblock-section-header h4 { font-family: var(--font-display); font-weight: 600; }
 .swagger-ui .opblock-description-wrapper, .swagger-ui .opblock-external-docs-wrapper, .swagger-ui .opblock-title_normal { padding: 16px 20px; }
 .swagger-ui .opblock-description-wrapper p { font-size: 14px; line-height: 1.7; }
@@ -121,7 +141,7 @@ body { margin: 0; background: var(--noche); color: var(--claro); font-family: va
 .swagger-ui .tab li.active button.tablinks, .swagger-ui .tab li button.tablinks.active { color: var(--ambar); }
 
 /* Parámetros y respuestas */
-.swagger-ui table thead tr td, .swagger-ui table thead tr th { border-bottom: 2px solid var(--linea-suave); color: var(--gris); font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; }
+.swagger-ui table thead tr td, .swagger-ui table thead tr th { border-bottom: 1px solid var(--linea-suave); color: var(--gris); font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; }
 .swagger-ui .parameters-col_description input, .swagger-ui .parameters-col_description select { max-width: 360px; }
 .swagger-ui .parameter__name { font-weight: 500; }
 .swagger-ui .parameter__name.required:after { color: var(--delete); }
@@ -132,19 +152,19 @@ body { margin: 0; background: var(--noche); color: var(--claro); font-family: va
 .swagger-ui .responses-inner { padding: 16px 20px; }
 .swagger-ui .response-control-media-type__accept-message { color: var(--post); }
 .swagger-ui .response-control-media-type--accept-controller select { border-color: var(--post); }
-.swagger-ui .opblock-body pre.microlight, .swagger-ui .highlight-code > .microlight, .swagger-ui .microlight { background: #101113 !important; border: 2px solid var(--linea-suave); border-radius: 0; font-family: var(--font-body) !important; font-size: 13px; }
+.swagger-ui .opblock-body pre.microlight, .swagger-ui .highlight-code > .microlight, .swagger-ui .microlight { background: var(--codigo) !important; border: 1px solid var(--linea-suave); border-radius: 10px; font-family: var(--font-body) !important; font-size: 13px; }
 .swagger-ui .highlight-code .microlight code { background: transparent; color: inherit; padding: 0; }
-.swagger-ui .request-url pre, .swagger-ui .curl-command pre { border-radius: 0; }
+.swagger-ui .request-url pre, .swagger-ui .curl-command pre { border-radius: 10px; }
 .swagger-ui .loading-container .loading:after { color: var(--claro); }
 .swagger-ui .loading-container .loading:before { border-color: rgba(255, 176, 0, 0.3); border-top-color: var(--ambar); }
 
 /* Esquemas (OpenAPI 3.1: JSON Schema 2020-12) y modelos */
-.swagger-ui section.models { border: 2px solid var(--linea-suave); border-radius: 0; background: var(--noche-2); }
+.swagger-ui section.models { border: 1px solid var(--linea-suave); border-radius: 10px; background: var(--noche-2); }
 .swagger-ui section.models.is-open { padding: 0 0 16px; }
 .swagger-ui section.models h4, .swagger-ui section.models h4 span, .swagger-ui section.models h4 button { color: var(--claro); font-family: var(--font-display); }
-.swagger-ui section.models .model-container { background: var(--noche); border-radius: 0; margin: 0 20px 8px; }
+.swagger-ui section.models .model-container { background: var(--noche); border-radius: 10px; margin: 0 20px 8px; }
 .swagger-ui section.models .model-container:hover { background: var(--noche-3); }
-.swagger-ui .model-box { background: var(--noche-3); border-radius: 0; }
+.swagger-ui .model-box { background: var(--noche-3); border-radius: 10px; }
 .swagger-ui .model .property.primitive, .swagger-ui .model-toggle:after { color: var(--gris); }
 .swagger-ui .json-schema-2020-12, .swagger-ui .json-schema-2020-12-accordion, .swagger-ui .json-schema-2020-12-expand-deep-button { background: transparent; color: var(--claro); }
 .swagger-ui .json-schema-2020-12-head .json-schema-2020-12__title, .swagger-ui .json-schema-2020-12__title { color: var(--claro); font-family: var(--font-body); font-weight: 500; }
@@ -163,11 +183,11 @@ body { margin: 0; background: var(--noche); color: var(--claro); font-family: va
 
 /* Ventana de «Authorize» */
 .swagger-ui .dialog-ux .backdrop-ux { background: rgba(0, 0, 0, 0.7); }
-.swagger-ui .dialog-ux .modal-ux { background: var(--noche-2); border: 2px solid var(--linea); border-radius: 0; box-shadow: none; }
-.swagger-ui .dialog-ux .modal-ux-header { border-bottom: 2px solid var(--linea); }
+.swagger-ui .dialog-ux .modal-ux { background: var(--noche-2); border: 1px solid var(--linea); border-radius: 10px; box-shadow: none; }
+.swagger-ui .dialog-ux .modal-ux-header { border-bottom: 1px solid var(--linea); }
 .swagger-ui .dialog-ux .modal-ux-header .close-modal svg { fill: var(--claro); }
 .swagger-ui .auth-container { border-bottom-color: var(--linea); }
-.swagger-ui .errors-wrapper { background: rgba(255, 111, 97, 0.12); border: 2px solid var(--delete); border-radius: 0; }
+.swagger-ui .errors-wrapper { background: rgba(255, 111, 97, 0.12); border: 1px solid var(--delete); border-radius: 10px; }
 .swagger-ui .errors-wrapper .errors h4, .swagger-ui .errors-wrapper .errors small, .swagger-ui .errors-wrapper hgroup h4 { color: var(--claro); }
 
 /* ── Móvil ── */
@@ -176,7 +196,6 @@ body { margin: 0; background: var(--noche); color: var(--claro); font-family: va
   .api-docs__aviso { flex-basis: 100%; order: 3; }
   .swagger-ui .wrapper, .embebido .swagger-ui .wrapper { padding: 0 14px; }
   .swagger-ui .info .title { font-size: 28px; }
-  .swagger-ui .info .description { padding-left: 14px; }
   .swagger-ui .opblock-tag a.nostyle span, .swagger-ui .opblock-tag .nostyle { font-size: 19px; }
   .swagger-ui .opblock-tag small { display: none; }
   .swagger-ui .opblock .opblock-summary { flex-wrap: wrap; gap: 6px 0; }
@@ -204,3 +223,6 @@ body { margin: 0; background: var(--noche); color: var(--claro); font-family: va
   .swagger-ui .info .title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .swagger-ui .info .title small { position: static; top: 0; margin: 0; }
 }
+
+/* Rutas, parámetros y ejemplos, en letra de código para que se lean bien. */
+.swagger-ui code, .swagger-ui .opblock .opblock-summary-path, .swagger-ui .opblock .opblock-summary-path a, .swagger-ui .parameter__name, .swagger-ui .microlight, .swagger-ui textarea { font-family: var(--font-mono); }
