@@ -177,4 +177,4 @@ CONEXIONES_SECRETO=otro-texto-aleatorio-largo
 
 ## Marca
 
-`project/` y `chats/` son la entrega original de Claude Design: manual de marca, logotipos y combinaciones de color y tipografía. El panel usa la combinación «Turno de noche» (Sora + IBM Plex Mono, ámbar `#ffb000` sobre `#18191b`).
+`project/` y `chats/` son la entrega original de Claude Design: manual de marca, logotipos y combinaciones de color y tipografía. El login usa la combinación «Turno de noche» (Sora + IBM Plex Mono, ámbar `#ffb000` sobre `#18191b`). El panel usa «Grafito suave»: la misma tipografía Sora y el mismo ámbar, sin bordes y redondeado, en versión oscura (la de por defecto) y clara. El botón de arriba a la derecha cambia de una a otra y lo elegido se recuerda en cada navegador. Los colores y las formas están en `site/panel/aspecto.css`: lo nuevo solo tiene que usar sus variables para salir bien en las dos.

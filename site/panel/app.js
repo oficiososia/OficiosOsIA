@@ -8,6 +8,7 @@ import { cargarConexiones, iniciarConexiones } from './conexiones.js';
 import { iniciarEnvGuardado } from './env-guardado.js';
 import { cargarEspacio, iniciarEspacio, salirDelEspacio } from './espacio.js';
 import { iniciarMigrar } from './migrar.js';
+import { iniciarModo } from './modo.js';
 import { cargarOficina, iniciarOficina } from './oficina.js';
 import { iniciarProducto, mostrarSubpestana } from './producto.js';
 import { cargarTablero, iniciarTablero } from './tablero.js';
@@ -108,6 +109,7 @@ document.querySelector('[data-salir]').addEventListener('click', async () => {
   location.replace('/login');
 });
 
+iniciarModo();
 const envListo = iniciarEnvGuardado();
 window.addEventListener('hashchange', mostrarVista);
 // Las vistas que usan el .env esperan a que llegue el guardado, para no pedir el archivo sin motivo.

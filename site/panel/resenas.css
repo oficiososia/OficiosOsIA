@@ -20,7 +20,7 @@
 .resenas__plegable[open] { padding-bottom: 14px; }
 .resenas__plegable p { margin: 0 0 10px; }
 .resenas__plegable code { overflow-wrap: anywhere; font-size: 12px; }
-.resenas__plegable .error { color: #ff8a7a; }
+.resenas__plegable .error { color: var(--mal); }
 
 .resenas__ajustes { display: flex; flex-direction: column; gap: 12px; max-width: 640px; }
 .resenas__casilla { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
@@ -41,7 +41,7 @@
 .resena__cabeza small { opacity: 0.65; font-size: 12px; }
 .resena__texto { white-space: pre-wrap; font-size: 13px; line-height: 1.6; margin: 8px 0 0; }
 .resena__texto--vacio { opacity: 0.6; font-style: italic; }
-.resena__respuesta { margin: 10px 0 0; padding: 8px 12px; border-left: 2px solid #7fd18b; font-size: 13px; line-height: 1.6; }
+.resena__respuesta { margin: 10px 0 0; padding: 8px 12px; border-left: 2px solid var(--ok); font-size: 13px; line-height: 1.6; }
 .resena__respuesta small { opacity: 0.65; font-size: 11px; }
 .resena__respuesta p { margin: 2px 0 0; white-space: pre-wrap; }
 .resena__editor { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
@@ -49,13 +49,13 @@
 .resena__editor[open] summary { margin-bottom: 8px; }
 .resena__editor .campo textarea { min-height: 90px; }
 .resena__editor .resenas__fila { margin-top: 8px; }
-.resena__indicacion { flex: 1 1 260px; background: var(--noche-2); border: 2px solid var(--linea); color: var(--claro); padding: 6px 10px; font: inherit; font-size: 12px; border-radius: 0; }
+.resena__indicacion { flex: 1 1 260px; background: var(--noche-2); border: 1px solid var(--linea); color: var(--claro); padding: 6px 10px; font: inherit; font-size: 12px; border-radius: 0; }
 .resena__indicacion:focus { border-color: var(--ambar); outline: none; }
 .resena__botones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-.panel .resena__botones .btn--ghost, .panel .resenas__pie .btn--ghost, .panel .resenas__fila .btn--ghost { border: 2px solid var(--linea); }
+.panel .resena__botones .btn--ghost, .panel .resenas__pie .btn--ghost, .panel .resenas__fila .btn--ghost { border: 1px solid var(--linea); }
 .resena__enlaces { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 8px; font-size: 12px; }
 .panel .resena__enlace { background: none; border: 0; padding: 0; color: var(--ambar); font: inherit; cursor: pointer; text-decoration: underline; }
-.resena .error { margin: 8px 0 0; color: #ff8a7a; font-size: 12px; }
+.resena .error { margin: 8px 0 0; color: var(--mal); font-size: 12px; }
 
 @media (max-width: 640px) {
   .resenas__cifras { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; width: 100%; }
