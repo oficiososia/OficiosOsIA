@@ -10,7 +10,7 @@ import { iniciarAuditoria, pintarAuditoria } from './auditoria.js';
 import { desmontarInformes, pintarInformes } from './informes-cliente.js';
 import { abrirLogs, abrirTraficoWeb } from './clientes-web.js';
 import { montarResenas } from './resenas.js';
-import { htmlPortada } from './portada-clientes.js';
+import { APARTADOS, htmlPortada } from './portada-clientes.js';
 import { olvidarModulos, pintarModulo } from './modulos-cliente.js';
 import { api, enlace, escapar, normalizar } from './util.js';
 import { montarGasto } from './gasto.js';
@@ -32,7 +32,7 @@ const GRUPOS = {
     titulo: 'Clientes',
     texto: '',
     secciones: [['gasto', 'Control de gasto'], ['informe', 'Informes'], ['logs', 'Logs'], ['auditoria', 'Auditoría'], ['trafico', 'Tráfico web'], ['resenas', 'Reseñas'], ['rrss', 'Redes sociales'], ['facturas', 'Facturas'], ['tickets', 'Tickets']],
-    porDefecto: 'informe',
+    porDefecto: 'gasto',
   },
   paneles: {
     eyebrow: '08 · Paneles',
@@ -47,9 +47,9 @@ const CLASE_TICKET = { nueva: 'pendiente', en_analisis: 'en-curso', aceptada: 'e
 
 let datos = null; // { proyectos } del panel, para enlazar cada cliente con su oficina
 const resumenes = new Map(); // prefijo → { resumen } o { error } (tarjetas de Paneles)
-const portadas = new Map(); // prefijo → { portada, leida } o { error } (columnas de Clientes)
+const portadas = new Map(); // prefijo → { portada, leida } o { error } (tarjetas de Clientes)
 const PORTADA_VALE = 60000; // al volver a la portada, lo leído hace más de un minuto se vuelve a pedir
-let actual = { grupo: 'clientes', id: null, seccion: 'informe' };
+let actual = { grupo: 'clientes', id: null, seccion: 'gasto' };
 let ultimoId = '';
 let peticion = 0;
 
@@ -103,10 +103,14 @@ function pintarLista(seccionPedida = '') {
   const clientes = clientesEnv();
   olvidar.hidden = !clientes.length;
   marcarPortada(grupo === 'clientes' && clientes.length > 0);
-  avisos.innerHTML = clientes.length && seccionPedida ? `<div class="aviso">Elige un cliente para ver <strong>${escapar(nombre)}</strong>.</div>` : '';
+  avisos.innerHTML = clientes.length && seccionPedida && grupo === 'paneles' ? `<div class="aviso">Elige un cliente para ver <strong>${escapar(nombre)}</strong>.</div>` : '';
   lista.innerHTML = clientes.length
     ? grupo === 'clientes' ? htmlPortada(clientes, portadas, seccion) : clientes.map((c) => htmlTarjeta(c, grupo, seccion)).join('')
     : `<li class="aviso">${ayudaEnv}</li>`;
+  // En el móvil los apartados van en una tira que se desliza: el abierto tiene que verse.
+  const tira = lista.querySelector('.portada__apartados');
+  const abierto = tira?.querySelector('[aria-current]');
+  if (abierto) tira.scrollLeft = abierto.offsetLeft - tira.offsetLeft - 20;
 }
 
 async function leerPortada(c) {
@@ -158,7 +162,7 @@ function pintarBandeja() {
     r.sinModulo.length ? `<div class="aviso">Sin módulo de tickets: ${r.sinModulo.map(escapar).join(', ')}.</div>` : '',
   ].join('');
   lista.innerHTML = `<li class="bandeja-tickets">
-    <div class="bandeja-tickets__cabeza"><h2>Tickets de los clientes</h2>
+    <div class="bandeja-tickets__cabeza"><h2>Tickets de los clientes</h2><a href="#clientes//tickets" class="boton-texto">← Por cliente</a>
       <span class="estado ${nuevos ? 'estado--pendiente' : 'estado--activo'}">${nuevos} nuevo${nuevos === 1 ? '' : 's'}</span>
       <label class="filtro">Ver <select data-filtro-bandeja>
         <option value="abiertos"${filtroBandeja === 'abiertos' ? ' selected' : ''}>Abiertos</option>
@@ -425,26 +429,31 @@ function pintarGrupo(grupo) {
 }
 
 // «#clientes», «#clientes/<id>/<sección>» y «#clientes//<sección>» (lo mismo con «#paneles»).
-// Sin cliente pero con sección (desde la barra lateral), abre el último cliente visto o pide elegir uno.
+// Sin cliente, Clientes enseña las tarjetas de esa sección; Paneles abre el último cliente visto o pide elegir uno.
 export async function cargarClientes(grupo = 'clientes', id = '', seccion = '') {
   if (!GRUPOS[grupo]) grupo = 'clientes';
   const cambiaGrupo = actual.grupo !== grupo;
   pintarGrupo(grupo);
-  // «#clientes//tickets»: la bandeja con los tickets de todos los clientes.
-  if (!id && grupo === 'clientes' && seccion === 'tickets') {
-    actual = { grupo, id: null, seccion: 'tickets' };
+  // Cada apartado de Clientes enseña siempre las tarjetas de todos: «#clientes» abre el primero.
+  if (!id && grupo === 'clientes' && seccion !== 'bandeja' && !APARTADOS[seccion]) {
+    location.replace(`#clientes//${GRUPOS.clientes.porDefecto}`);
+    return;
+  }
+  // «#clientes//bandeja»: los tickets de todos los clientes en una sola lista.
+  if (!id && grupo === 'clientes' && seccion === 'bandeja') {
+    actual = { grupo, id: null, seccion };
     marcarPortada(false);
     ficha.hidden = true;
     contenedorLista.hidden = false;
     await cargarBandeja();
     return;
   }
-  if (!id && seccion && ultimoId) {
+  if (!id && grupo === 'paneles' && seccion && ultimoId) {
     location.replace(`#${grupo}/${ultimoId}/${seccion}`);
     return;
   }
   if (!id) {
-    actual = { grupo, id: null, seccion: GRUPOS[grupo].porDefecto };
+    actual = { grupo, id: null, seccion: seccion || GRUPOS[grupo].porDefecto };
     ficha.hidden = true;
     contenedorLista.hidden = false;
     await cargarLista(seccion);
@@ -467,6 +476,7 @@ export async function cargarClientes(grupo = 'clientes', id = '', seccion = '') 
   pintarCabecera(cliente);
   const conf = GRUPOS[grupo];
   const valida = conf.secciones.some(([s]) => s === seccion) ? seccion : conf.porDefecto;
+  if (grupo === 'clientes') vista.querySelector('[data-volver-clientes]').href = `#clientes//${valida}`;
   const cambia = cambiaGrupo || actual.id !== id || actual.seccion !== valida;
   actual = { ...actual, grupo, id, seccion: valida };
   if (cambia) cargarSeccion();
@@ -515,7 +525,7 @@ function alCambiar() {
   if (vista.hidden) return;
   const { grupo, id, seccion } = actual;
   actual = { ...actual, id: null };
-  cargarClientes(grupo, id || '', id || seccion === 'tickets' ? seccion : '');
+  cargarClientes(grupo, id || '', id || grupo === 'clientes' ? seccion : '');
 }
 
 async function leerArchivo(file) {
@@ -562,7 +572,7 @@ export function iniciarClientes() {
   lista.addEventListener('click', (e) => {
     if (e.target.closest('[data-recargar-bandeja]')) cargarBandeja();
     const accion = e.target.closest('[data-portada]')?.dataset.portada;
-    if (accion === 'actualizar') { portadas.clear(); cargarLista(); }
+    if (accion === 'actualizar') { portadas.clear(); cargarLista(actual.seccion); }
     if (accion === 'cargar') archivoEnv.click();
     if (accion === 'olvidar') olvidarEnv();
   });
