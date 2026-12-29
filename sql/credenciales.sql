@@ -1,4 +1,4 @@
--- El .env de clientes de cada persona, cifrado, para que salga cargado al iniciar sesión en el panel.
+-- El .env de clientes del panel (uno para todo el equipo), cifrado, para que salga cargado al iniciar sesión en el panel.
 -- Se pega entero en el SQL Editor de producción. Se puede repetir sin romper nada.
 --
 -- Lo cifra el panel antes de guardarlo (AES-256-GCM) con una clave que sale de un secreto que vive solo

@@ -2493,9 +2493,9 @@
         "tags": [
           "Clientes"
         ],
-        "summary": "Leer mi .env guardado",
+        "summary": "Leer el .env guardado",
         "operationId": "leerCredenciales",
-        "description": "El .env de quien está en el panel, descifrado, o null si no hay (o no se puede leer).",
+        "description": "El .env de clientes, uno para todo el equipo, descifrado, o null si no hay (o no se puede leer).",
         "responses": {
           "200": {
             "description": "El .env, o null si no hay.",
@@ -2540,7 +2540,7 @@
         "tags": [
           "Clientes"
         ],
-        "summary": "Guardar mi .env",
+        "summary": "Guardar el .env",
         "operationId": "guardarCredenciales",
         "description": "Lo cifra y sustituye al que hubiera.",
         "requestBody": {
@@ -2607,7 +2607,7 @@
         "tags": [
           "Clientes"
         ],
-        "summary": "Borrar mi .env guardado",
+        "summary": "Borrar el .env guardado",
         "operationId": "borrarCredenciales",
         "responses": {
           "200": {

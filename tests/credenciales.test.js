@@ -1,4 +1,4 @@
-// El .env guardado: se cifra en el servidor, vuelve al iniciar sesión y cada persona tiene el suyo.
+// El .env guardado: se cifra en el servidor, vuelve al iniciar sesión y es uno para todo el equipo.
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
 import credenciales from '../lib/api/credenciales.js';
@@ -32,17 +32,16 @@ test('lo guardado vuelve entero y en la base solo hay texto cifrado', async () =
   assert.equal(r.cabeceras.get('cache-control'), 'no-store');
 });
 
-test('cada persona ve, sustituye y borra solo el suyo; sin sesión, nada', async () => {
-  await llamar('Pablo', 'PUT', { texto: TEXTO, usuario: 'Miguel' });
-  assert.equal((await llamar('Miguel', 'GET')).datos.texto, null);
-  assert.equal((await llamar('Miguel', 'DELETE')).datos.borrado, false);
-  // Ni copiando la fila de otro se puede leer: el cifrado va atado a la persona.
-  base.datos.credenciales_env.push({ ...base.datos.credenciales_env[0], usuario: 'Miguel' });
-  assert.equal((await llamar('Miguel', 'GET')).datos.texto, null);
-  await llamar('Pablo', 'PUT', { texto: `${TEXTO}X__Y=1\n` });
+test('es uno para todo el equipo: a los demás también les sale; sin sesión, nada', async () => {
+  await llamar('Pablo', 'PUT', { texto: TEXTO });
+  assert.equal((await llamar('Miguel', 'GET')).datos.texto, TEXTO);
+  await llamar('Miguel', 'PUT', { texto: `${TEXTO}X__Y=1\n` });
+  assert.equal(base.datos.credenciales_env.length, 1);
   assert.equal((await llamar('Pablo', 'GET')).datos.texto, `${TEXTO}X__Y=1\n`);
-  assert.equal((await llamar(null, 'GET')).estado, 401);
-  assert.equal((await llamar('Pablo', 'DELETE')).datos.borrado, true);
+  for (const metodo of ['GET', 'PUT', 'DELETE']) {
+    assert.equal((await llamar(null, metodo, metodo === 'PUT' ? { texto: TEXTO } : undefined)).estado, 401);
+  }
+  assert.equal((await llamar('Miguel', 'DELETE')).datos.borrado, true);
   assert.equal((await llamar('Pablo', 'GET')).datos.texto, null);
 });
 
@@ -62,11 +61,10 @@ test('no se guarda algo que no sea un .env de clientes', async () => {
   assert.equal(base.datos.credenciales_env.length, 0);
 });
 
-test('lo guardado antes con contraseña se trata como si no hubiera, y al cargar el archivo se sustituye', async () => {
+test('lo que alguien guardó antes con contraseña no molesta', async () => {
   base.datos.credenciales_env.push({ usuario: 'Pablo', sobre: { v: 1, iter: 600000, sal: 'x', iv: 'x', datos: 'x' }, editada_en: 'x' });
   assert.deepEqual((await llamar('Pablo', 'GET')).datos, { texto: null, guardado: null });
   await llamar('Pablo', 'PUT', { texto: TEXTO });
-  assert.equal(base.datos.credenciales_env.length, 1);
   assert.equal((await llamar('Pablo', 'GET')).datos.texto, TEXTO);
 });
 
