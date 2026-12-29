@@ -11,8 +11,9 @@ import { iniciarAuditoria, pintarAuditoria } from './auditoria.js';
 import { desmontarInformes, pintarInformes } from './informes-cliente.js';
 import { abrirLogs, abrirTraficoWeb } from './clientes-web.js';
 import { montarResenas } from './resenas.js';
-import { APARTADOS, faviconCargado, faviconFallido, htmlPortada } from './portada-clientes.js';
+import { APARTADOS, faviconCargado, faviconFallido, htmlPortada, htmlSelector } from './portada-clientes.js';
 import { olvidarModulos, pintarModulo } from './modulos-cliente.js';
+import { esCasaTomas } from './casatomas.js';
 import { api, enlace, escapar, normalizar } from './util.js';
 import { montarGasto } from './gasto.js';
 
@@ -24,9 +25,10 @@ const ficha = vista.querySelector('[data-cliente]');
 const cuerpo = vista.querySelector('[data-cliente-cuerpo]');
 const archivoEnv = vista.querySelector('[data-env-clientes]');
 const cabecera = vista.querySelector('.vista__cabecera');
+const selector = vista.querySelector('[data-selector-clientes]');
 const olvidar = vista.querySelector('[data-env-olvidar-clientes]');
 
-// Cada apartado de la barra lateral enseña sus secciones; «Tickets» queda dentro de Clientes.
+// Clientes y Paneles llevan sus secciones en pestañas arriba.
 const GRUPOS = {
   clientes: {
     eyebrow: '07 · Clientes',
@@ -127,7 +129,9 @@ function pintarLista(seccionPedida = '') {
     : `<li class="aviso">${ayudaEnv}</li>`;
   escrito();
   // En el móvil los apartados van en una tira que se desliza: el abierto tiene que verse.
-  const tira = lista.querySelector('.portada__apartados');
+  verActual(lista.querySelector('.portada__apartados'));
+}
+function verActual(tira) {
   const abierto = tira?.querySelector('[aria-current]');
   if (abierto) tira.scrollLeft = abierto.offsetLeft - tira.offsetLeft - 20;
 }
@@ -458,9 +462,6 @@ function pintarGrupo(grupo) {
   vista.querySelector('[data-clientes-eyebrow]').textContent = conf.eyebrow;
   vista.querySelector('[data-clientes-titulo]').textContent = conf.titulo;
   vista.querySelector('[data-clientes-texto]').textContent = conf.texto;
-  const volver = vista.querySelector('[data-volver-clientes]');
-  volver.href = `#${grupo}`;
-  volver.textContent = '← Todos los clientes';
   const sub = vista.querySelector('[data-subpestanas-cliente]');
   if (sub.dataset.grupo !== grupo) {
     sub.dataset.grupo = grupo;
@@ -509,6 +510,7 @@ export async function cargarClientes(grupo = 'clientes', id = '', seccion = '') 
   if (!cliente) {
     actual = { ...actual, grupo, id: null };
     vista.querySelector('[data-cliente-nombre]').textContent = '';
+    selector.innerHTML = htmlSelector(clientesEnv(), grupo, id, GRUPOS[grupo].porDefecto);
     vista.querySelector('[data-cliente-enlaces]').innerHTML = '';
     cuerpo.innerHTML = `<div class="aviso">${envCargado() ? `En tu .env no hay ningún cliente con el prefijo <code>${escapar(id)}</code>.` : ayudaEnv}</div>`;
     return;
@@ -516,7 +518,12 @@ export async function cargarClientes(grupo = 'clientes', id = '', seccion = '') 
   pintarCabecera(cliente);
   const conf = GRUPOS[grupo];
   const valida = conf.secciones.some(([s]) => s === seccion) ? seccion : conf.porDefecto;
-  if (grupo === 'clientes') vista.querySelector('[data-volver-clientes]').href = `#clientes//${valida}`;
+  selector.innerHTML = htmlSelector(clientesEnv(), grupo, id, valida);
+  verActual(selector);
+  // Casa Tomás tiene además sus propios módulos (ecommerce, asistente, espacios y bot): una pestaña más.
+  const sub = vista.querySelector('[data-subpestanas-cliente]');
+  sub.querySelector('[data-modulos-propios]')?.remove();
+  if (grupo === 'clientes' && esCasaTomas(cliente)) sub.insertAdjacentHTML('beforeend', '<a href="#casatomas" role="tab" aria-selected="false" data-modulos-propios>Módulos propios</a>');
   const cambia = cambiaGrupo || actual.id !== id || actual.seccion !== valida;
   actual = { ...actual, grupo, id, seccion: valida };
   if (cambia) cargarSeccion();
@@ -610,8 +617,8 @@ export function iniciarClientes() {
     if (e.target.matches('[data-filtro-bandeja]')) { filtroBandeja = e.target.value; pintarBandeja(); }
   });
   // «load» y «error» no burbujean: se escuchan en la captura.
-  lista.addEventListener('load', (e) => { if (e.target.matches?.('img[data-favicon]')) faviconCargado(e.target); }, true);
-  lista.addEventListener('error', (e) => { if (e.target.matches?.('img[data-favicon]')) faviconFallido(e.target); }, true);
+  document.addEventListener('load', (e) => { if (e.target.matches?.('img[data-favicon]')) faviconCargado(e.target); }, true);
+  document.addEventListener('error', (e) => { if (e.target.matches?.('img[data-favicon]')) faviconFallido(e.target); }, true);
   lista.addEventListener('submit', (e) => {
     if (!e.target.matches('[data-form-gasto]')) return;
     e.preventDefault();

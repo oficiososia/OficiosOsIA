@@ -40,14 +40,6 @@
       <a href="#apis" data-pestana="apis"><svg class="pestanas__icono" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="3" width="4" height="2"/><rect x="1" y="5" width="2" height="6"/><rect x="1" y="11" width="4" height="2"/><rect x="11" y="3" width="4" height="2"/><rect x="13" y="5" width="2" height="6"/><rect x="11" y="11" width="4" height="2"/><rect x="6" y="7" width="4" height="2"/></svg><span class="pestanas__num" aria-hidden="true">06</span><span class="texto-largo">APIs</span><span class="texto-corto">APIs</span></a>
       <a href="#swagger" data-pestana="swagger" data-padre="apis" class="pestanas__sub"><span class="texto-largo">Swagger</span><span class="texto-corto">Swagger</span></a>
       <a href="#clientes" data-pestana="clientes"><svg class="pestanas__icono" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="5" width="6" height="10"/><rect class="hueco" x="2" y="7" width="1" height="1"/><rect class="hueco" x="4" y="7" width="1" height="1"/><rect class="hueco" x="2" y="10" width="1" height="1"/><rect class="hueco" x="4" y="10" width="1" height="1"/><rect x="8" y="1" width="7" height="14"/><rect class="hueco" x="10" y="3" width="1" height="2"/><rect class="hueco" x="12" y="3" width="1" height="2"/><rect class="hueco" x="10" y="7" width="1" height="2"/><rect class="hueco" x="12" y="7" width="1" height="2"/></svg><span class="pestanas__num" aria-hidden="true">07</span><span class="texto-largo">Clientes</span><span class="texto-corto">Clientes</span></a>
-      <a href="#clientes//gasto" data-pestana="clientes/gasto" data-padre="clientes" class="pestanas__sub"><span class="texto-largo">Control de gasto</span><span class="texto-corto">Gasto</span></a>
-      <a href="#clientes//informe" data-pestana="clientes/informe" data-padre="clientes" class="pestanas__sub"><span class="texto-largo">Informes</span><span class="texto-corto">Informes</span></a>
-      <a href="#clientes//logs" data-pestana="clientes/logs" data-padre="clientes" class="pestanas__sub"><span class="texto-largo">Logs</span><span class="texto-corto">Logs</span></a>
-      <a href="#clientes//auditoria" data-pestana="clientes/auditoria" data-padre="clientes" class="pestanas__sub"><span class="texto-largo">Auditoría</span><span class="texto-corto">Auditoría</span></a>
-      <a href="#clientes//trafico" data-pestana="clientes/trafico" data-padre="clientes" class="pestanas__sub"><span class="texto-largo">Tráfico web</span><span class="texto-corto">Tráfico</span></a>
-      <a href="#clientes//resenas" data-pestana="clientes/resenas" data-padre="clientes" class="pestanas__sub"><span class="texto-largo">Reseñas</span><span class="texto-corto">Reseñas</span></a>
-      <a href="#clientes//tickets" data-pestana="clientes/tickets" data-padre="clientes" class="pestanas__sub"><span class="texto-largo">Tickets</span><span class="texto-corto">Tickets</span></a>
-      <a href="#casatomas" data-pestana="casatomas" data-padre="clientes" class="pestanas__sub"><span class="texto-largo">Casa Tomás</span><span class="texto-corto">C. Tomás</span></a>
       <a href="#paneles" data-pestana="paneles"><svg class="pestanas__icono" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="2" width="14" height="12"/><rect class="hueco" x="2" y="5" width="12" height="8"/><rect x="3" y="6" width="3" height="6"/><rect x="7" y="6" width="6" height="2"/><rect x="7" y="9" width="6" height="2"/></svg><span class="pestanas__num" aria-hidden="true">08</span><span class="texto-largo">Paneles</span><span class="texto-corto">Paneles</span></a>
       <a href="#paneles//usuarios" data-pestana="paneles/usuarios" data-padre="paneles" class="pestanas__sub"><span class="texto-largo">Usuarios</span><span class="texto-corto">Usuarios</span></a>
       <a href="#paneles//control" data-pestana="paneles/control" data-padre="paneles" class="pestanas__sub"><span class="texto-largo">Control paneles</span><span class="texto-corto">Control</span></a>
@@ -390,7 +382,7 @@ CRISTALERIABV__STRIPE_SECRET_KEY=…</pre>
     </div>
     <div class="cliente" data-cliente hidden>
       <div class="cliente__cabeza">
-        <a href="#clientes" class="boton-texto" data-volver-clientes>← Todos los clientes</a>
+        <nav class="selector-clientes" aria-label="Clientes" data-selector-clientes></nav>
         <h2 class="cliente__nombre" data-cliente-nombre></h2>
         <div class="cliente__enlaces" data-cliente-enlaces></div>
         <div class="cliente__botones">
@@ -403,6 +395,7 @@ CRISTALERIABV__STRIPE_SECRET_KEY=…</pre>
   </section>
   <!-- Casa Tomás: sus módulos propios (antes en el Super Admin de su panel), con las credenciales del .env. -->
   <section class="vista" data-vista="casatomas" aria-labelledby="titulo-casatomas" hidden>
+    <nav class="selector-clientes" aria-label="Clientes" data-selector-clientes></nav>
     <div class="vista__cabecera">
       <div>
         <p class="vista__eyebrow">07 · Clientes</p>

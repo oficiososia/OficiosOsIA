@@ -4,12 +4,12 @@
 import { textoMovimiento } from './auditoria.js';
 import { enlace, escapar, normalizar } from './util.js';
 
-// El favicon de cada web. Los que no están aquí se piden a su propia web (los del .env con WEB).
+// El favicon de cada web, en PNG sin fondo (el de Casa Tomás, en claro: es negro y no se vería). Los que no están aquí se piden a su propia web (los del .env con WEB).
 const LOGOS = {
   'casa tomas': '/proyectos/casa-tomas-favicon.png',
   'cristaleria bv': '/proyectos/cristaleria-bv-favicon.png',
-  oficiososia: '/logo/oficiososia-icono-app.svg',
-  nexo: '/proyectos/nexo-favicon.svg',
+  oficiososia: '/proyectos/oficiososia-favicon.png',
+  nexo: '/proyectos/nexo-favicon.png',
 };
 const FAVICONES = ['favicon.ico', 'favicon.svg', 'favicon.png', 'icon.png', 'apple-touch-icon.png'];
 const TICKETS = [['nueva', 'nuevo', 'nuevos'], ['en_analisis', 'en análisis', 'en análisis'], ['aceptada', 'aceptado', 'aceptados']];
@@ -41,9 +41,15 @@ function placa(nombre, web = '') {
   const suya = enlace(web);
   const origen = suya && new URL(suya).origin;
   const logo = LOGOS[normalizar(nombre)] || encontrados.get(origen);
-  if (logo) return `<span class="portada__placa portada__placa--logo${logo.endsWith('.svg') ? ' portada__placa--llena' : ''}"><img src="${escapar(logo)}" alt="" referrerpolicy="no-referrer"></span>`;
+  if (logo) return `<span class="portada__placa portada__placa--logo"><img src="${escapar(logo)}" alt="" referrerpolicy="no-referrer"></span>`;
   const buscar = origen && !encontrados.has(origen);
   return `<span class="portada__placa">${escapar(siglas(nombre))}${buscar ? `<img src="${escapar(`${origen}/${FAVICONES[0]}`)}" alt="" referrerpolicy="no-referrer" data-favicon="0" hidden>` : ''}</span>`;
+}
+
+// Barra con todos los clientes para pasar de uno a otro sin salir del apartado; sin `id`, «Todos».
+export function htmlSelector(clientes, grupo, id, seccion) {
+  const actual = (si) => (si ? ' aria-current="page"' : '');
+  return `<a href="#${grupo}${grupo === 'clientes' ? `//${seccion}` : ''}" data-volver-clientes${actual(!id)}>Todos</a>${clientes.map((c) => `<a href="#${grupo}/${escapar(c.prefijo)}/${seccion}"${actual(c.prefijo === id)}>${placa(c.nombre, c.datos?.web)}${escapar(c.nombre)}</a>`).join('')}`;
 }
 
 // Se ven las siglas hasta que carga el favicon; si no está en un sitio, se prueba el siguiente.
@@ -256,7 +262,8 @@ function htmlPropios(propios, clientes) {
 export function htmlPortada(clientes, estados, seccion, propios = null) {
   const a = APARTADOS[seccion];
   return `<li class="portada">
-    <nav class="portada__apartados" aria-label="Apartados de Clientes">${Object.entries(APARTADOS).map(([s, x]) => `<a href="#clientes//${s}"${s === seccion ? ' aria-current="page"' : ''}>${x.titulo}</a>`).join('')}</nav>
+    <nav class="selector-clientes" aria-label="Clientes">${htmlSelector(clientes, 'clientes', '', seccion)}</nav>
+    <nav class="subpestanas ct-modulos portada__apartados" aria-label="Apartados de Clientes">${Object.entries(APARTADOS).map(([s, x]) => `<a href="#clientes//${s}"${s === seccion ? ' aria-current="page"' : ''}>${x.titulo}</a>`).join('')}</nav>
     <div class="portada__cabeza"><h2>${a.titulo}</h2><p>${a.nota()}</p>
       <div class="portada__acciones">${seccion === 'tickets' ? '<a href="#clientes//bandeja">Todos juntos</a>' : ''}
         <button type="button" data-portada="actualizar">Actualizar</button>

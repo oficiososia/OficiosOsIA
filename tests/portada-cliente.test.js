@@ -99,3 +99,14 @@ test('todos los apartados se pintan escapando sus textos', () => {
   assert.ok(!html.includes(mal));
   assert.ok(html.includes('1.234,50 €') && html.includes('Crea · Vinos') && html.includes('1 sin responder'));
 });
+
+test('la barra de clientes lleva a cada uno sin salir del apartado y marca el abierto', async () => {
+  const { htmlSelector } = await import('../site/panel/portada-clientes.js');
+  const clientes = [{ prefijo: 'CASATOMAS', nombre: 'Casa Tomás' }, { prefijo: 'OTRO', nombre: '<i>Otro</i>' }];
+  const html = htmlSelector(clientes, 'clientes', 'CASATOMAS', 'logs');
+  assert.match(html, /href="#clientes\/\/logs" data-volver-clientes>Todos/);
+  assert.match(html, /href="#clientes\/CASATOMAS\/logs" aria-current="page"/);
+  assert.match(html, /href="#clientes\/OTRO\/logs">/);
+  assert.ok(!html.includes('<i>'));
+  assert.match(htmlSelector(clientes, 'paneles', '', 'usuarios'), /href="#paneles" data-volver-clientes aria-current/);
+});
