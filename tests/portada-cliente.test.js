@@ -51,11 +51,13 @@ test('cuenta por estado y gravedad; un módulo que no está es null y un fallo n
     tablas: { audit_log: [{ created_at: '2026-12-28T18:42:00Z' }] },
     fallos: { web_incidencias: new ErrorCliente(500, 'tiempo agotado') },
   }), AHORA);
-  assert.deepEqual(p.tickets, { total: 22, partes: { nueva: 9, en_analisis: 8, aceptada: 5 } });
+  assert.equal(p.tickets.total, 22);
+  assert.deepEqual(p.tickets.partes, { nueva: 9, en_analisis: 8, aceptada: 5 });
+  assert.deepEqual([p.tienda, p.telefono, p.facturas, p.redes], [null, null, null, null]);
   assert.deepEqual(p.incidencias, { error: 'tiempo agotado' });
   assert.equal(p.gasto, null);
   assert.equal(p.resenas, null);
-  assert.deepEqual(p.equipo, { usuarios: 2, accesos7: 2, ultimoAcceso: '2026-12-28T18:42:00Z' });
+  assert.deepEqual(p.equipo, { usuarios: 2, entraron: [], accesos7: 2, ultimoAcceso: '2026-12-28T18:42:00Z' });
 });
 
 test('la portada enlaza cada celda con su sección y escapa lo que viene de fuera', async () => {
@@ -67,4 +69,33 @@ test('la portada enlaza cada celda con su sección y escapa lo que viene de fuer
   assert.ok(html.includes('No tiene este módulo'));
   assert.ok(html.includes('&lt;i&gt;mal&lt;/i&gt;'));
   assert.ok(!html.includes('Casa <b>') && !html.includes('javascript:'));
+});
+
+test('lo que solo tiene un cliente: facturas y redes, y las incidencias más graves primero', async () => {
+  const falsa = dbFalsa({ cuentas: { facturas: 7, ocr_trabajos: 1, rrss_piezas: 3, rrss_programaciones: 2, web_incidencias: 1 } });
+  const rest = falsa.rest;
+  falsa.rest = async (ruta) => (ruta.startsWith('web_incidencias') ? [{ titulo: ruta.match(/gravedad=eq\.(\w+)/)[1], ocurrencias: 2 }] : rest(ruta));
+  const p = await portada(falsa, AHORA);
+  assert.deepEqual(p.incidencias.peores.map((i) => i.titulo), ['critico', 'error', 'aviso']);
+  assert.equal(p.facturas.sinRevisar, 7);
+  assert.equal(p.redes.programadas, 2);
+  const html = htmlPortada([{ prefijo: 'BV', nombre: 'BV', datos: {} }], new Map([['BV', { portada: p }]]), 'informe');
+  assert.ok(html.includes('href="#clientes/BV/facturas"') && html.includes('href="#clientes/BV/rrss"'));
+  assert.ok(!html.includes('>Tienda<'), 'una fila que no tiene nadie no sale');
+});
+
+test('Tienda, Teléfono, reseñas y actividad se pintan escapando sus textos', () => {
+  const mal = '<img src=x>';
+  const p = {
+    visitas: null, tickets: null, incidencias: null, gasto: null, facturas: null, redes: null,
+    tienda: { hoy: { ventas: 1, pedidos: 1 }, semana: { ventas: 1, pedidos: 1 }, mes: { ventas: 1234.5, pedidos: 1 }, ticketMedio: 1, pendientes: 2, stockBajo: 0, masVendidos: [{ nombre: mal, unidades: 1 }] },
+    telefono: { modo: 'bot', dias: 7, llamadas: 4, duracionMedia: 65, reservasPct: 50, transferidasPct: 0, costeEur: 1.2 },
+    resenas: { sinResponder: 1, media: 4.6, total: 10, ultimas: [{ nombre: mal, estrellas: 5, texto: mal, fecha: '2026-12-28', respondida: false }] },
+    equipo: { usuarios: 1, entraron: [{ nombre: mal, fecha: '2026-12-28T10:00:00Z' }], accesos7: 1, ultimoAcceso: null },
+    actividad: { cambios7: 1, ultimos: [{ fecha: '2026-12-28T10:00:00Z', quien: mal, accion: 'crear', tipo: 'crear', tabla: 'Vinos', nombre: mal }] },
+  };
+  const html = htmlPortada([{ prefijo: 'CASATOMAS', nombre: 'Casa Tomás', datos: {} }], new Map([['CASATOMAS', { portada: p }]]), 'informe');
+  assert.ok(!html.includes(mal));
+  assert.ok(html.includes('1.234,50') && html.includes('1:05') && html.includes('Crea · Vinos'));
+  assert.ok(html.includes('href="#casatomas/ecommerce"'));
 });
