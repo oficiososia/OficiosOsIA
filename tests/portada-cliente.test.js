@@ -108,5 +108,8 @@ test('la barra de clientes lleva a cada uno sin salir del apartado y marca el ab
   assert.match(html, /href="#clientes\/CASATOMAS\/logs" aria-current="page"/);
   assert.match(html, /href="#clientes\/OTRO\/logs">/);
   assert.ok(!html.includes('<i>'));
+  assert.match(html, /href="#clientes\/oficiososia\/gasto".*href="#clientes\/nexo\/gasto"/);
+  assert.ok(!htmlSelector([{ prefijo: 'NEXO', nombre: 'Nexo' }], 'clientes', '', 'gasto').includes('#clientes/nexo/'));
+  assert.ok(!htmlSelector(clientes, 'paneles', '', 'usuarios').includes('nexo'));
   assert.match(htmlSelector(clientes, 'paneles', '', 'usuarios'), /href="#paneles" data-volver-clientes aria-current/);
 });

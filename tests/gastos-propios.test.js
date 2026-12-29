@@ -68,7 +68,12 @@ test('sus tarjetas salen solo en Control de gasto, escapadas y sin repetir un cl
   const propios = { disponible: true, proyectos: [proyecto('oficiososia', 'OficiosOsIA'), proyecto('nexo', 'Nexo')] };
   const pinta = (seccion, clientes = []) => htmlPortada(clientes, new Map(), seccion, propios);
   assert.ok(pinta('gasto').includes('data-form-gasto="nexo"') && !pinta('gasto').includes('<b>x</b>'));
-  assert.ok(!pinta('tickets').includes('Nexo'));
+  // En los demás apartados solo están en la barra de arriba.
+  assert.ok(!pinta('tickets').includes('<h3>Nexo'));
+  // Abierto uno, sale él solo, sin los clientes ni los apartados que no tiene.
+  const nexo = htmlPortada([{ prefijo: 'BV', nombre: 'Cristalería BV', datos: {} }], new Map(), 'gasto', propios, 'nexo');
+  assert.deepEqual([...nexo.matchAll(/<h3>(.*?)<\/h3>/g)].map((m) => m[1]), ['Nexo']);
+  assert.ok(!nexo.includes('Tráfico web'));
   assert.ok(!pinta('gasto', [{ prefijo: 'NEXO', nombre: 'Nexo', datos: {} }]).includes('data-form-gasto="nexo"'));
   assert.ok(htmlPortada([], new Map(), 'gasto', { ...propios, disponible: false }).includes('sql/gastos-propios.sql'));
 });

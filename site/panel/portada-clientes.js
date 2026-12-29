@@ -46,10 +46,17 @@ function placa(nombre, web = '') {
   return `<span class="portada__placa">${escapar(siglas(nombre))}${buscar ? `<img src="${escapar(`${origen}/${FAVICONES[0]}`)}" alt="" referrerpolicy="no-referrer" data-favicon="0" hidden>` : ''}</span>`;
 }
 
+const PROPIOS = [{ id: 'oficiososia', nombre: 'OficiosOsIA' }, { id: 'nexo', nombre: 'Nexo' }];
+// Si alguno está también en el .env como cliente, manda el cliente.
+const propiosSin = (clientes) => PROPIOS.filter((p) => !clientes.some((c) => normalizar(c.nombre) === normalizar(p.nombre)));
+export const esPropio = (id, clientes) => propiosSin(clientes).some((p) => p.id === id);
+
 // Barra con todos los clientes para pasar de uno a otro sin salir del apartado; sin `id`, «Todos».
 export function htmlSelector(clientes, grupo, id, seccion) {
   const actual = (si) => (si ? ' aria-current="page"' : '');
-  return `<a href="#${grupo}${grupo === 'clientes' ? `//${seccion}` : ''}" data-volver-clientes${actual(!id)}>Todos</a>${clientes.map((c) => `<a href="#${grupo}/${escapar(c.prefijo)}/${seccion}"${actual(c.prefijo === id)}>${placa(c.nombre, c.datos?.web)}${escapar(c.nombre)}</a>`).join('')}`;
+  // OficiosOsIA y Nexo solo tienen gasto: se abren ahí desde cualquier apartado, y en Paneles no salen.
+  const propios = grupo === 'clientes' ? propiosSin(clientes).map((p) => `<a href="#clientes/${p.id}/gasto"${actual(p.id === id)}>${placa(p.nombre)}${p.nombre}</a>`).join('') : '';
+  return `<a href="#${grupo}${grupo === 'clientes' ? `//${seccion}` : ''}" data-volver-clientes${actual(!id)}>Todos</a>${clientes.map((c) => `<a href="#${grupo}/${escapar(c.prefijo)}/${seccion}"${actual(c.prefijo === id)}>${placa(c.nombre, c.datos?.web)}${escapar(c.nombre)}</a>`).join('')}${propios}`;
 }
 
 // Se ven las siglas hasta que carga el favicon; si no está en un sitio, se prueba el siguiente.
@@ -249,25 +256,24 @@ function htmlPropio(p, { disponible, editando, error }) {
     </div></details>`;
 }
 
-function htmlPropios(propios, clientes) {
-  if (!propios) return '';
+function htmlPropios(propios, clientes, solo) {
+  if (!propios) return solo ? '<p class="portada__nota">Leyendo su gasto…</p>' : '';
   if (propios.fallo) return `<p class="portada__fallo" role="alert">No se ha podido leer el gasto de OficiosOsIA y Nexo: ${escapar(propios.fallo)}</p>`;
-  // Si alguno está también en el .env como cliente, manda su tarjeta de cliente.
-  const deEnv = new Set(clientes.map((c) => normalizar(c.nombre)));
-  return propios.proyectos.filter((p) => !deEnv.has(normalizar(p.nombre))).map((p) => htmlPropio(p, propios)).join('');
+  return propios.proyectos.filter((p) => (solo ? p.id === solo : esPropio(p.id, clientes))).map((p) => htmlPropio(p, propios)).join('');
 }
 
 // `estados`: prefijo → { portada } o { error }; sin entrada, aún se está leyendo.
 // `propios`: lo de /api/gastos más { editando, error }, o { fallo }.
-export function htmlPortada(clientes, estados, seccion, propios = null) {
+// `solo`: el proyecto propio abierto, que se ve sin los demás y solo tiene gasto.
+export function htmlPortada(clientes, estados, seccion, propios = null, solo = '') {
   const a = APARTADOS[seccion];
   return `<li class="portada">
-    <nav class="selector-clientes" aria-label="Clientes">${htmlSelector(clientes, 'clientes', '', seccion)}</nav>
-    <nav class="subpestanas ct-modulos portada__apartados" aria-label="Apartados de Clientes">${Object.entries(APARTADOS).map(([s, x]) => `<a href="#clientes//${s}"${s === seccion ? ' aria-current="page"' : ''}>${x.titulo}</a>`).join('')}</nav>
+    <nav class="selector-clientes" aria-label="Clientes">${htmlSelector(clientes, 'clientes', solo, seccion)}</nav>
+    <nav class="subpestanas ct-modulos portada__apartados" aria-label="Apartados de Clientes">${Object.entries(APARTADOS).filter(([s]) => !solo || s === 'gasto').map(([s, x]) => `<a href="#clientes/${solo}/${s}"${s === seccion ? ' aria-current="page"' : ''}>${x.titulo}</a>`).join('')}</nav>
     <div class="portada__cabeza"><h2>${a.titulo}</h2><p>${a.nota()}</p>
       <div class="portada__acciones">${seccion === 'tickets' ? '<a href="#clientes//bandeja">Todos juntos</a>' : ''}
         <button type="button" data-portada="actualizar">Actualizar</button>
         <button type="button" data-portada="cargar">Cargar .env</button>
         <button type="button" data-portada="olvidar">Olvidar .env</button></div></div>
-    <div class="portada__tarjetas">${clientes.map((c) => htmlTarjeta(c, estados.get(c.prefijo), seccion)).join('')}${seccion === 'gasto' ? htmlPropios(propios, clientes) : ''}</div></li>`;
+    <div class="portada__tarjetas">${solo ? '' : clientes.map((c) => htmlTarjeta(c, estados.get(c.prefijo), seccion)).join('')}${seccion === 'gasto' ? htmlPropios(propios, clientes, solo) : ''}</div></li>`;
 }

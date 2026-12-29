@@ -11,7 +11,7 @@ import { iniciarAuditoria, pintarAuditoria } from './auditoria.js';
 import { desmontarInformes, pintarInformes } from './informes-cliente.js';
 import { abrirLogs, abrirTraficoWeb } from './clientes-web.js';
 import { montarResenas } from './resenas.js';
-import { APARTADOS, faviconCargado, faviconFallido, htmlPortada, htmlSelector } from './portada-clientes.js';
+import { APARTADOS, esPropio, faviconCargado, faviconFallido, htmlPortada, htmlSelector } from './portada-clientes.js';
 import { olvidarModulos, pintarModulo } from './modulos-cliente.js';
 import { esCasaTomas } from './casatomas.js';
 import { api, enlace, escapar, normalizar } from './util.js';
@@ -125,11 +125,12 @@ function pintarLista(seccionPedida = '') {
   avisos.innerHTML = clientes.length && seccionPedida && grupo === 'paneles' ? `<div class="aviso">Elige un cliente para ver <strong>${escapar(nombre)}</strong>.</div>` : '';
   const escrito = guardarEscrito();
   lista.innerHTML = clientes.length
-    ? grupo === 'clientes' ? htmlPortada(clientes, portadas, seccion, propios) : clientes.map((c) => htmlTarjeta(c, grupo, seccion)).join('')
+    ? grupo === 'clientes' ? htmlPortada(clientes, portadas, seccion, propios, actual.propio) : clientes.map((c) => htmlTarjeta(c, grupo, seccion)).join('')
     : `<li class="aviso">${ayudaEnv}</li>`;
   escrito();
   // En el móvil los apartados van en una tira que se desliza: el abierto tiene que verse.
   verActual(lista.querySelector('.portada__apartados'));
+  verActual(lista.querySelector('.selector-clientes'));
 }
 function verActual(tira) {
   const abierto = tira?.querySelector('[aria-current]');
@@ -500,8 +501,17 @@ export async function cargarClientes(grupo = 'clientes', id = '', seccion = '') 
     await cargarLista(seccion);
     return;
   }
+  // «#clientes/nexo/gasto»: un proyecto propio, que no tiene ficha sino su tarjeta de gasto.
+  if (grupo === 'clientes' && esPropio(id, clientesEnv())) {
+    actual = { grupo, id: null, propio: id, seccion: 'gasto' };
+    ficha.hidden = true;
+    contenedorLista.hidden = false;
+    await cargarLista('gasto');
+    return;
+  }
   ultimoId = id;
   actual.grupo = grupo;
+  actual.propio = '';
   marcarPortada(false);
   contenedorLista.hidden = true;
   ficha.hidden = false;
@@ -570,9 +580,9 @@ function alCambiar() {
   portadas.clear();
   ticketsBandeja = null;
   if (vista.hidden) return;
-  const { grupo, id, seccion } = actual;
+  const { grupo, id, propio, seccion } = actual;
   actual = { ...actual, id: null };
-  cargarClientes(grupo, id || '', id || grupo === 'clientes' ? seccion : '');
+  cargarClientes(grupo, id || propio || '', id || grupo === 'clientes' ? seccion : '');
 }
 
 async function leerArchivo(file) {
