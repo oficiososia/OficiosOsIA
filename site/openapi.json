@@ -2493,58 +2493,21 @@
         "tags": [
           "Clientes"
         ],
-        "summary": "Leer mi .env cifrado",
+        "summary": "Leer mi .env guardado",
         "operationId": "leerCredenciales",
-        "description": "El sobre cifrado de quien está en el panel. `disponible` es false si falta crear la tabla (sql/credenciales.sql).",
+        "description": "El .env de quien está en el panel, descifrado, o null si no hay (o no se puede leer).",
         "responses": {
           "200": {
-            "description": "El sobre, o null si no hay.",
+            "description": "El .env, o null si no hay.",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "usuario": {
-                      "type": "string"
-                    },
-                    "disponible": {
-                      "type": "boolean"
-                    },
-                    "sobre": {
-                      "anyOf": [
-                        {
-                          "type": "object",
-                          "description": "El .env cifrado en el navegador (AES-256-GCM; clave por PBKDF2-SHA256). La contraseña no llega al servidor.",
-                          "required": [
-                            "v",
-                            "iter",
-                            "sal",
-                            "iv",
-                            "datos"
-                          ],
-                          "properties": {
-                            "v": {
-                              "type": "integer",
-                              "const": 1
-                            },
-                            "iter": {
-                              "type": "integer",
-                              "minimum": 600000
-                            },
-                            "sal": {
-                              "type": "string"
-                            },
-                            "iv": {
-                              "type": "string"
-                            },
-                            "datos": {
-                              "type": "string"
-                            }
-                          }
-                        },
-                        {
-                          "type": "null"
-                        }
+                    "texto": {
+                      "type": [
+                        "string",
+                        "null"
                       ]
                     },
                     "guardado": {
@@ -2577,9 +2540,9 @@
         "tags": [
           "Clientes"
         ],
-        "summary": "Guardar mi .env cifrado",
+        "summary": "Guardar mi .env",
         "operationId": "guardarCredenciales",
-        "description": "Sustituye al que hubiera. Solo admite el sobre cifrado.",
+        "description": "Lo cifra y sustituye al que hubiera.",
         "requestBody": {
           "required": true,
           "content": {
@@ -2587,38 +2550,13 @@
               "schema": {
                 "type": "object",
                 "required": [
-                  "sobre"
+                  "texto"
                 ],
                 "properties": {
-                  "sobre": {
-                    "type": "object",
-                    "description": "El .env cifrado en el navegador (AES-256-GCM; clave por PBKDF2-SHA256). La contraseña no llega al servidor.",
-                    "required": [
-                      "v",
-                      "iter",
-                      "sal",
-                      "iv",
-                      "datos"
-                    ],
-                    "properties": {
-                      "v": {
-                        "type": "integer",
-                        "const": 1
-                      },
-                      "iter": {
-                        "type": "integer",
-                        "minimum": 600000
-                      },
-                      "sal": {
-                        "type": "string"
-                      },
-                      "iv": {
-                        "type": "string"
-                      },
-                      "datos": {
-                        "type": "string"
-                      }
-                    }
+                  "texto": {
+                    "type": "string",
+                    "format": "password",
+                    "description": "Contenido del .env (CLIENTE__CLAVE=valor), hasta 512 KB."
                   }
                 }
               }
@@ -2669,7 +2607,7 @@
         "tags": [
           "Clientes"
         ],
-        "summary": "Borrar mi .env cifrado",
+        "summary": "Borrar mi .env guardado",
         "operationId": "borrarCredenciales",
         "responses": {
           "200": {
@@ -2692,9 +2630,6 @@
           },
           "405": {
             "$ref": "#/components/responses/Metodo"
-          },
-          "409": {
-            "$ref": "#/components/responses/E409"
           },
           "502": {
             "$ref": "#/components/responses/Fallo"

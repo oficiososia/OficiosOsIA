@@ -5,7 +5,7 @@ import { cargarBecarios, iniciarBecarios, mostrarSubBecarios } from './becarios.
 import { iniciarChat } from './chat.js';
 import { cargarClientes, iniciarClientes } from './clientes.js';
 import { cargarConexiones, iniciarConexiones } from './conexiones.js';
-import { iniciarEnvCifrado, ofrecerEnvGuardado } from './env-cifrado.js';
+import { iniciarEnvGuardado } from './env-guardado.js';
 import { cargarEspacio, iniciarEspacio, salirDelEspacio } from './espacio.js';
 import { iniciarMigrar } from './migrar.js';
 import { cargarOficina, iniciarOficina } from './oficina.js';
@@ -66,8 +66,6 @@ function mostrarVista() {
   if (actual === 'espacio') cargarEspacio(location.hash.slice(1).split('/')[1] || '');
   else salirDelEspacio();
   marcarPestana(base, partes[2] || '');
-  // Las vistas que trabajan con el .env ofrecen abrir el que esté guardado cifrado.
-  if (['clientes', 'casatomas', 'superadmin'].includes(actual)) ofrecerEnvGuardado();
 }
 
 // Barra lateral: marca el apartado abierto y despliega los subapartados de su grupo.
@@ -108,9 +106,11 @@ document.querySelector('[data-salir]').addEventListener('click', async () => {
   location.replace('/login');
 });
 
-iniciarEnvCifrado();
+const envListo = iniciarEnvGuardado();
 window.addEventListener('hashchange', mostrarVista);
-mostrarVista();
+// Las vistas que usan el .env esperan a que llegue el guardado, para no pedir el archivo sin motivo.
+if (/^#(clientes|paneles|casatomas|superadmin)\b/.test(location.hash)) envListo.then(mostrarVista);
+else mostrarVista();
 iniciarOficina();
 iniciarProducto();
 iniciarChat();

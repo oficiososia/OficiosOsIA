@@ -4,7 +4,8 @@
 // Todo se lee al momento de la base de datos de ese cliente. Los clientes y sus credenciales salen del
 // .env del portátil (credenciales.js): el cliente se identifica por su prefijo (CASATOMAS…) y cada
 // petición lleva solo las credenciales de ese cliente. El panel no guarda ninguna.
-import { alCambiarEnv, cargarArchivoEnv, clienteEnv, clientesEnv, envCargado, olvidarEnv } from './credenciales.js';
+import { alCambiarEnv, cargarArchivoEnv, clienteEnv, clientesEnv, envCargado } from './credenciales.js';
+import { olvidarEnvGuardado } from './env-guardado.js';
 import { pintarUsuariosCliente } from './usuarios-cliente.js';
 import { iniciarAuditoria, pintarAuditoria } from './auditoria.js';
 import { desmontarInformes, pintarInformes } from './informes-cliente.js';
@@ -62,7 +63,7 @@ const sinModulo = (que) => vacio(`Este cliente no tiene ${que} en su admin.`);
 // Cada petición a /api/clientes lleva las credenciales del .env de ese cliente.
 const pedir = (prefijo, accion, extra = {}) => api('/api/clientes', { method: 'POST', body: { accion, credenciales: clienteEnv(prefijo)?.credenciales, ...extra } });
 const oficinaDe = (c) => (c.datos?.oficina ? (datos?.proyectos || []).find((p) => normalizar(p.nombre) === normalizar(c.datos.oficina)) : null);
-const ayudaEnv = `Carga tu <code>.env</code> de clientes con el botón «Cargar .env» (o suéltalo aquí). Al cargarlo puedes guardarlo cifrado con una contraseña: después, en cualquier dispositivo, basta con «Abrir guardado». Cómo es el .env y cómo sacar cada dato: <a href="#superadmin">Superadmin de clientes</a>.`;
+const ayudaEnv = `Carga tu <code>.env</code> de clientes con el botón «Cargar .env» (o suéltalo aquí). Solo hace falta la primera vez: se guarda cifrado y después sale cargado al iniciar sesión, en cualquier dispositivo. Cómo es el .env y cómo sacar cada dato: <a href="#superadmin">Superadmin de clientes</a>.`;
 
 // ── Lista ──
 
@@ -529,7 +530,7 @@ async function leerArchivo(file) {
 export function iniciarClientes() {
   iniciarAuditoria(cuerpo);
   archivoEnv.addEventListener('change', () => { leerArchivo(archivoEnv.files[0]); archivoEnv.value = ''; });
-  olvidar.addEventListener('click', olvidarEnv);
+  olvidar.addEventListener('click', olvidarEnvGuardado);
   alCambiarEnv(alCambiar);
   vista.addEventListener('dragover', (e) => e.preventDefault());
   vista.addEventListener('drop', (e) => {
@@ -564,6 +565,6 @@ export function iniciarClientes() {
     const accion = e.target.closest('[data-portada]')?.dataset.portada;
     if (accion === 'actualizar') { portadas.clear(); cargarLista(); }
     if (accion === 'cargar') archivoEnv.click();
-    if (accion === 'olvidar') olvidarEnv();
+    if (accion === 'olvidar') olvidarEnvGuardado();
   });
 }
