@@ -113,10 +113,13 @@ test('valida antes de llamar: reseña, texto, indicación, ficha y vuelta de Goo
   await assert.rejects(A.resenasGoogleFicha(db, { ubicacion: 'https://evil' }), /ficha/);
   await assert.rejects(A.resenasGoogleConectar(db, { volver: 'https://evil.com' }), /panel publicado/);
   assert.equal(llamadas.funcion.length, 0);
+  assert.ok(volverPermitido('https://oficiosos-ia.vercel.app'));
   assert.ok(volverPermitido('https://oficios-os-ia.vercel.app'));
+  assert.ok(!volverPermitido('https://oficiosos-ia.vercel.app.evil.com'));
+  assert.ok(!volverPermitido('https://oficiososxia.vercel.app'));
   assert.ok(!volverPermitido('https://oficios-os-ia.vercel.app.evil.com'));
-  await A.resenasGoogleConectar(db, { volver: 'https://oficios-os-ia.vercel.app' });
-  assert.deepEqual(llamadas.funcion[0].cuerpo, { accion: 'google_conectar', volver: 'https://oficios-os-ia.vercel.app' });
+  await A.resenasGoogleConectar(db, { volver: 'https://oficiosos-ia.vercel.app' });
+  assert.deepEqual(llamadas.funcion[0].cuerpo, { accion: 'google_conectar', volver: 'https://oficiosos-ia.vercel.app' });
 });
 
 test('un 401 de su función al actuar se explica (409), no se tumba el panel', async () => {
