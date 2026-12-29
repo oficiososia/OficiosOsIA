@@ -39,6 +39,8 @@ const valor = (v) => {
   return escapar(texto.length > 300 ? `${texto.slice(0, 300)}…` : texto);
 };
 const que = (e) => (e.reversion ? TIPOS_EVENTO.reversion : TIPOS_EVENTO[e.tipo] && e.tipo !== e.accion ? TIPOS_EVENTO[e.tipo] : ACCIONES[e.accion] || e.accion);
+// Un movimiento en una frase, para la portada de Clientes: «Cambia · Vinos · Viña Real».
+export const textoMovimiento = (e) => [que(e), nombreTabla(e.tabla), e.nombre].filter(Boolean).join(' · ');
 
 function htmlFiltros(f, tablas) {
   const opcionesTabla = ['', ...new Set([...(tablas || []), ...(f.tabla ? [f.tabla] : [])])]
