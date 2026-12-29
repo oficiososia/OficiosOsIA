@@ -4,28 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Swagger de la API · OficiosOsIA</title>
+<meta name="theme-color" content="#18191b">
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" type="image/svg+xml" href="logo/oficiososia-icono-app.svg">
 <!-- Swagger UI desde jsDelivr, con la versión fijada. La especificación es /openapi.json. -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.36.0/swagger-ui.css">
-<style>
-  body { margin: 0; background: #fff; }
-  .api-docs__barra { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 12px 20px; background: #18191b; color: #eeece8; font: 14px "IBM Plex Mono", ui-monospace, monospace; }
-  .api-docs__barra strong { font-family: "Sora", system-ui, sans-serif; font-size: 16px; }
-  .api-docs__barra a { color: #ffb000; }
-  .api-docs__barra a:hover { color: #ffc84d; }
-  .api-docs__barra span { flex: 1; }
-  .embebido .api-docs__barra { display: none; }
-  .swagger-ui .topbar { display: none; }
-  .swagger-ui .info { margin: 24px 0; }
-</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="panel/swagger.css">
 </head>
 <body>
 <header class="api-docs__barra">
-  <strong>Swagger de la API</strong>
-  <span>Las pruebas («Try it out») van contra producción y con tu sesión.</span>
-  <a href="/openapi.json" download>openapi.json</a>
-  <a href="/admin#apis">← Volver al panel</a>
+  <a class="api-docs__marca" href="/admin" aria-label="Volver al panel">
+    <svg width="34" height="18" viewBox="0 24 100 52" aria-hidden="true"><circle cx="24" cy="50" r="17" fill="none" stroke="#eeece8" stroke-width="10"/><rect x="41" y="45" width="18" height="10" fill="#eeece8"/><circle cx="76" cy="50" r="22" fill="#ffb000"/></svg>
+    <span class="api-docs__nombre">OficiosOs<span>IA</span> · API</span>
+  </a>
+  <p class="api-docs__aviso">«Try it out» prueba contra producción con tu sesión.</p>
+  <a class="api-docs__enlace" href="/openapi.json" download>openapi.json</a>
+  <a class="api-docs__enlace" href="/admin#apis">← Volver al panel</a>
 </header>
 <div id="swagger"></div>
 <script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.36.0/swagger-ui-bundle.js" crossorigin></script>
