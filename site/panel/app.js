@@ -5,9 +5,10 @@ import { cargarBecarios, iniciarBecarios, mostrarSubBecarios } from './becarios.
 import { iniciarChat } from './chat.js';
 import { cargarClientes, iniciarClientes } from './clientes.js';
 import { cargarConexiones, iniciarConexiones } from './conexiones.js';
-import { iniciarEnvCifrado, ofrecerEnvGuardado } from './env-cifrado.js';
+import { iniciarEnvGuardado } from './env-guardado.js';
 import { cargarEspacio, iniciarEspacio, salirDelEspacio } from './espacio.js';
 import { iniciarMigrar } from './migrar.js';
+import { iniciarModo } from './modo.js';
 import { iniciarModulos } from './modulos.js';
 import { cargarOficina, iniciarOficina } from './oficina.js';
 import { iniciarProducto, mostrarSubpestana } from './producto.js';
@@ -67,14 +68,14 @@ function mostrarVista() {
   if (actual === 'espacio') cargarEspacio(location.hash.slice(1).split('/')[1] || '');
   else salirDelEspacio();
   marcarPestana(base, partes[2] || '');
-  // Las vistas que trabajan con el .env ofrecen abrir el que esté guardado cifrado.
-  if (['clientes', 'casatomas', 'superadmin'].includes(actual)) ofrecerEnvGuardado();
 }
 
 // Barra lateral: marca el apartado abierto y despliega los subapartados de su grupo.
 function marcarPestana(base, seccion) {
   const enlaces = [...document.querySelectorAll('.pestanas [data-pestana]')];
   const claves = new Set(enlaces.map((a) => a.dataset.pestana));
+  // Los módulos de Casa Tomás no salen en la barra: se abren desde su ficha, dentro de Clientes.
+  if (base === 'casatomas') base = 'clientes';
   const clave = claves.has(`${base}/${seccion}`) ? `${base}/${seccion}` : base;
   const elegido = enlaces.find((a) => a.dataset.pestana === clave);
   const grupo = elegido?.dataset.padre || clave;
@@ -84,8 +85,8 @@ function marcarPestana(base, seccion) {
     a.classList.toggle('pestanas__padre-activo', a.dataset.pestana === grupo && clave !== grupo);
     if (a.dataset.padre) a.hidden = a.dataset.padre !== grupo;
   });
-  // En el móvil los subapartados van en una tira encima de la vista (Clientes y Paneles ya llevan sus pestañas).
-  const hijos = ['clientes', 'paneles'].includes(grupo) ? [] : enlaces.filter((a) => a.dataset.padre === grupo);
+  // En el móvil los subapartados van en una tira encima de la vista (Paneles ya lleva sus pestañas).
+  const hijos = grupo === 'paneles' ? [] : enlaces.filter((a) => a.dataset.padre === grupo);
   const tira = document.querySelector('[data-subnav]');
   tira.hidden = !hijos.length;
   tira.innerHTML = hijos.length
@@ -109,9 +110,12 @@ document.querySelector('[data-salir]').addEventListener('click', async () => {
   location.replace('/login');
 });
 
-iniciarEnvCifrado();
+iniciarModo();
+const envListo = iniciarEnvGuardado();
 window.addEventListener('hashchange', mostrarVista);
-mostrarVista();
+// Las vistas que usan el .env esperan a que llegue el guardado, para no pedir el archivo sin motivo.
+if (/^#(clientes|paneles|casatomas|superadmin)\b/.test(location.hash)) envListo.then(mostrarVista);
+else mostrarVista();
 iniciarOficina();
 iniciarProducto();
 iniciarModulos();

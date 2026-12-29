@@ -6,6 +6,7 @@
 // Las credenciales salen del .env cargado en esta pestaña (prefijo CASATOMAS): cada petición manda
 // solo las de Casa Tomás y el servidor abre su base con su clave secreta.
 import { alCambiarEnv, cargarArchivoEnv, clientesEnv } from './credenciales.js';
+import { htmlSelector } from './portada-clientes.js';
 import { api, enlace, escapar } from './util.js';
 
 const vista = document.querySelector('[data-vista="casatomas"]');
@@ -46,9 +47,10 @@ const opciones = (pares, elegido) => pares.map(([v, t]) => `<option value="${esc
 
 // ── Credenciales de Casa Tomás ──
 
+export const esCasaTomas = (c) => c.prefijo === 'CASATOMAS' || /casa\s*tom[aá]s/i.test(c.nombre || '');
+const cliente = () => clientesEnv().find((x) => x.prefijo === 'CASATOMAS') || clientesEnv().find(esCasaTomas);
 function credenciales() {
-  const c = clientesEnv().find((x) => x.prefijo === 'CASATOMAS')
-    || clientesEnv().find((x) => /casa\s*tom[aá]s/i.test(x.nombre || ''));
+  const c = cliente();
   return c?.credenciales?.SUPABASE_URL ? c.credenciales : null;
 }
 
@@ -57,6 +59,7 @@ const pedir = (accion, extra = {}) => api('/api/casatomas', { method: 'POST', bo
 // ── Pintar ──
 
 function pintarNav() {
+  vista.querySelector('[data-selector-clientes]').innerHTML = clientesEnv().length ? htmlSelector(clientesEnv(), 'clientes', cliente()?.prefijo || '', 'gasto') : '';
   modulosNav.innerHTML = Object.entries(MODULOS).map(([m, { nombre }]) => `<a href="#casatomas/${m}" role="tab" aria-selected="${m === actual.modulo}"${m === actual.modulo ? ' aria-current="page"' : ''}>${escapar(nombre)}</a>`).join('');
   const subs = MODULOS[actual.modulo].subs;
   subNav.hidden = !subs.length;

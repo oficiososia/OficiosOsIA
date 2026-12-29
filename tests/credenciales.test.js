@@ -1,68 +1,77 @@
-// El .env guardado cifrado: el cifrado del navegador y la ruta que solo guarda el sobre.
+// El .env guardado: se cifra en el servidor, vuelve al iniciar sesión y es uno para todo el equipo.
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
-import credenciales, { validarSobre } from '../lib/api/credenciales.js';
+import credenciales from '../lib/api/credenciales.js';
 import { cookieSesion, firmar } from '../lib/sesion.js';
-import { cifrarEnv, descifrarEnv } from '../site/panel/env-cifrado.js';
 import { supabaseFalso } from './supabase-falso.js';
 
 let base;
-beforeEach(() => { process.env.SESION_SECRETO = 'secreto-de-prueba'; });
-afterEach(() => { base?.restaurar(); base = null; });
+beforeEach(() => {
+  process.env.SESION_SECRETO = 'secreto-de-prueba';
+  delete process.env.CONEXIONES_SECRETO;
+  base = supabaseFalso({ credenciales_env: [] });
+});
+afterEach(() => { base.restaurar(); delete process.env.CONEXIONES_SECRETO; });
 
 const TEXTO = 'CASATOMAS__NOMBRE="Casa Tomás"\nCASATOMAS__VERCEL_TOKEN=valor-de-prueba\n';
-const CLAVE = 'una contraseña larga';
 
 async function llamar(usuario, method, body) {
-  const cookie = cookieSesion(await firmar(usuario, 'secreto-de-prueba')).split(';')[0];
+  const cookie = usuario ? cookieSesion(await firmar(usuario, 'secreto-de-prueba')).split(';')[0] : '';
   const respuesta = await credenciales.fetch(new Request('https://panel.test/api/credenciales', {
     method, headers: { cookie, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined,
   }));
-  return { estado: respuesta.status, datos: await respuesta.json() };
+  return { estado: respuesta.status, datos: await respuesta.json(), cabeceras: respuesta.headers };
 }
 
-test('se cifra y se abre con la contraseña; con otra, o en otra persona, no', async () => {
-  const sobre = await cifrarEnv(TEXTO, CLAVE, 'Pablo');
-  assert.ok(!JSON.stringify(sobre).includes('valor-de-prueba'));
-  assert.equal(await descifrarEnv(sobre, CLAVE, 'Pablo'), TEXTO);
-  await assert.rejects(descifrarEnv(sobre, 'otra contraseña larga', 'Pablo'), /Contraseña incorrecta/);
-  await assert.rejects(descifrarEnv(sobre, CLAVE, 'Miguel'), /Contraseña incorrecta/);
-  const otro = await cifrarEnv(TEXTO, CLAVE, 'Pablo');
-  assert.notEqual(otro.datos, sobre.datos, 'sal e iv nuevos cada vez');
+test('lo guardado vuelve entero y en la base solo hay texto cifrado', async () => {
+  assert.equal((await llamar('Pablo', 'PUT', { texto: TEXTO })).estado, 200);
+  const fila = JSON.stringify(base.datos.credenciales_env);
+  assert.ok(!fila.includes('valor-de-prueba') && !fila.includes('CASATOMAS'));
+  const r = await llamar('Pablo', 'GET');
+  assert.equal(r.datos.texto, TEXTO);
+  assert.equal(r.cabeceras.get('cache-control'), 'no-store');
 });
 
-test('cada persona guarda, lee, sustituye y borra solo el suyo', async () => {
-  base = supabaseFalso({ credenciales_env: [] });
-  const sobre = await cifrarEnv(TEXTO, CLAVE, 'Pablo');
-  assert.deepEqual((await llamar('Pablo', 'GET')).datos, { usuario: 'Pablo', disponible: true, sobre: null, guardado: null });
-  assert.equal((await llamar('Pablo', 'PUT', { sobre })).estado, 200);
-  assert.deepEqual((await llamar('Pablo', 'GET')).datos.sobre, sobre);
-  assert.equal((await llamar('Miguel', 'GET')).datos.sobre, null);
-  assert.equal((await llamar('Miguel', 'DELETE')).datos.borrado, false);
-  const nuevo = await cifrarEnv(`${TEXTO}X__Y=1\n`, CLAVE, 'Pablo');
-  await llamar('Pablo', 'PUT', { sobre: nuevo, usuario: 'Miguel' });
+test('es uno para todo el equipo: a los demás también les sale; sin sesión, nada', async () => {
+  await llamar('Pablo', 'PUT', { texto: TEXTO });
+  assert.equal((await llamar('Miguel', 'GET')).datos.texto, TEXTO);
+  await llamar('Miguel', 'PUT', { texto: `${TEXTO}X__Y=1\n` });
   assert.equal(base.datos.credenciales_env.length, 1);
-  assert.deepEqual((await llamar('Pablo', 'GET')).datos.sobre, nuevo);
-  assert.equal((await llamar('Pablo', 'DELETE')).datos.borrado, true);
-  assert.equal((await llamar('Pablo', 'GET')).datos.sobre, null);
+  assert.equal((await llamar('Pablo', 'GET')).datos.texto, `${TEXTO}X__Y=1\n`);
+  for (const metodo of ['GET', 'PUT', 'DELETE']) {
+    assert.equal((await llamar(null, metodo, metodo === 'PUT' ? { texto: TEXTO } : undefined)).estado, 401);
+  }
+  assert.equal((await llamar('Miguel', 'DELETE')).datos.borrado, true);
+  assert.equal((await llamar('Pablo', 'GET')).datos.texto, null);
 });
 
-test('no se guarda nada que no sea un sobre cifrado, ni campos de más', async () => {
-  base = supabaseFalso({ credenciales_env: [] });
-  const sobre = await cifrarEnv(TEXTO, CLAVE, 'Pablo');
-  for (const malo of [undefined, TEXTO, { ...sobre, v: 2 }, { ...sobre, iter: 1000 }, { ...sobre, datos: TEXTO }, { ...sobre, sal: 'x' }]) {
-    assert.equal((await llamar('Pablo', 'PUT', { sobre: malo })).estado, 400);
+test('añadir CONEXIONES_SECRETO más tarde no pierde lo guardado; con otros secretos no se lee', async () => {
+  await llamar('Pablo', 'PUT', { texto: TEXTO });
+  process.env.CONEXIONES_SECRETO = 'otro-secreto-de-prueba-largo';
+  assert.equal((await llamar('Pablo', 'GET')).datos.texto, TEXTO);
+  await llamar('Pablo', 'PUT', { texto: TEXTO });
+  delete process.env.CONEXIONES_SECRETO;
+  assert.equal((await llamar('Pablo', 'GET')).datos.texto, null);
+});
+
+test('no se guarda algo que no sea un .env de clientes', async () => {
+  for (const texto of [undefined, '', 'hola', 'SIN_PREFIJO=1', `A__B=${'x'.repeat(520 * 1024)}`]) {
+    assert.equal((await llamar('Pablo', 'PUT', { texto })).estado, 400);
   }
   assert.equal(base.datos.credenciales_env.length, 0);
-  assert.deepEqual(validarSobre({ ...sobre, contrasena: CLAVE }), sobre);
+});
+
+test('lo que alguien guardó antes con contraseña no molesta', async () => {
+  base.datos.credenciales_env.push({ usuario: 'Pablo', sobre: { v: 1, iter: 600000, sal: 'x', iv: 'x', datos: 'x' }, editada_en: 'x' });
+  assert.deepEqual((await llamar('Pablo', 'GET')).datos, { texto: null, guardado: null });
+  await llamar('Pablo', 'PUT', { texto: TEXTO });
+  assert.equal((await llamar('Pablo', 'GET')).datos.texto, TEXTO);
 });
 
 test('sin la tabla, el panel sigue funcionando y guardar dice qué falta', async () => {
-  base = supabaseFalso({});
-  const falso = globalThis.fetch;
-  globalThis.fetch = async (url) => (String(url).includes('credenciales_env') ? Response.json({ message: "Could not find the table 'public.credenciales_env'" }, { status: 404 }) : falso(url));
-  assert.equal((await llamar('Pablo', 'GET')).datos.disponible, false);
-  const r = await llamar('Pablo', 'PUT', { sobre: await cifrarEnv(TEXTO, CLAVE, 'Pablo') });
+  globalThis.fetch = async () => Response.json({ message: "Could not find the table 'public.credenciales_env'" }, { status: 404 });
+  assert.equal((await llamar('Pablo', 'GET')).datos.texto, null);
+  const r = await llamar('Pablo', 'PUT', { texto: TEXTO });
   assert.equal(r.estado, 409);
   assert.match(r.datos.error, /credenciales\.sql/);
 });

@@ -1,29 +1,31 @@
-// Portada de «Clientes»: una columna por cliente y una fila por tema, para verlo todo a la vez. Cada
-// celda abre su sección. Los datos llegan de /api/clientes (acción «portada», lib/portada-cliente.js).
+// Portada de «Clientes»: cada apartado del menú (gasto, tickets, logs…) enseña solo su tema, con una
+// tarjeta por cliente ya abierta; pulsar su cabecera la pliega. Los datos llegan de /api/clientes
+// (acción «portada», lib/portada-cliente.js).
 import { textoMovimiento } from './auditoria.js';
 import { enlace, escapar, normalizar } from './util.js';
 
-const LOGOS = { 'casa tomas': '/proyectos/casa-tomas.png' };
+// El favicon de cada web, en PNG sin fondo (el de Casa Tomás, en claro: es negro y no se vería). Los que no están aquí se piden a su propia web (los del .env con WEB).
+const LOGOS = {
+  'casa tomas': '/proyectos/casa-tomas-favicon.png',
+  'cristaleria bv': '/proyectos/cristaleria-bv-favicon.png',
+  oficiososia: '/proyectos/oficiososia-favicon.png',
+  nexo: '/proyectos/nexo-favicon.png',
+};
+const FAVICONES = ['favicon.ico', 'favicon.svg', 'favicon.png', 'icon.png', 'apple-touch-icon.png'];
 const TICKETS = [['nueva', 'nuevo', 'nuevos'], ['en_analisis', 'en análisis', 'en análisis'], ['aceptada', 'aceptado', 'aceptados']];
 const GRAVEDAD = [['critico', 'crítica', 'críticas'], ['error', 'error', 'errores'], ['aviso', 'aviso', 'avisos'], ['info', 'leve', 'leves']];
+const DISPOSITIVOS = { mobile: 'el móvil', desktop: 'el ordenador', tablet: 'la tablet', movil: 'el móvil', escritorio: 'el ordenador' };
 
 const num = (n) => Number(n).toLocaleString('es-ES', { useGrouping: 'always' });
-const eur = (n) => Number(n).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always' });
-const dia = (fecha) => new Date(`${fecha}T12:00:00Z`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', timeZone: 'UTC' });
-const cuando = (iso) => new Date(iso).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const eur = (n) => `${Number(n).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always' })} €`;
 const plural = (n, uno, varios) => `${num(n)} ${n === 1 ? uno : varios}`;
-// Los datos sueltos de un tema: [etiqueta, valor ya listo para HTML, clase]. Los que no hay no salen.
-function datos(pares) {
-  const con = pares.filter((p) => p && p[1] !== null && p[1] !== undefined);
-  return con.length ? `<span class="portada__datos">${con.map(([t, v, clase = '']) => `<span>${escapar(t)} <b class="${clase}">${v}</b></span>`).join('')}</span>` : '';
-}
-// Lista corta de lo último: [texto, dato a la derecha]. El texto llega sin escapar.
-function lista(filas) {
-  return filas.length ? `<span class="portada__lista">${filas.map(([texto, dato]) => `<span class="portada__linea-lista"><span class="portada__recorte" title="${escapar(texto)}">${escapar(texto)}</span><small>${escapar(dato || '')}</small></span>`).join('')}</span>` : '';
-}
+const dia = (fecha) => new Date(`${fecha}T12:00:00Z`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const diaDe = (iso) => (iso ? new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', timeZone: 'Europe/Madrid' }) : '');
-const o0 = (n) => (n === null || n === undefined ? null : num(n));
-const cifra = (texto, clase = '') => `<p class="portada__cifra ${clase}">${texto}</p>`;
+const cuando = (iso) => new Date(iso).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const mesActual = () => new Date().toLocaleDateString('es-ES', { month: 'long' }).replace(/^./, (l) => l.toUpperCase());
+const hay = (n) => n !== null && n !== undefined;
+const frases = (partes) => partes.filter(Boolean).map((p) => `${p}.`).join(' ');
+const reparto = (partes, nombres) => nombres.filter(([k]) => partes[k]).map(([k, uno, varios]) => plural(partes[k], uno, varios)).join(', ');
 
 function siglas(nombre) {
   const palabras = String(nombre).trim().split(/\s+/);
@@ -32,9 +34,48 @@ function siglas(nombre) {
   return palabras.slice(0, 2).map((p) => p.charAt(0)).join('').toUpperCase();
 }
 
-function placa(nombre) {
-  const logo = LOGOS[normalizar(nombre)];
-  return logo ? `<span class="portada__placa portada__placa--logo"><img src="${logo}" alt=""></span>` : `<span class="portada__placa" aria-hidden="true">${escapar(siglas(nombre))}</span>`;
+// Favicones ya buscados: web → su dirección, o '' si no tiene. Así al repintar no se vuelve a probar.
+const encontrados = new Map();
+
+function placa(nombre, web = '') {
+  const suya = enlace(web);
+  const origen = suya && new URL(suya).origin;
+  const logo = LOGOS[normalizar(nombre)] || encontrados.get(origen);
+  if (logo) return `<span class="portada__placa portada__placa--logo"><img src="${escapar(logo)}" alt="" referrerpolicy="no-referrer"></span>`;
+  const buscar = origen && !encontrados.has(origen);
+  return `<span class="portada__placa">${escapar(siglas(nombre))}${buscar ? `<img src="${escapar(`${origen}/${FAVICONES[0]}`)}" alt="" referrerpolicy="no-referrer" data-favicon="0" hidden>` : ''}</span>`;
+}
+
+const PROPIOS = [{ id: 'oficiososia', nombre: 'OficiosOsIA' }, { id: 'nexo', nombre: 'Nexo' }];
+// Si alguno está también en el .env como cliente, manda el cliente.
+const propiosSin = (clientes) => PROPIOS.filter((p) => !clientes.some((c) => normalizar(c.nombre) === normalizar(p.nombre)));
+export const esPropio = (id, clientes) => propiosSin(clientes).some((p) => p.id === id);
+
+// Barra con todos los clientes para pasar de uno a otro sin salir del apartado; sin `id`, «Todos».
+export function htmlSelector(clientes, grupo, id, seccion) {
+  const actual = (si) => (si ? ' aria-current="page"' : '');
+  // OficiosOsIA y Nexo solo tienen gasto: se abren ahí desde cualquier apartado, y en Paneles no salen.
+  const propios = grupo === 'clientes' ? propiosSin(clientes).map((p) => `<a href="#clientes/${p.id}/gasto"${actual(p.id === id)}>${placa(p.nombre)}${p.nombre}</a>`).join('') : '';
+  return `<a href="#${grupo}${grupo === 'clientes' ? `//${seccion}` : ''}" data-volver-clientes${actual(!id)}>Todos</a>${clientes.map((c) => `<a href="#${grupo}/${escapar(c.prefijo)}/${seccion}"${actual(c.prefijo === id)}>${placa(c.nombre, c.datos?.web)}${escapar(c.nombre)}</a>`).join('')}${propios}`;
+}
+
+// Se ven las siglas hasta que carga el favicon; si no está en un sitio, se prueba el siguiente.
+export function faviconCargado(img) {
+  encontrados.set(new URL(img.src).origin, img.src);
+  img.hidden = false;
+  img.closest('.portada__placa').classList.add('portada__placa--logo');
+  img.parentElement.replaceChildren(img);
+}
+export function faviconFallido(img) {
+  const i = Number(img.dataset.favicon) + 1;
+  const { origin } = new URL(img.src);
+  if (i < FAVICONES.length) {
+    img.dataset.favicon = i;
+    img.src = `${origin}/${FAVICONES[i]}`;
+  } else {
+    encontrados.set(origin, '');
+    img.remove();
+  }
 }
 
 // Gráfica de visitas. Los días sin dato se saltan: la línea une los que sí lo tienen.
@@ -48,134 +89,191 @@ export function htmlGrafica(serie) {
   const mayor = conDato.reduce((a, b) => (b.visitas > a.visitas ? b : a));
   return `<svg class="portada__grafica" viewBox="0 0 1000 ${alto}" preserveAspectRatio="none" role="img" aria-label="Visitas por día. El día con más, ${dia(mayor.fecha)}: ${num(mayor.visitas)}">
       ${serie.map((d, i) => (d.visitas === null ? '' : `<rect x="${((i - 0.5) / (serie.length - 1)) * 1000}" y="0" width="${1000 / (serie.length - 1)}" height="${alto}" fill="transparent"><title>${dia(d.fecha)}: ${num(d.visitas)} visitas</title></rect>`)).join('')}
-      <path class="portada__area" d="M${x(conDato[0].i)},${alto} L${puntos} L${x(conDato.at(-1).i)},${alto}Z"/><path class="portada__linea" d="M${puntos}"/></svg>
+      <path class="portada__area" d="M${x(conDato[0].i)},${alto} L${puntos} L${x(conDato.at(-1).i)},${alto}Z"/><path class="portada__trazo" d="M${puntos}"/></svg>
     <span class="portada__ejes"><span>${dia(serie[0].fecha)}</span><span>${dia(serie.at(-1).fecha)}</span></span>`;
 }
 
-function tramos(partes, nombres, tipo) {
-  const con = nombres.map(([clave, uno, varios], i) => ({ n: partes[clave] || 0, i, uno, varios })).filter((p) => p.n);
-  return `<span class="portada__tramos portada__tramos--${tipo}" aria-hidden="true">${con.map((p) => `<span class="t${p.i}" style="flex:${p.n}"></span>`).join('')}</span>
-    <span class="portada__leyenda portada__tramos--${tipo}">${con.map((p) => `<span><i class="t${p.i}" aria-hidden="true"></i><b>${num(p.n)}</b> ${p.n === 1 ? p.uno : p.varios}</span>`).join('')}</span>`;
-}
-
-const DISPOSITIVOS = { mobile: 'Móvil', desktop: 'Ordenador', tablet: 'Tablet', movil: 'Móvil', escritorio: 'Ordenador' };
-
-function htmlTickets(t) {
-  return [cifra(num(t.total), t.total ? 'destaca' : ''), (t.total ? tramos(t.partes, TICKETS, 'tickets') : '<span class="portada__no">Todo atendido</span>')
-    + datos([['Prioridad alta', t.urgentes ? num(t.urgentes) : null, 'destaca'], ['Hechos en 30 días', o0(t.hechos30)]])
-    + lista(t.ultimos.map((x) => [x.titulo, diaDe(x.fecha)]))];
-}
-
-function htmlIncidencias(i) {
-  return [cifra(num(i.total), i.total ? 'alerta' : ''), (i.total ? tramos(i.partes, GRAVEDAD, 'incidencias') : '<span class="portada__no">Ninguna abierta</span>')
-    + datos([['Nuevas en 7 días', o0(i.nuevas7)]])
-    + lista(i.peores.map((x) => [x.titulo, x.veces ? plural(x.veces, 'vez', 'veces') : diaDe(x.fecha)]))];
-}
-
-function htmlTienda(t) {
-  return [`${cifra(`${eur(t.mes.ventas)}<span class="portada__unidad">€</span>`)}<small>${plural(t.mes.pedidos, 'pedido', 'pedidos')} este mes</small>`,
-    datos([['Hoy', `${eur(t.hoy.ventas)} €`], ['Esta semana', `${eur(t.semana.ventas)} €`], ['Pedido medio', `${eur(t.ticketMedio)} €`], ['Pendientes', num(t.pendientes), t.pendientes ? 'destaca' : ''], ['Con poco stock', num(t.stockBajo), t.stockBajo ? 'destaca' : '']])
-    + lista(t.masVendidos.map((x) => [x.nombre, plural(x.unidades, 'vendida', 'vendidas')]))];
-}
-
-function htmlTelefono(t) {
-  const segundos = t.duracionMedia;
-  return [`${cifra(num(t.llamadas))}<small>Atiende ${t.modo === 'bot' ? 'el bot' : 'una persona'}</small>`,
-    t.llamadas ? datos([['Con reserva', `${num(t.reservasPct)} %`], ['Pasadas a una persona', `${num(t.transferidasPct)} %`], ['Duración media', `${Math.floor(segundos / 60)}:${String(segundos % 60).padStart(2, '0')}`], ['Coste', `${eur(t.costeEur)} €`]]) : '<span class="portada__no">Sin llamadas en 7 días</span>'];
-}
-
-const htmlFacturas = (f) => [`${cifra(num(f.delMes))}<small>de ${num(f.total)} en total</small>`,
-  datos([['Sin revisar', num(f.sinRevisar), f.sinRevisar ? 'destaca' : ''], ['Lecturas fallidas en 30 días', num(f.fallidas30), f.fallidas30 ? 'alerta' : ''], ['Productos sin clasificar', o0(f.sinClasificar)]])];
-
-const htmlRedes = (x) => [`${cifra(num(x.publicadas30))}<small>publicadas en 30 días</small>`,
-  datos([['Seguidores', o0(x.seguidores)], ['Programadas', num(x.programadas)], ['Próxima', x.proxima ? escapar(cuando(x.proxima)) : null], ['Con error', num(x.conError), x.conError ? 'alerta' : ''], ['Instagram', x.cuenta ? escapar(`@${x.cuenta.replace(/^@/, '')}`) : 'sin conectar', x.cuenta ? '' : 'destaca']])];
-
-const htmlActividad = (a) => [`${cifra(num(a.cambios7))}<small>${a.cambios7 === 1 ? 'cambio' : 'cambios'} en 7 días</small>`,
-  a.ultimos.length ? lista(a.ultimos.map((e) => [`${e.quien}: ${textoMovimiento(e)}`, diaDe(e.fecha)])) : '<span class="portada__no">Sin cambios esta semana</span>'];
-
-function htmlVisitas(v) {
-  const p = v.cambioPct;
-  const cambio = p === null ? '' : `<small>${p === 0 ? 'Igual que' : `<span class="${p > 0 ? 'sube' : 'baja'}">${p > 0 ? '+' : '−'}${num(Math.abs(p))} %</span> frente a`} los 30 días de antes</small>`;
-  return [`${cifra(num(v.total), 'portada__cifra--xl')}${cambio}`, htmlGrafica(v.serie)
-    + datos([['Al día', o0(v.mediaDia)], v.dispositivo && [DISPOSITIVOS[v.dispositivo.valor] || v.dispositivo.valor, v.dispositivo.pct === null ? null : `${num(Math.round(v.dispositivo.pct))} %`], v.procedencia && ['Llegan de', escapar(v.procedencia.valor)]])
-    + lista(v.paginas.map((x) => [x.ruta, plural(x.visitas, 'visita', 'visitas')]))];
-}
-
-function htmlGasto(g) {
-  const dif = g.diferenciaEur;
+// Lo que enseña la tarjeta de cada tema: { cifra, clase, linea, nota, filas, extra }. Son textos sin
+// escapar (los escapa htmlTarjeta), salvo `extra`, que ya es HTML. Cada fila: [texto, dato, { parte, clase }].
+function gasto(g) {
   const mayor = Math.max(...g.servicios.map((s) => s.totalEur), 0);
-  return [`${cifra(`${eur(g.totalEur)}<span class="portada__unidad">€</span>`)}
-      ${dif === null ? '' : `<small>${dif === 0 ? 'Igual que' : `${dif > 0 ? '+' : '−'}${eur(Math.abs(dif))} € sobre`} el mes anterior</small>`}
-      ${g.faltan ? `<small class="destaca">${g.faltan === 1 ? 'Falta 1 coste' : `Faltan ${num(g.faltan)} costes`} por meter</small>` : ''}`,
-  (g.servicios.length ? `<span class="portada__servicios">${g.servicios.map((s) => `<span class="portada__servicio"><span class="portada__servicio-nombre">${escapar(s.nombre)}</span><b>${eur(s.totalEur)} €</b><span class="portada__barra" aria-hidden="true"><span style="width:${(s.totalEur / mayor) * 100}%"></span></span></span>`).join('')}</span>` : '<span class="portada__no">Sin gasto este mes</span>')
-    + datos([['IA', g.ia?.acumuladoEur == null ? null : `${eur(g.ia.acumuladoEur)} €`], ['IA a fin de mes', g.ia?.proyeccionEur == null ? null : `${eur(g.ia.proyeccionEur)} €`], ['Último recibo', g.recibo ? `${escapar(g.recibo.numero)}, ${eur(g.recibo.total)} €` : null]])];
+  const dif = g.diferenciaEur;
+  return {
+    cifra: eur(g.totalEur),
+    linea: dif === null ? '' : dif === 0 ? 'Igual que el mes anterior' : `${eur(Math.abs(dif))} ${dif > 0 ? 'más' : 'menos'} que el mes anterior`,
+    aviso: g.faltan ? `${g.faltan === 1 ? 'Falta 1 coste' : `Faltan ${num(g.faltan)} costes`} por meter` : '',
+    filas: g.servicios.map((s) => [s.nombre, eur(s.totalEur), { parte: mayor ? s.totalEur / mayor : 0 }]),
+    nota: frases([hay(g.ia?.proyeccionEur) && `La IA acabará el mes en ${eur(g.ia.proyeccionEur)}`, g.recibo && `Último recibo: ${g.recibo.numero}, ${eur(g.recibo.total)}`]),
+  };
 }
 
-function htmlResenas(r) {
-  const estrellas = r.media === null ? '' : `<span class="portada__estrellas" style="--nota:${(Math.min(5, r.media) / 5) * 100}%" aria-hidden="true">★★★★★</span>`;
-  const pendientes = r.sinResponder ? `<b class="destaca">${num(r.sinResponder)} sin responder</b>` : 'Todas respondidas';
-  return [cifra(r.media === null ? '—' : r.media.toLocaleString('es-ES', { maximumFractionDigits: 1 })), `${estrellas}<small>${pendientes}${r.total === null ? '' : `. ${num(r.total)} en Google`}</small>`
-    + r.ultimas.map((x) => `<span class="portada__resena"><b>${num(x.estrellas || 0)}/5 ${escapar(x.nombre || 'Anónimo')}</b> ${x.texto ? escapar(x.texto) : 'Sin comentario'}<small>${escapar(diaDe(x.fecha))}${x.respondida ? '' : ', <span class="destaca">sin responder</span>'}</small></span>`).join('')];
+const informe = (p) => {
+  const bien = (x) => x && !x.error;
+  return {
+    filas: [
+      bien(p.visitas) && ['Visitas en 30 días', num(p.visitas.total)],
+      bien(p.tickets) && ['Tickets abiertos', num(p.tickets.total)],
+      bien(p.tickets) && hay(p.tickets.hechos30) && ['Tickets hechos en 30 días', num(p.tickets.hechos30)],
+      bien(p.incidencias) && ['Incidencias abiertas', num(p.incidencias.total)],
+      bien(p.tienda) && ['Ventas de la tienda este mes', eur(p.tienda.mes.ventas)],
+      bien(p.telefono) && ['Llamadas en 7 días', num(p.telefono.llamadas)],
+      bien(p.equipo) && ['Usuarios de su admin', num(p.equipo.usuarios)],
+      bien(p.equipo) && p.equipo.ultimoAcceso && ['Último acceso', cuando(p.equipo.ultimoAcceso)],
+    ].filter(Boolean),
+  };
+};
+
+const logs = (i) => ({
+  cifra: num(i.total),
+  linea: i.total ? reparto(i.partes, GRAVEDAD) : 'Ninguna abierta',
+  filas: i.peores.map((x) => [x.titulo, x.veces ? plural(x.veces, 'vez', 'veces') : diaDe(x.fecha)]),
+  nota: i.nuevas7 ? frases([`${plural(i.nuevas7, 'nueva', 'nuevas')} en 7 días`]) : '',
+});
+
+const auditoria = (a) => ({
+  cifra: num(a.cambios7),
+  linea: a.cambios7 ? `${a.cambios7 === 1 ? 'Cambio' : 'Cambios'} en 7 días` : 'Sin cambios en 7 días',
+  filas: a.ultimos.map((e) => [`${e.quien}: ${textoMovimiento(e)}`, diaDe(e.fecha)]),
+});
+
+function trafico(v) {
+  const p = v.cambioPct;
+  return {
+    cifra: num(v.total),
+    linea: p === null ? '' : p === 0 ? 'Igual que los 30 días de antes' : `${num(Math.abs(p))} % ${p > 0 ? 'más' : 'menos'} que los 30 días de antes`,
+    extra: htmlGrafica(v.serie),
+    filas: v.paginas.map((x) => [x.ruta, plural(x.visitas, 'visita', 'visitas')]),
+    nota: frases([
+      hay(v.mediaDia) && `${num(v.mediaDia)} al día`,
+      hay(v.dispositivo?.pct) && `El ${num(Math.round(v.dispositivo.pct))} % desde ${DISPOSITIVOS[v.dispositivo.valor] || v.dispositivo.valor}`,
+      v.procedencia && `Llegan sobre todo de ${v.procedencia.valor}`,
+    ]),
+  };
 }
 
-function htmlEquipo(e) {
-  const accesos = e.accesos7 === null ? '' : `<span>${num(e.accesos7)} acceso${e.accesos7 === 1 ? '' : 's'} en 7 días</span>`;
-  return [cifra(num(e.usuarios)), `${accesos}`
-    + (e.entraron.length ? lista(e.entraron.map((u) => [u.nombre, cuando(u.fecha)])) : e.ultimoAcceso ? `<small>Último, ${escapar(cuando(e.ultimoAcceso))}</small>` : '')];
+const resenas = (r) => ({
+  cifra: r.media === null ? '—' : r.media.toLocaleString('es-ES', { maximumFractionDigits: 1 }),
+  linea: r.sinResponder ? `${num(r.sinResponder)} sin responder` : 'Todas respondidas',
+  extra: r.ultimas.map((x) => `<div class="portada__resena"><p>${x.texto ? escapar(x.texto) : 'Sin comentario'}</p><small>${escapar(x.nombre || 'Anónimo')}, ${num(x.estrellas || 0)} de 5, ${escapar(diaDe(x.fecha))}${x.respondida ? '' : '. Sin responder'}</small></div>`).join(''),
+  nota: hay(r.total) ? frases([`${plural(r.total, 'reseña', 'reseñas')} en Google`]) : '',
+});
+
+const rrss = (x) => ({
+  cifra: num(x.publicadas30),
+  linea: `${x.publicadas30 === 1 ? 'Publicada' : 'Publicadas'} en 30 días`,
+  filas: [
+    hay(x.seguidores) && ['Seguidores', num(x.seguidores)],
+    ['Programadas', num(x.programadas)],
+    x.proxima && ['Próxima', cuando(x.proxima)],
+    x.conError && ['Con error', num(x.conError), { clase: 'alerta' }],
+    ['Instagram', x.cuenta ? `@${x.cuenta.replace(/^@/, '')}` : 'Sin conectar'],
+  ].filter(Boolean),
+});
+
+const facturas = (f) => ({
+  cifra: num(f.delMes),
+  linea: `De ${num(f.total)} en total`,
+  filas: [
+    ['Sin revisar', num(f.sinRevisar)],
+    ['Lecturas fallidas en 30 días', num(f.fallidas30), { clase: f.fallidas30 ? 'alerta' : '' }],
+    hay(f.sinClasificar) && ['Productos sin clasificar', num(f.sinClasificar)],
+  ].filter(Boolean),
+});
+
+const tickets = (t) => ({
+  cifra: num(t.total),
+  linea: t.total ? reparto(t.partes, TICKETS) : 'Todo atendido',
+  filas: t.ultimos.map((x) => [x.titulo, diaDe(x.fecha)]),
+  nota: frases([t.urgentes && `${num(t.urgentes)} con prioridad alta`, hay(t.hechos30) && `${plural(t.hechos30, 'hecho', 'hechos')} en 30 días`]),
+});
+
+// Los apartados de Clientes. `dato`: de qué parte de la portada sale; sin él, la usa entera.
+export const APARTADOS = {
+  gasto: { titulo: 'Control de gasto', nota: () => `${mesActual()}, hasta hoy`, dato: 'gasto', pintar: gasto, abrir: 'Ver el gasto', falta: 'control de gasto' },
+  informe: { titulo: 'Informes', nota: () => 'Lo principal de cada cliente', pintar: informe, abrir: 'Ver los informes' },
+  logs: { titulo: 'Logs', nota: () => 'Incidencias abiertas de su web', dato: 'incidencias', pintar: logs, abrir: 'Ver los logs', falta: 'logs' },
+  auditoria: { titulo: 'Auditoría', nota: () => 'Cambios en su admin', dato: 'actividad', pintar: auditoria, abrir: 'Ver la auditoría', falta: 'auditoría' },
+  trafico: { titulo: 'Tráfico web', nota: () => 'Visitas en 30 días, hasta ayer', dato: 'visitas', pintar: trafico, abrir: 'Ver el tráfico', falta: 'tráfico web' },
+  resenas: { titulo: 'Reseñas', nota: () => 'Nota media en Google', dato: 'resenas', pintar: resenas, abrir: 'Ver las reseñas', falta: 'reseñas' },
+  rrss: { titulo: 'Redes sociales', nota: () => 'Instagram y Facebook', dato: 'redes', pintar: rrss, abrir: 'Ver las redes', falta: 'redes sociales' },
+  facturas: { titulo: 'Facturas', nota: () => 'De proveedores, este mes', dato: 'facturas', pintar: facturas, abrir: 'Ver las facturas', falta: 'facturas' },
+  tickets: { titulo: 'Tickets', nota: () => 'Abiertos ahora', dato: 'tickets', pintar: tickets, abrir: 'Ver los tickets', falta: 'tickets' },
+};
+
+function htmlFila([texto, dato, { parte, clase = '' } = {}]) {
+  return `<li><span>${escapar(texto)}</span><b class="${clase}">${escapar(dato)}</b>${hay(parte) ? `<span class="portada__barra" aria-hidden="true"><i style="width:${(parte * 100).toFixed(1)}%"></i></span>` : ''}</li>`;
 }
 
-const mesActual = () => new Date().toLocaleDateString('es-ES', { month: 'long' }).replace(/^./, (l) => l.toUpperCase());
-const FILAS = [
-  { clave: 'visitas', titulo: 'Visitas', nota: () => '30 días, hasta ayer', destino: 'trafico', pintar: htmlVisitas },
-  { clave: 'tickets', titulo: 'Tickets', nota: () => 'Abiertos', destino: 'tickets', pintar: htmlTickets },
-  { clave: 'incidencias', titulo: 'Incidencias', nota: () => 'De su web, abiertas', destino: 'logs', pintar: htmlIncidencias },
-  { clave: 'gasto', titulo: 'Gasto', nota: () => `${mesActual()}, hasta hoy`, destino: 'gasto', pintar: htmlGasto },
-  { clave: 'tienda', titulo: 'Tienda', nota: () => 'Ventas del mes', opcional: true, ruta: 'casatomas/ecommerce', pintar: htmlTienda },
-  { clave: 'telefono', titulo: 'Teléfono', nota: () => 'Llamadas, 7 días', opcional: true, ruta: 'casatomas/asistente', pintar: htmlTelefono },
-  { clave: 'facturas', titulo: 'Facturas', nota: () => 'De proveedores, este mes', opcional: true, destino: 'facturas', pintar: htmlFacturas },
-  { clave: 'redes', titulo: 'Redes', nota: () => 'Instagram y Facebook', opcional: true, destino: 'rrss', pintar: htmlRedes },
-  { clave: 'resenas', titulo: 'Reseñas', nota: () => 'De Google', destino: 'resenas', pintar: htmlResenas },
-  { clave: 'equipo', titulo: 'Equipo', nota: () => 'Usuarios de su admin', ruta: 'paneles', pintar: htmlEquipo },
-  { clave: 'actividad', titulo: 'Actividad', nota: () => 'Cambios en su admin', destino: 'auditoria', pintar: htmlActividad },
-];
-
-function htmlCelda(cliente, fila, estado) {
-  const id = escapar(cliente.prefijo);
+function htmlTarjeta(c, estado, seccion) {
+  const a = APARTADOS[seccion];
+  const leido = estado?.portada && (a.dato ? estado.portada[a.dato] ?? null : estado.portada);
+  let cifra = '';
   let dentro;
-  if (!estado) dentro = '<span class="portada__no">Leyendo…</span>';
-  // El fallo de conexión se explica entero arriba, bajo el nombre; aquí no se repite.
-  else if (estado.error) dentro = '<span class="portada__no">Sin datos</span>';
+  if (!estado) dentro = '<p class="portada__nota">Leyendo…</p>';
+  else if (estado.error || leido?.error) dentro = `<p class="portada__fallo" role="alert">${estado.error ? '' : 'No se ha podido leer: '}${escapar(estado.error || leido.error)}</p>`;
+  else if (leido === null) dentro = `<p class="portada__nota">No tiene ${a.falta} en su admin.</p>`;
   else {
-    const leido = estado.portada[fila.clave] ?? null;
-    if (leido === null) dentro = '<span class="portada__no">No tiene este módulo</span>';
-    else if (leido.error) dentro = `<span class="portada__fallo">No se ha podido leer: ${escapar(leido.error)}</span>`;
-    else {
-      const [izquierda, derecha] = fila.pintar(leido);
-      const href = fila.destino ? `#clientes/${id}/${fila.destino}` : fila.ruta === 'paneles' ? `#paneles/${id}/usuarios` : `#${fila.ruta}`;
-      return `<div class="portada__celda" role="cell"><a class="portada__dentro" href="${href}"><span>${izquierda}</span><span>${derecha}</span></a></div>`;
-    }
+    const t = a.pintar(leido);
+    cifra = t.cifra ? `<span class="portada__cifra">${escapar(t.cifra)}</span>` : '';
+    dentro = `${t.linea ? `<p class="portada__linea">${escapar(t.linea)}</p>` : ''}${t.aviso ? `<p class="portada__aviso">${escapar(t.aviso)}</p>` : ''}${t.extra || ''}
+      ${t.filas?.length ? `<ul class="portada__filas">${t.filas.map(htmlFila).join('')}</ul>` : ''}
+      ${t.nota ? `<p class="portada__nota">${escapar(t.nota)}</p>` : ''}
+      <a class="portada__abrir" href="#clientes/${escapar(c.prefijo)}/${seccion}" aria-label="${a.abrir} de ${escapar(c.nombre)}">${a.abrir}</a>`;
   }
-  return `<div class="portada__celda" role="cell"><div class="portada__dentro portada__dentro--texto">${dentro}</div></div>`;
+  return `<details class="portada__tarjeta" open><summary>${placa(c.nombre, c.datos?.web)}<h3>${escapar(c.nombre)}</h3>${cifra}
+      <svg class="portada__flecha" viewBox="0 0 14 9" aria-hidden="true"><path d="M1 1l6 6 6-6"/></svg></summary>
+    <div class="portada__dentro">${dentro}</div></details>`;
 }
 
-function htmlCabeza(c, estado, seccion) {
-  const web = enlace(c.datos?.web);
-  const admin = enlace(c.datos?.adminUrl);
-  const enlaces = [web && `<a href="${web}" target="_blank" rel="noopener">Web</a>`, admin && `<a href="${admin}" target="_blank" rel="noopener">Su admin</a>`].filter(Boolean).join('');
-  return `<div class="portada__cabeza" role="columnheader">${placa(c.nombre)}<div><h2><a href="#clientes/${escapar(c.prefijo)}/${escapar(seccion)}">${escapar(c.nombre)}</a></h2>
-    ${enlaces ? `<p class="portada__enlaces">${enlaces}</p>` : ''}${estado?.error ? `<p class="portada__fallo" role="alert">${escapar(estado.error)}</p>` : ''}</div></div>`;
+// OficiosOsIA y Nexo, solo en Control de gasto: lo suyo se apunta aquí mismo (/api/gastos).
+const CICLOS = { mensual: 'al mes', anual: 'al año', puntual: 'una vez' };
+const importe = (g) => `${Number(g.importe).toLocaleString('es-ES', { minimumFractionDigits: 2 })} ${g.moneda === 'USD' ? '$' : '€'} ${CICLOS[g.ciclo]}`;
+
+function htmlEditor(p, editando, error) {
+  return `<details class="portada__editor" data-editor="${p.id}"${editando ? ' open' : ''}><summary>Editar gastos</summary>
+    ${p.apuntados.length ? `<ul class="portada__apuntados">${p.apuntados.map((g) => `<li><span>${escapar(g.nombre)}<small>${importe(g)}${g.hasta ? '. De baja: el mes que viene ya no cuenta' : ''}</small></span>
+      ${g.ciclo === 'puntual' || g.hasta ? '' : `<button type="button" data-gasto-baja="${escapar(g.id)}" aria-label="Dar de baja ${escapar(g.nombre)}">Dar de baja</button>`}
+      <button type="button" data-gasto-borrar="${escapar(g.id)}" aria-label="Borrar ${escapar(g.nombre)}">Borrar</button></li>`).join('')}</ul>` : ''}
+    <form data-form-gasto="${p.id}">
+      <label>Servicio<input name="nombre" maxlength="80" required autocomplete="off"></label>
+      <label>Importe<input name="importe" inputmode="decimal" required autocomplete="off"></label>
+      <label>Moneda<select name="moneda"><option value="EUR">Euros</option><option value="USD">Dólares</option></select></label>
+      <label>Se paga<select name="ciclo"><option value="mensual">Cada mes</option><option value="anual">Cada año</option><option value="puntual">Una sola vez</option></select></label>
+      <button type="submit" class="btn btn--amber">Añadir gasto</button>
+    </form>
+    <p class="portada__fallo" role="alert">${escapar(error || '')}</p></details>`;
+}
+
+function htmlPropio(p, { disponible, editando, error }) {
+  const t = gasto(p.gasto);
+  const vacio = !p.gasto.servicios.length;
+  return `<details class="portada__tarjeta" open><summary>${placa(p.nombre)}<h3>${escapar(p.nombre)}</h3>${vacio ? '' : `<span class="portada__cifra">${t.cifra}</span>`}
+      <svg class="portada__flecha" viewBox="0 0 14 9" aria-hidden="true"><path d="M1 1l6 6 6-6"/></svg></summary>
+    <div class="portada__dentro">
+      ${vacio ? '<p class="portada__nota">Aún no hay ningún gasto apuntado este mes.</p>' : `${t.linea ? `<p class="portada__linea">${t.linea}</p>` : ''}<ul class="portada__filas">${t.filas.map(htmlFila).join('')}</ul>`}
+      ${p.avisoClaude ? `<p class="portada__fallo">No se ha podido leer el gasto de Claude: ${escapar(p.avisoClaude)}</p>` : ''}
+      ${disponible ? htmlEditor(p, editando === p.id, editando === p.id ? error : '') : '<p class="portada__nota">Para apuntar sus gastos falta pegar sql/gastos-propios.sql en Supabase.</p>'}
+    </div></details>`;
+}
+
+function htmlPropios(propios, clientes, solo) {
+  if (!propios) return solo ? '<p class="portada__nota">Leyendo su gasto…</p>' : '';
+  if (propios.fallo) return `<p class="portada__fallo" role="alert">No se ha podido leer el gasto de OficiosOsIA y Nexo: ${escapar(propios.fallo)}</p>`;
+  return propios.proyectos.filter((p) => (solo ? p.id === solo : esPropio(p.id, clientes))).map((p) => htmlPropio(p, propios)).join('');
 }
 
 // `estados`: prefijo → { portada } o { error }; sin entrada, aún se está leyendo.
-export function htmlPortada(clientes, estados, seccion) {
-  // Los temas que solo tiene algún cliente no ocupan una fila si no los tiene ninguno.
-  const filas = FILAS.filter((f) => !f.opcional || clientes.some((c) => estados.get(c.prefijo)?.portada?.[f.clave]));
-  return `<li class="portada"><div class="portada__tabla" role="table" aria-label="Todos los clientes" style="--clientes:${clientes.length}">
-    <div class="portada__fila" role="row"><div class="portada__acciones" role="cell">
-        <button type="button" class="boton-texto" data-portada="actualizar">Actualizar</button>
-        <button type="button" class="boton-texto" data-portada="cargar">Cargar .env</button>
-        <button type="button" class="boton-texto" data-portada="olvidar">Olvidar .env</button></div>
-      ${clientes.map((c) => htmlCabeza(c, estados.get(c.prefijo), seccion)).join('')}</div>
-    ${filas.map((f) => `<div class="portada__fila" role="row"><div class="portada__tema" role="rowheader"><h3>${f.titulo}</h3><small>${f.nota()}</small></div>${clientes.map((c) => htmlCelda(c, f, estados.get(c.prefijo))).join('')}</div>`).join('')}
-  </div></li>`;
+// `propios`: lo de /api/gastos más { editando, error }, o { fallo }.
+// `solo`: el proyecto propio abierto, que se ve sin los demás y solo tiene gasto.
+export function htmlPortada(clientes, estados, seccion, propios = null, solo = '') {
+  const a = APARTADOS[seccion];
+  return `<li class="portada">
+    <nav class="selector-clientes" aria-label="Clientes">${htmlSelector(clientes, 'clientes', solo, seccion)}</nav>
+    <nav class="subpestanas ct-modulos portada__apartados" aria-label="Apartados de Clientes">${Object.entries(APARTADOS).filter(([s]) => !solo || s === 'gasto').map(([s, x]) => `<a href="#clientes/${solo}/${s}"${s === seccion ? ' aria-current="page"' : ''}>${x.titulo}</a>`).join('')}</nav>
+    <div class="portada__cabeza"><h2>${a.titulo}</h2><p>${a.nota()}</p>
+      <div class="portada__acciones">${seccion === 'tickets' ? '<a href="#clientes//bandeja">Todos juntos</a>' : ''}
+        <button type="button" data-portada="actualizar">Actualizar</button>
+        <button type="button" data-portada="cargar">Cargar .env</button>
+        <button type="button" data-portada="olvidar">Olvidar .env</button></div></div>
+    <div class="portada__tarjetas">${solo ? '' : clientes.map((c) => htmlTarjeta(c, estados.get(c.prefijo), seccion)).join('')}${seccion === 'gasto' ? htmlPropios(propios, clientes, solo) : ''}</div></li>`;
 }

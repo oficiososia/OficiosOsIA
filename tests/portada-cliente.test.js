@@ -1,9 +1,9 @@
-// Portada de Clientes: lo que se lee de cada cliente y cómo se pinta su columna.
+// Portada de Clientes: lo que se lee de cada cliente y cómo se pintan sus tarjetas.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ErrorCliente } from '../lib/clientes.js';
 import { portada } from '../lib/portada-cliente.js';
-import { htmlPortada } from '../site/panel/portada-clientes.js';
+import { APARTADOS, htmlPortada } from '../site/panel/portada-clientes.js';
 
 const AHORA = new Date('2026-12-29T10:00:00Z');
 const diaAtras = (n) => new Date(Date.parse('2026-12-29T00:00:00Z') - n * 86400000).toISOString().slice(0, 10);
@@ -60,15 +60,17 @@ test('cuenta por estado y gravedad; un módulo que no está es null y un fallo n
   assert.deepEqual(p.equipo, { usuarios: 2, entraron: [], accesos7: 2, ultimoAcceso: '2026-12-28T18:42:00Z' });
 });
 
-test('la portada enlaza cada celda con su sección y escapa lo que viene de fuera', async () => {
-  const cliente = { prefijo: 'CASATOMAS', nombre: 'Casa <b>', datos: { web: 'javascript:alert(1)', adminUrl: 'https://admin.es' } };
+test('un apartado enseña solo su tema, con una tarjeta abierta por cliente, y escapa lo de fuera', async () => {
+  const cliente = { prefijo: 'CASATOMAS', nombre: 'Casa <b>', datos: {} };
   const datos = await portada(dbFalsa({ cuentas: { 'estado=eq.nueva': 1, 'estado=eq.en_analisis': 0, 'estado=eq.aceptada': 0 } }), AHORA);
-  const html = htmlPortada([cliente, { prefijo: 'OTRO', nombre: 'Otro', datos: {} }], new Map([['CASATOMAS', { portada: datos }], ['OTRO', { error: '<i>mal</i>' }]]), 'informe');
-  assert.ok(html.includes('href="#clientes/CASATOMAS/tickets"'));
-  assert.ok(html.includes('href="#paneles/CASATOMAS/usuarios"'));
-  assert.ok(html.includes('No tiene este módulo'));
-  assert.ok(html.includes('&lt;i&gt;mal&lt;/i&gt;'));
-  assert.ok(!html.includes('Casa <b>') && !html.includes('javascript:'));
+  const estados = new Map([['CASATOMAS', { portada: datos }], ['OTRO', { error: '<i>mal</i>' }]]);
+  const clientes = [cliente, { prefijo: 'OTRO', nombre: 'Otro', datos: {} }];
+  const html = htmlPortada(clientes, estados, 'tickets');
+  assert.equal(html.match(/<details class="portada__tarjeta" open>/g).length, 2);
+  assert.ok(html.includes('href="#clientes/CASATOMAS/tickets"') && html.includes('1 nuevo'));
+  assert.ok(!html.includes('#clientes/CASATOMAS/gasto'));
+  assert.ok(html.includes('&lt;i&gt;mal&lt;/i&gt;') && !html.includes('Casa <b>'));
+  assert.ok(htmlPortada(clientes, estados, 'resenas').includes('No tiene reseñas en su admin.'));
 });
 
 test('lo que solo tiene un cliente: facturas y redes, y las incidencias más graves primero', async () => {
@@ -79,12 +81,11 @@ test('lo que solo tiene un cliente: facturas y redes, y las incidencias más gra
   assert.deepEqual(p.incidencias.peores.map((i) => i.titulo), ['critico', 'error', 'aviso']);
   assert.equal(p.facturas.sinRevisar, 7);
   assert.equal(p.redes.programadas, 2);
-  const html = htmlPortada([{ prefijo: 'BV', nombre: 'BV', datos: {} }], new Map([['BV', { portada: p }]]), 'informe');
-  assert.ok(html.includes('href="#clientes/BV/facturas"') && html.includes('href="#clientes/BV/rrss"'));
-  assert.ok(!html.includes('>Tienda<'), 'una fila que no tiene nadie no sale');
+  const pinta = (seccion) => htmlPortada([{ prefijo: 'BV', nombre: 'BV', datos: {} }], new Map([['BV', { portada: p }]]), seccion);
+  assert.ok(pinta('facturas').includes('href="#clientes/BV/facturas"') && pinta('rrss').includes('Sin conectar'));
 });
 
-test('Tienda, Teléfono, reseñas y actividad se pintan escapando sus textos', () => {
+test('todos los apartados se pintan escapando sus textos', () => {
   const mal = '<img src=x>';
   const p = {
     visitas: null, tickets: null, incidencias: null, gasto: null, facturas: null, redes: null,
@@ -94,8 +95,21 @@ test('Tienda, Teléfono, reseñas y actividad se pintan escapando sus textos', (
     equipo: { usuarios: 1, entraron: [{ nombre: mal, fecha: '2026-12-28T10:00:00Z' }], accesos7: 1, ultimoAcceso: null },
     actividad: { cambios7: 1, ultimos: [{ fecha: '2026-12-28T10:00:00Z', quien: mal, accion: 'crear', tipo: 'crear', tabla: 'Vinos', nombre: mal }] },
   };
-  const html = htmlPortada([{ prefijo: 'CASATOMAS', nombre: 'Casa Tomás', datos: {} }], new Map([['CASATOMAS', { portada: p }]]), 'informe');
+  const html = Object.keys(APARTADOS).map((x) => htmlPortada([{ prefijo: 'CASATOMAS', nombre: 'Casa Tomás', datos: {} }], new Map([['CASATOMAS', { portada: p }]]), x)).join('');
   assert.ok(!html.includes(mal));
-  assert.ok(html.includes('1.234,50') && html.includes('1:05') && html.includes('Crea · Vinos'));
-  assert.ok(html.includes('href="#casatomas/ecommerce"'));
+  assert.ok(html.includes('1.234,50 €') && html.includes('Crea · Vinos') && html.includes('1 sin responder'));
+});
+
+test('la barra de clientes lleva a cada uno sin salir del apartado y marca el abierto', async () => {
+  const { htmlSelector } = await import('../site/panel/portada-clientes.js');
+  const clientes = [{ prefijo: 'CASATOMAS', nombre: 'Casa Tomás' }, { prefijo: 'OTRO', nombre: '<i>Otro</i>' }];
+  const html = htmlSelector(clientes, 'clientes', 'CASATOMAS', 'logs');
+  assert.match(html, /href="#clientes\/\/logs" data-volver-clientes>Todos/);
+  assert.match(html, /href="#clientes\/CASATOMAS\/logs" aria-current="page"/);
+  assert.match(html, /href="#clientes\/OTRO\/logs">/);
+  assert.ok(!html.includes('<i>'));
+  assert.match(html, /href="#clientes\/oficiososia\/gasto".*href="#clientes\/nexo\/gasto"/);
+  assert.ok(!htmlSelector([{ prefijo: 'NEXO', nombre: 'Nexo' }], 'clientes', '', 'gasto').includes('#clientes/nexo/'));
+  assert.ok(!htmlSelector(clientes, 'paneles', '', 'usuarios').includes('nexo'));
+  assert.match(htmlSelector(clientes, 'paneles', '', 'usuarios'), /href="#paneles" data-volver-clientes aria-current/);
 });

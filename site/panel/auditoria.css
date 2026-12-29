@@ -1,6 +1,6 @@
 /* Clientes → Auditoría: filtros, lista de movimientos con su detalle y el diálogo «Deshacer». */
 .auditoria__filtros { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin-bottom: 14px; }
-.auditoria__filtros input, .auditoria__filtros select { background: var(--noche); border: 2px solid var(--linea); color: var(--claro); padding: 6px 8px; font: inherit; font-size: 13px; color-scheme: dark; border-radius: 0; }
+.auditoria__filtros input, .auditoria__filtros select { background: var(--noche); border: 1px solid var(--linea); color: var(--claro); padding: 6px 8px; font: inherit; font-size: 13px; color-scheme: inherit; border-radius: 0; }
 .auditoria__filtros select { min-width: 130px; }
 .auditoria__filtros input[name="actor"], .auditoria__filtros input[name="texto"] { width: 160px; }
 
@@ -20,8 +20,8 @@
 .auditoria__detalle { padding: 6px 4px 14px; }
 .auditoria__campos { max-width: 900px; }
 .auditoria__campos th[scope="row"] { font-weight: 500; white-space: nowrap; width: 1%; }
-.auditoria__antes { color: #ff8a7a; overflow-wrap: anywhere; }
-.auditoria__despues { color: #7fd18b; overflow-wrap: anywhere; }
+.auditoria__antes { color: var(--mal); overflow-wrap: anywhere; }
+.auditoria__despues { color: var(--ok); overflow-wrap: anywhere; }
 .auditoria__vacio { opacity: 0.5; font-style: italic; }
 .auditoria__pie { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; font-size: 12px; }
 .auditoria__pie span { margin-right: auto; opacity: 0.75; }
