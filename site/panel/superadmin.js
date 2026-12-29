@@ -2,7 +2,8 @@
 // por cada cliente, se ve el estado de su Supabase, su GitHub y su Vercel y se actúa sobre ellos:
 // variables de Vercel, redesplegar, SQL y fusionar PRs. Los tokens viven solo en esta pestaña y
 // viajan, en cada petición, únicamente los del cliente con el que se trabaja.
-import { alCambiarEnv, cargarArchivoEnv, clientesEnv, ignoradasEnv, olvidarEnv } from './credenciales.js';
+import { alCambiarEnv, cargarArchivoEnv, clientesEnv, ignoradasEnv } from './credenciales.js';
+import { olvidarEnvGuardado } from './env-guardado.js';
 import { api, enlace, escapar } from './util.js';
 
 const vista = document.querySelector('[data-vista="superadmin"]');
@@ -176,7 +177,7 @@ function alCargarEnv({ clientes: leidos, ignoradas, archivo: nombreArchivo }) {
   clientes = leidos.map((c) => ({ ...c, variables_env: c.variables, variables: null, estado: null, sql: null }));
   elegido = clientes[0]?.prefijo || '';
   avisos.innerHTML = !clientes.length ? (nombreArchivo ? '' : '<div class="aviso">Credenciales olvidadas.</div>') : [
-    `<div class="aviso">Cargado <strong>${escapar(nombreArchivo)}</strong>: ${clientes.length} cliente${clientes.length === 1 ? '' : 's'}. Solo está en esta pestaña.</div>`,
+    `<div class="aviso">Cargado <strong>${escapar(nombreArchivo)}</strong>: ${clientes.length} cliente${clientes.length === 1 ? '' : 's'}.</div>`,
     ignoradas.length ? `<div class="aviso">Sin prefijo de cliente (no se usan): ${ignoradas.map(escapar).join(', ')}.</div>` : '',
   ].join('');
   pintarTodo();
@@ -270,7 +271,7 @@ async function leerArchivo(file) {
 
 export function iniciarSuperadmin() {
   archivo.addEventListener('change', () => { leerArchivo(archivo.files[0]); archivo.value = ''; });
-  olvidar.addEventListener('click', olvidarEnv);
+  olvidar.addEventListener('click', olvidarEnvGuardado);
   alCambiarEnv(alCargarEnv);
   if (clientesEnv().length) alCargarEnv({ clientes: clientesEnv(), ignoradas: ignoradasEnv(), archivo: '.env' });
   lista.addEventListener('click', alClic);
