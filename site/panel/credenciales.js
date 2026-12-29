@@ -1,6 +1,7 @@
 // El .env de clientes cargado en esta pestaña, compartido por todas las vistas del panel (Clientes,
-// Paneles, Superadmin…). Se lee en el navegador y no se guarda en ningún sitio: vive en la memoria
-// de la pestaña y al recargar o cerrar se olvida. Cada petición al servidor lleva solo las
+// Paneles, Superadmin…). Se lee en el navegador y vive en la memoria de la pestaña: al recargar o
+// cerrar se olvida. Si se quiere, env-cifrado.js lo guarda cifrado con una contraseña para abrirlo
+// en cualquier dispositivo. Cada petición al servidor lleva solo las
 // credenciales del cliente con el que se trabaja: `{ credenciales: clienteEnv(prefijo).credenciales }`.
 import { leerEnv } from './env.js';
 
@@ -34,8 +35,15 @@ export function olvidarEnv() {
   avisar();
 }
 
+// Avisa cuando se carga un archivo (no al abrir el guardado), con su texto: { texto, archivo }.
+let alLeer = null;
+export function alLeerArchivoEnv(fn) { alLeer = fn; }
+
 export async function cargarArchivoEnv(file) {
   if (!file) return null;
   if (file.size > TAMANO_MAXIMO) throw new Error('Ese archivo es demasiado grande para ser un .env.');
-  return cargarEnv(await file.text(), file.name);
+  const texto = await file.text();
+  const cargado = cargarEnv(texto, file.name);
+  if (cargado.clientes.length) alLeer?.({ texto, archivo: file.name });
+  return cargado;
 }

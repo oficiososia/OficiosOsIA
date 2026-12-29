@@ -58,7 +58,7 @@ const sinModulo = (que) => vacio(`Este cliente no tiene ${que} en su admin.`);
 // Cada petición a /api/clientes lleva las credenciales del .env de ese cliente.
 const pedir = (prefijo, accion, extra = {}) => api('/api/clientes', { method: 'POST', body: { accion, credenciales: clienteEnv(prefijo)?.credenciales, ...extra } });
 const oficinaDe = (c) => (c.datos?.oficina ? (datos?.proyectos || []).find((p) => normalizar(p.nombre) === normalizar(c.datos.oficina)) : null);
-const ayudaEnv = `Carga tu <code>.env</code> de clientes con el botón «Cargar .env» (o suéltalo aquí). Se lee en tu navegador y no se guarda en ningún sitio; al recargar la página hay que volver a cargarlo. Cómo es el .env y cómo sacar cada dato: <a href="#superadmin">Superadmin de clientes</a>.`;
+const ayudaEnv = `Carga tu <code>.env</code> de clientes con el botón «Cargar .env» (o suéltalo aquí). Al cargarlo puedes guardarlo cifrado con una contraseña: después, en cualquier dispositivo, basta con «Abrir guardado». Cómo es el .env y cómo sacar cada dato: <a href="#superadmin">Superadmin de clientes</a>.`;
 
 // ── Lista ──
 

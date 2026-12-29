@@ -332,10 +332,11 @@
       <div>
         <p class="vista__eyebrow">10 · Configuración</p>
         <h1 id="titulo-superadmin">Superadmin de clientes</h1>
-        <p>El Supabase, el GitHub y el Vercel de cada cliente, aunque estén en cuentas ajenas. Las credenciales salen del <code>.env</code> de tu portátil (el mismo que usan Clientes y Paneles): el navegador lo lee, los tokens se quedan solo en esta pestaña y <strong>no se guardan en ningún sitio</strong>. Al cerrar o recargar, se olvidan.</p>
+        <p>El Supabase, el GitHub y el Vercel de cada cliente, aunque estén en cuentas ajenas. Las credenciales salen del <code>.env</code> de tu portátil (el mismo que usan Clientes y Paneles): el navegador lo lee, los tokens se quedan en esta pestaña y al cerrar o recargar se olvidan. Si quieres, se guarda <strong>cifrado con una contraseña que solo sabes tú</strong> para abrirlo en cualquier dispositivo.</p>
       </div>
       <div class="superadmin__carga">
         <label class="btn btn--amber superadmin__elegir">Cargar .env<input type="file" data-env-archivo hidden></label>
+        <button type="button" class="btn btn--ghost" data-env-guardado hidden>Abrir guardado</button>
         <button type="button" class="btn btn--ghost" data-superadmin-ver-guia aria-expanded="false" hidden>Cómo es el .env</button>
         <button type="button" class="btn btn--ghost" data-env-olvidar hidden>Olvidar</button>
       </div>
@@ -381,6 +382,7 @@ CRISTALERIABV__STRIPE_SECRET_KEY=…</pre>
       </div>
       <div class="superadmin__carga">
         <label class="btn btn--amber superadmin__elegir">Cargar .env<input type="file" data-env-clientes hidden></label>
+        <button type="button" class="btn btn--ghost" data-env-guardado hidden>Abrir guardado</button>
         <button type="button" class="btn btn--ghost" data-env-olvidar-clientes hidden>Olvidar</button>
       </div>
     </div>
@@ -414,9 +416,10 @@ CRISTALERIABV__STRIPE_SECRET_KEY=…</pre>
     <nav class="subpestanas ct-modulos" aria-label="Módulos de Casa Tomás" data-casatomas-modulos></nav>
     <nav class="ct-chips ct-sub" aria-label="Secciones del módulo" data-casatomas-sub hidden></nav>
     <div class="pronto" data-casatomas-sin-env hidden>
-      <p>Para trabajar con Casa Tomás, carga el <strong>.env</strong> de tu portátil (el mismo de Clientes y del Superadmin). No se sube a ningún sitio: se queda en esta pestaña.</p>
+      <p>Para trabajar con Casa Tomás, carga el <strong>.env</strong> de tu portátil (el mismo de Clientes y del Superadmin). Se queda en esta pestaña; si quieres, se guarda cifrado con una contraseña para abrirlo en otros dispositivos.</p>
       <p>Tiene que llevar <code>CASATOMAS__SUPABASE_URL</code> y <code>CASATOMAS__SUPABASE_ACCESS_TOKEN</code>.</p>
       <label class="btn btn--amber">Cargar .env<input type="file" data-casatomas-env hidden></label>
+      <button type="button" class="btn btn--ghost" data-env-guardado hidden>Abrir guardado</button>
     </div>
     <div class="cliente__cuerpo ct-cuerpo" data-casatomas-cuerpo aria-live="polite" hidden></div>
   </section>
@@ -447,6 +450,17 @@ CRISTALERIABV__STRIPE_SECRET_KEY=…</pre>
     </div>
   </section>
 </main>
+
+<dialog class="dialogo" data-dialogo-env aria-labelledby="dialogo-env-titulo">
+  <form method="dialog" data-form-env>
+    <div class="dialogo__cabecera">
+      <h2 id="dialogo-env-titulo" data-titulo></h2>
+      <button type="button" class="dialogo__cerrar" data-cerrar aria-label="Cerrar">×</button>
+    </div>
+    <div class="dialogo__cuerpo" data-cuerpo></div>
+    <div class="dialogo__pie" data-pie></div>
+  </form>
+</dialog>
 
 <dialog class="dialogo dialogo--ancho ct-dialogo" data-dialogo-casatomas aria-labelledby="dialogo-casatomas-titulo">
   <div class="dialogo__cabecera">
