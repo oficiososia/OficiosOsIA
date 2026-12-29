@@ -125,7 +125,7 @@
 .boton-nube, .sala__nube { border-width: 1px; }
 .filtro select, .campo input:not([type="checkbox"], [type="radio"]), .campo select, .campo textarea, .ficha__campo input, .ficha__campo select, .ficha__campo textarea,
 .ficha__editor, .ficha__comentar textarea, .ficha__nueva input, .espacio__buscador input, .comentarios__form textarea, .base__buscar, .celda__input, .celda__select,
-.filtro-vista select, .filtro-vista input, .opcion-prop input, .opcion-prop select, .prop-editor input, .prop-editor select, .caja__campo input, .barra-formato__enlace input,
+.filtro-vista select, .filtro-vista input, .opcion-prop input, .opcion-prop select, .prop-editor input, .prop-editor select, .caja__campo input, .barra-formato__enlace input, .portada__editor :is(input, select),
 .informe__form input, .ticket select, .auditoria__filtros input, .auditoria__filtros select, .gasto input:not([type="checkbox"]), .gasto select,
 .web .filtro input, .web .filtro textarea, .web .filtro select, .resena__indicacion, .vista[data-vista="casatomas"] .filtro input,
 .vista[data-vista="casatomas"] .tabla-cliente select, .ct-franja input, .ct-franja select, .inf-mes select, .inf-mes input, .inf-selector-movil select { border-radius: var(--r-campo); }
@@ -212,14 +212,15 @@ small.alerta, td small.alerta, .espacio p > kbd { opacity: 1 !important; }
 
 /* ── Versión clara: lo que no se arregla solo con las variables ── */
 :root[data-modo="claro"] .chip, :root[data-modo="claro"] .celda__select[class*="chip--"] { color: color-mix(in srgb, rgb(var(--c)) 45%, #000); }
-:root[data-modo="claro"] .portada__placa--logo { background: var(--noche); }
+/* Los logos de los clientes son claros con el fondo transparente: en claro van sobre una placa oscura. */
+:root[data-modo="claro"] .portada__placa--logo { padding: 5px; background: #1c1d20; }
 
 @media (min-width: 1025px) {
   /* Sitio para el botón de modo en la primera fila de cada vista. */
   .panel-main { padding-top: 28px; }
   .panel--fija .panel-main { padding-top: 20px; }
   .panel--portada .panel-main { padding-top: 28px; }
-  .vista__cabecera, .barra-tablero, .barra-oficina, .cliente__cabeza { padding-right: 56px; }
+  .vista__cabecera, .barra-tablero, .barra-oficina, .cliente__cabeza, .selector-clientes:first-child { padding-right: 56px; }
   .pagina--base .pagina__barra, .pagina__barra:has(~ .base) { padding-right: 40px; }
   .panel-cabecera .brand { margin-bottom: 8px; }
 }

@@ -11,6 +11,7 @@ import conexiones from '../lib/api/conexiones.js';
 import credenciales from '../lib/api/credenciales.js';
 import equipos from '../lib/api/equipos.js';
 import espacio from '../lib/api/espacio.js';
+import gastos from '../lib/api/gastos.js';
 import lanzar from '../lib/api/lanzar.js';
 import login from '../lib/api/login.js';
 import logout from '../lib/api/logout.js';
@@ -23,7 +24,7 @@ import tablero from '../lib/api/tablero.js';
 import tareas from '../lib/api/tareas.js';
 
 export const RUTAS = {
-  apis, asignar, becarios, casatomas, chat, clientes, comentarios, conexiones, credenciales, equipos, espacio, lanzar,
+  apis, asignar, becarios, casatomas, chat, clientes, comentarios, conexiones, credenciales, equipos, espacio, gastos, lanzar,
   login, logout, migrar, oficina, peticiones, proyectos, superadmin, tablero, tareas,
 };
 

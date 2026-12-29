@@ -73,6 +73,8 @@ function mostrarVista() {
 function marcarPestana(base, seccion) {
   const enlaces = [...document.querySelectorAll('.pestanas [data-pestana]')];
   const claves = new Set(enlaces.map((a) => a.dataset.pestana));
+  // Los módulos de Casa Tomás no salen en la barra: se abren desde su ficha, dentro de Clientes.
+  if (base === 'casatomas') base = 'clientes';
   const clave = claves.has(`${base}/${seccion}`) ? `${base}/${seccion}` : base;
   const elegido = enlaces.find((a) => a.dataset.pestana === clave);
   const grupo = elegido?.dataset.padre || clave;
@@ -82,8 +84,8 @@ function marcarPestana(base, seccion) {
     a.classList.toggle('pestanas__padre-activo', a.dataset.pestana === grupo && clave !== grupo);
     if (a.dataset.padre) a.hidden = a.dataset.padre !== grupo;
   });
-  // En el móvil los subapartados van en una tira encima de la vista (Clientes y Paneles ya llevan sus pestañas).
-  const hijos = ['clientes', 'paneles'].includes(grupo) ? [] : enlaces.filter((a) => a.dataset.padre === grupo);
+  // En el móvil los subapartados van en una tira encima de la vista (Paneles ya lleva sus pestañas).
+  const hijos = grupo === 'paneles' ? [] : enlaces.filter((a) => a.dataset.padre === grupo);
   const tira = document.querySelector('[data-subnav]');
   tira.hidden = !hijos.length;
   tira.innerHTML = hijos.length
