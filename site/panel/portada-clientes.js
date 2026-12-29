@@ -4,13 +4,13 @@
 import { textoMovimiento } from './auditoria.js';
 import { enlace, escapar, normalizar } from './util.js';
 
-// El favicon de cada web. Los que no están aquí se piden a su propia web (Nexo, y los del .env con WEB).
+// El favicon de cada web. Los que no están aquí se piden a su propia web (los del .env con WEB).
 const LOGOS = {
   'casa tomas': '/proyectos/casa-tomas-favicon.png',
   'cristaleria bv': '/proyectos/cristaleria-bv-favicon.png',
   oficiososia: '/logo/oficiososia-icono-app.svg',
+  nexo: '/proyectos/nexo-favicon.svg',
 };
-const WEB_NEXO = 'https://entrenos-atleta.vercel.app';
 const FAVICONES = ['favicon.ico', 'favicon.svg', 'favicon.png', 'icon.png', 'apple-touch-icon.png'];
 const TICKETS = [['nueva', 'nuevo', 'nuevos'], ['en_analisis', 'en análisis', 'en análisis'], ['aceptada', 'aceptado', 'aceptados']];
 const GRAVEDAD = [['critico', 'crítica', 'críticas'], ['error', 'error', 'errores'], ['aviso', 'aviso', 'avisos'], ['info', 'leve', 'leves']];
@@ -41,7 +41,7 @@ function placa(nombre, web = '') {
   const suya = enlace(web);
   const origen = suya && new URL(suya).origin;
   const logo = LOGOS[normalizar(nombre)] || encontrados.get(origen);
-  if (logo) return `<span class="portada__placa portada__placa--logo${logo.endsWith('icono-app.svg') ? ' portada__placa--llena' : ''}"><img src="${escapar(logo)}" alt="" referrerpolicy="no-referrer"></span>`;
+  if (logo) return `<span class="portada__placa portada__placa--logo${logo.endsWith('.svg') ? ' portada__placa--llena' : ''}"><img src="${escapar(logo)}" alt="" referrerpolicy="no-referrer"></span>`;
   const buscar = origen && !encontrados.has(origen);
   return `<span class="portada__placa">${escapar(siglas(nombre))}${buscar ? `<img src="${escapar(`${origen}/${FAVICONES[0]}`)}" alt="" referrerpolicy="no-referrer" data-favicon="0" hidden>` : ''}</span>`;
 }
@@ -234,7 +234,7 @@ function htmlEditor(p, editando, error) {
 function htmlPropio(p, { disponible, editando, error }) {
   const t = gasto(p.gasto);
   const vacio = !p.gasto.servicios.length;
-  return `<details class="portada__tarjeta" open><summary>${placa(p.nombre, p.id === 'nexo' ? WEB_NEXO : '')}<h3>${escapar(p.nombre)}</h3>${vacio ? '' : `<span class="portada__cifra">${t.cifra}</span>`}
+  return `<details class="portada__tarjeta" open><summary>${placa(p.nombre)}<h3>${escapar(p.nombre)}</h3>${vacio ? '' : `<span class="portada__cifra">${t.cifra}</span>`}
       <svg class="portada__flecha" viewBox="0 0 14 9" aria-hidden="true"><path d="M1 1l6 6 6-6"/></svg></summary>
     <div class="portada__dentro">
       ${vacio ? '<p class="portada__nota">Aún no hay ningún gasto apuntado este mes.</p>' : `${t.linea ? `<p class="portada__linea">${t.linea}</p>` : ''}<ul class="portada__filas">${t.filas.map(htmlFila).join('')}</ul>`}
