@@ -34,6 +34,8 @@ function mostrarVista() {
   document.body.classList.toggle('panel--superadmin', actual === 'superadmin');
   // En Ajustes nada desplaza la página en el escritorio: «Nube» también cabe entera.
   document.body.classList.toggle('panel--nube', actual === 'conexiones');
+  // La portada de Clientes ocupa todo el ancho; la pone clientes.js cuando hay clientes que enseñar.
+  if (actual !== 'clientes') document.body.classList.remove('panel--portada');
   if (actual === 'tareas') {
     cargarTablero();
     // «#tareas/<id>»: la ficha de esa tarea encima del tablero.

@@ -10,6 +10,7 @@ import { iniciarAuditoria, pintarAuditoria } from './auditoria.js';
 import { desmontarInformes, pintarInformes } from './informes-cliente.js';
 import { abrirLogs, abrirTraficoWeb } from './clientes-web.js';
 import { montarResenas } from './resenas.js';
+import { htmlPortada } from './portada-clientes.js';
 import { olvidarModulos, pintarModulo } from './modulos-cliente.js';
 import { api, enlace, escapar, normalizar } from './util.js';
 import { montarGasto } from './gasto.js';
@@ -21,6 +22,7 @@ const avisos = vista.querySelector('[data-avisos-clientes]');
 const ficha = vista.querySelector('[data-cliente]');
 const cuerpo = vista.querySelector('[data-cliente-cuerpo]');
 const archivoEnv = vista.querySelector('[data-env-clientes]');
+const cabecera = vista.querySelector('.vista__cabecera');
 const olvidar = vista.querySelector('[data-env-olvidar-clientes]');
 
 // Cada apartado de la barra lateral enseña sus secciones; «Tickets» queda dentro de Clientes.
@@ -28,7 +30,7 @@ const GRUPOS = {
   clientes: {
     eyebrow: '07 · Clientes',
     titulo: 'Clientes',
-    texto: 'Control de gasto, informes, logs, auditoría, tráfico web, reseñas, redes sociales y facturas de cada cliente, desde un mismo sitio.',
+    texto: '',
     secciones: [['gasto', 'Control de gasto'], ['informe', 'Informes'], ['logs', 'Logs'], ['auditoria', 'Auditoría'], ['trafico', 'Tráfico web'], ['resenas', 'Reseñas'], ['rrss', 'Redes sociales'], ['facturas', 'Facturas'], ['tickets', 'Tickets']],
     porDefecto: 'informe',
   },
@@ -44,7 +46,9 @@ const ESTADOS_TICKET = { nueva: 'Nueva', en_analisis: 'En análisis', aceptada: 
 const CLASE_TICKET = { nueva: 'pendiente', en_analisis: 'en-curso', aceptada: 'en-curso', hecha: 'hecha', descartada: 'descartada' };
 
 let datos = null; // { proyectos } del panel, para enlazar cada cliente con su oficina
-const resumenes = new Map(); // prefijo → { resumen } o { error }
+const resumenes = new Map(); // prefijo → { resumen } o { error } (tarjetas de Paneles)
+const portadas = new Map(); // prefijo → { portada, leida } o { error } (columnas de Clientes)
+const PORTADA_VALE = 60000; // al volver a la portada, lo leído hace más de un minuto se vuelve a pedir
 let actual = { grupo: 'clientes', id: null, seccion: 'informe' };
 let ultimoId = '';
 let peticion = 0;
@@ -84,6 +88,13 @@ function htmlTarjeta(c, grupo, seccion) {
     ${cifras}</a></li>`;
 }
 
+// En Clientes la cabecera no lleva título ni texto; con el .env cargado, sus botones van en la portada.
+function marcarPortada(activa) {
+  document.body.classList.toggle('panel--portada', activa && !vista.hidden);
+  cabecera.classList.toggle('vista__cabecera--sin-texto', actual.grupo === 'clientes' && !envCargado());
+  cabecera.classList.toggle('vista__cabecera--oculta', actual.grupo === 'clientes' && envCargado());
+}
+
 function pintarLista(seccionPedida = '') {
   const { grupo } = actual;
   const conf = GRUPOS[grupo];
@@ -91,10 +102,19 @@ function pintarLista(seccionPedida = '') {
   const nombre = conf.secciones.find(([s]) => s === seccion)[1];
   const clientes = clientesEnv();
   olvidar.hidden = !clientes.length;
+  marcarPortada(grupo === 'clientes' && clientes.length > 0);
   avisos.innerHTML = clientes.length && seccionPedida ? `<div class="aviso">Elige un cliente para ver <strong>${escapar(nombre)}</strong>.</div>` : '';
   lista.innerHTML = clientes.length
-    ? clientes.map((c) => htmlTarjeta(c, grupo, seccion)).join('')
+    ? grupo === 'clientes' ? htmlPortada(clientes, portadas, seccion) : clientes.map((c) => htmlTarjeta(c, grupo, seccion)).join('')
     : `<li class="aviso">${ayudaEnv}</li>`;
+}
+
+async function leerPortada(c) {
+  try {
+    portadas.set(c.prefijo, { ...await pedir(c.prefijo, 'portada'), leida: Date.now() });
+  } catch (error) {
+    portadas.set(c.prefijo, { error: error.message });
+  }
 }
 
 async function leerResumen(c) {
@@ -112,9 +132,10 @@ async function cargarLista(seccionPedida = '') {
     if (!datos) datos = await api('/api/clientes').catch(() => ({ proyectos: [] }));
     if (yo !== peticion) return;
     pintarLista(seccionPedida);
-    const pendientes = clientesEnv().filter((c) => !resumenes.has(c.prefijo));
+    const enPortada = actual.grupo === 'clientes';
+    const pendientes = clientesEnv().filter((c) => (enPortada ? !(Date.now() - portadas.get(c.prefijo)?.leida < PORTADA_VALE) : !resumenes.has(c.prefijo)));
     await Promise.all(pendientes.map(async (c) => {
-      await leerResumen(c);
+      await (enPortada ? leerPortada(c) : leerResumen(c));
       if (yo === peticion) pintarLista(seccionPedida);
     }));
   } finally {
@@ -412,6 +433,7 @@ export async function cargarClientes(grupo = 'clientes', id = '', seccion = '') 
   // «#clientes//tickets»: la bandeja con los tickets de todos los clientes.
   if (!id && grupo === 'clientes' && seccion === 'tickets') {
     actual = { grupo, id: null, seccion: 'tickets' };
+    marcarPortada(false);
     ficha.hidden = true;
     contenedorLista.hidden = false;
     await cargarBandeja();
@@ -429,6 +451,8 @@ export async function cargarClientes(grupo = 'clientes', id = '', seccion = '') 
     return;
   }
   ultimoId = id;
+  actual.grupo = grupo;
+  marcarPortada(false);
   contenedorLista.hidden = true;
   ficha.hidden = false;
   if (!datos) datos = await api('/api/clientes').catch(() => ({ proyectos: [] }));
@@ -486,6 +510,7 @@ function descargarCsv() {
 // Al cargar u olvidar el .env (aquí, en Paneles o en Superadmin) se vuelve a pintar lo que se ve.
 function alCambiar() {
   resumenes.clear();
+  portadas.clear();
   ticketsBandeja = null;
   if (vista.hidden) return;
   const { grupo, id, seccion } = actual;
@@ -536,5 +561,9 @@ export function iniciarClientes() {
   });
   lista.addEventListener('click', (e) => {
     if (e.target.closest('[data-recargar-bandeja]')) cargarBandeja();
+    const accion = e.target.closest('[data-portada]')?.dataset.portada;
+    if (accion === 'actualizar') { portadas.clear(); cargarLista(); }
+    if (accion === 'cargar') archivoEnv.click();
+    if (accion === 'olvidar') olvidarEnv();
   });
 }

@@ -2002,7 +2002,7 @@
         ],
         "summary": "Leer o cambiar algo en la base de un cliente",
         "operationId": "accionCliente",
-        "description": "Abre la base del cliente con las `credenciales` de su .env, que llegan en cada petición y no se guardan. `accion` decide qué se hace:\n\n- **Resumen, informes y tickets:** `resumen`, `informe` (mes), `tickets`, `ticket` (ticketId, estado, motivo), `proxy` (metodo, ruta, consulta, cabeceras, cuerpo: lecturas de los informes de su Super Admin).\n- **Paneles:** `control` (nombre, prefijo), `modulo` (nombre, prefijo, clave, activo) y `usuarios.*` (con `cliente: {prefijo, nombre}`).\n- **Auditoría:** `auditoria` (desde, hasta, tipo, tabla, actor, texto, pagina), `previaDeshacer` (eventoId) y `deshacer` (eventoId, contrasena).\n- **Control de gasto:** `gasto*` y `recibo*`.\n- **Tráfico web y Logs:** `trafico_*` y `logs_*`.\n- **Reseñas de Google:** `resena*`.",
+        "description": "Abre la base del cliente con las `credenciales` de su .env, que llegan en cada petición y no se guardan. `accion` decide qué se hace:\n\n- **Resumen, informes y tickets:** `resumen`, `portada` (todo lo de su columna en Clientes), `informe` (mes), `tickets`, `ticket` (ticketId, estado, motivo), `proxy` (metodo, ruta, consulta, cabeceras, cuerpo: lecturas de los informes de su Super Admin).\n- **Paneles:** `control` (nombre, prefijo), `modulo` (nombre, prefijo, clave, activo) y `usuarios.*` (con `cliente: {prefijo, nombre}`).\n- **Auditoría:** `auditoria` (desde, hasta, tipo, tabla, actor, texto, pagina), `previaDeshacer` (eventoId) y `deshacer` (eventoId, contrasena).\n- **Control de gasto:** `gasto*` y `recibo*`.\n- **Tráfico web y Logs:** `trafico_*` y `logs_*`.\n- **Reseñas de Google:** `resena*`.",
         "requestBody": {
           "required": true,
           "content": {
@@ -2015,6 +2015,7 @@
                     "type": "string",
                     "enum": [
                       "resumen",
+                      "portada",
                       "informe",
                       "ticket",
                       "tickets",
