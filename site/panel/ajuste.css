@@ -1,0 +1,454 @@
+/* Ajuste a la pantalla: el panel ocupa justo la ventana y nada se desplaza. Se carga el último.
+   Lo que no cabe a lo alto se reparte en hojas; las tablas que no caben a lo ancho pasan a fichas y
+   las pestañas que no caben, a un «Más». Lo hace ajuste.js; aquí se dice cómo queda y, con --hoja, qué
+   se reparte: 1 por piezas (filas, tarjetas, campos), 2 como un libro (la wiki) y 3 por columnas (kanban).
+   Una vista nueva se reparte sola. Si dentro de ella un bloque tiene que llevar sus propias hojas, se le
+   pone --hoja aquí y se apunta en REGIONES (ajuste.js). */
+* { --hoja: 0; }
+/* Repetido a propósito: tiene que ganar a los display de las fichas. */
+[data-fuera][data-fuera][data-fuera] { display: none !important; }
+
+/* ── Marco ── */
+html:has(> .panel) { height: 100%; overflow: hidden; }
+body.panel { height: 100vh; height: 100dvh; min-height: 0; padding: 0; overflow: hidden; }
+.panel-main { display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0; width: 100%; max-width: none; height: 100%; margin: 0; padding: 20px var(--gutter) 16px; overflow: hidden; }
+.vista { --hoja: 1; position: relative; flex: 1 1 0; min-width: 0; min-height: 0; gap: 14px; overflow: hidden; }
+.vista > *, .subpanel > *, .cliente > *, .cliente__cuerpo > * { flex: none; min-width: 0; }
+.vista :is(.clientes, .accesos, .conexiones, .cliente, .pronto, .superadmin__pestanas) { margin-top: 0; }
+.panel p, .panel li, .panel dd, .panel td, .panel th, .panel h2, .panel h3, .panel code, .panel a, .panel summary { overflow-wrap: break-word; }
+/* Los contornos de foco no se cortan en el borde de una región que recorta. */
+.vista { padding-inline: 3px; margin-inline: -3px; }
+
+/* ── Título, acciones y barra de apartados: iguales en todas las secciones ── */
+.seccion { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-width: 0; }
+.seccion__titulo { flex: 1 0 auto; max-width: 100%; margin: 0; font-family: var(--font-display); font-size: 30px; font-weight: 600; line-height: 40px; letter-spacing: -0.025em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seccion__acciones { flex: none; display: flex; align-items: center; gap: 14px; max-width: 100%; }
+.seccion__acciones .boton-texto { color: var(--texto-2); font-size: 13px; line-height: 1.4; text-decoration: none; cursor: pointer; white-space: nowrap; }
+.seccion__acciones .boton-texto:hover { color: var(--ambar); }
+.seccion__acciones .actualizado { color: var(--texto-2); opacity: 1; white-space: nowrap; }
+.seccion__acciones .btn--mini { border-radius: var(--r-campo); padding: 9px 14px; font-size: 13px; white-space: nowrap; }
+.barra { flex: 1 0 100%; display: flex; align-items: stretch; gap: 4px; min-width: 0; width: 100%; overflow: hidden; }
+.barra a, .barra button { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border: 0; background: none; color: var(--texto-2); font: 500 14px/1.2 var(--font-body); text-decoration: none; white-space: nowrap; cursor: pointer; }
+.barra a:hover, .barra button:hover { color: var(--claro); }
+.barra a:focus-visible, .barra button:focus-visible { outline: 2px solid var(--ambar); outline-offset: -3px; border-radius: var(--r-campo); }
+.barra a[aria-current], .barra button[aria-selected="true"] { color: var(--claro); font-weight: 600; box-shadow: inset 0 -2px var(--ambar); }
+.barra__num { min-width: 20px; padding: 0 6px; border-radius: var(--r-chip); background: var(--ambar-suave); color: var(--ambar); font-size: 11px; line-height: 18px; text-align: center; }
+
+/* ── Botones de pasar de hoja ── */
+.hojas { flex: none; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 40px; margin-top: auto; padding-top: 6px; color: var(--texto-2); font-size: 13px; font-variant-numeric: tabular-nums; list-style: none; }
+.hojas__boton { display: grid; place-items: center; width: 40px; height: 34px; padding: 0 0 2px; border: 0; border-radius: var(--r-campo); background: var(--sup-2); color: var(--claro); font: 500 20px/1 var(--font-body); cursor: pointer; }
+.hojas__boton:hover:not(:disabled) { color: var(--ambar); }
+.hojas__boton:focus-visible { outline: 2px solid var(--ambar); outline-offset: 1px; }
+.hojas__boton:disabled { opacity: 0.4; cursor: default; }
+.hojas__num { min-width: 56px; text-align: center; white-space: nowrap; }
+.hojas [hidden] { display: none; }
+.hojas .hojas__ir { width: auto; min-height: 0; height: 30px; padding: 0 4px 0 8px; border: 0; border-radius: var(--r-campo); background: none; color: var(--texto-2); font: 500 13px var(--font-body); cursor: pointer; }
+.hojas .hojas__ir:hover { color: var(--claro); }
+.hojas .hojas__ir:focus-visible { outline: 2px solid var(--ambar); outline-offset: 1px; }
+.hojas__ir option { background: var(--noche-2); color: var(--claro); }
+/* Un texto más alto que la hoja se lee por columnas, una en cada hoja. */
+[data-larga][data-larga][data-larga][data-larga] { width: var(--ancho-hoja) !important; height: var(--alto-hoja) !important; max-height: none !important; padding-inline: 0 !important; overflow: hidden !important; columns: 1 !important; column-gap: 0 !important; column-fill: auto !important; }
+
+/* ── Pestañas que no caben ── */
+:is(.selector-clientes, .pestanas-oficina, .base__vistas, .web-pestanas, .gasto__pestanas, .subpestanas, .ct-chips, .ct-sub, .filtro-departamentos, .superadmin__pestanas, .pestanas) { flex-wrap: nowrap; min-width: 0; overflow: hidden; }
+:is(.gasto__pestanas, .ct-sub, .web-pestanas, .subpestanas, .superadmin__pestanas, .base__vistas) > * { white-space: nowrap; }
+.cliente__cuerpo, .cliente__cuerpo > *, .gasto, .gasto__barra, .gasto__barra > * { min-width: 0; max-width: 100%; }
+.mas { flex: none; align-self: center; width: 78px; min-height: 34px; margin-left: auto; padding: 0 8px; border: 0; border-radius: var(--r-campo); background: var(--sup-2); color: var(--claro); font: 500 13px var(--font-body); cursor: pointer; }
+.mas:focus-visible { outline: 2px solid var(--ambar); outline-offset: -2px; }
+.mas option { background: var(--noche-2); color: var(--claro); }
+
+/* ── Tablas ── */
+.tabla-scroll, .tabla-base__scroll, .matriz__tabla, .modulos__desliza, .superadmin__desliza { max-width: 100%; max-height: none; overflow: visible; }
+.panel table { max-width: none; }
+.tabla--justa { font-size: 12px !important; }
+.tabla--justa :is(th, td) { min-width: 0 !important; max-width: none !important; padding-inline: 5px !important; white-space: normal !important; }
+/* Una ficha por fila, con el nombre de cada columna delante de su dato. */
+.tabla--fichas, .tabla--fichas tbody { display: grid !important; width: 100% !important; min-width: 0 !important; gap: 10px; }
+.tabla--fichas tbody { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); align-items: start; }
+.tabla--fichas thead { display: none !important; }
+.tabla--fichas tr { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); gap: 8px 12px; min-width: 0; padding: 12px 14px !important; border: 0 !important; border-radius: var(--r-medio); background: var(--noche); }
+.tabla--fichas :is(td, th) { position: static !important; display: block !important; width: auto !important; min-width: 0 !important; max-width: none !important; padding: 0 !important; border: 0 !important; background: none !important; text-align: left !important; white-space: normal !important; overflow: visible !important; overflow-wrap: anywhere; }
+.tabla--fichas :is(td, th):first-child, .tabla--fichas [colspan] { grid-column: 1 / -1; }
+.tabla--fichas td:empty { display: none !important; }
+.tabla--fichas td .estado { margin-left: 0; }
+.tabla-cliente td .estado { display: inline-block; margin-block: 1px 3px; }
+.tabla--fichas td select { max-width: 100%; }
+.tabla--fichas :is(td, th)[data-etiqueta]:not([data-etiqueta=""], :first-child)::before { content: attr(data-etiqueta); display: block; margin-bottom: 2px; color: var(--texto-2); font: 500 11px/1.3 var(--font-body); letter-spacing: 0; text-transform: none; }
+.tabla--fichas .usuarios-cliente__permisos { grid-column: 1 / -1; }
+.tabla--fichas tr:has(> [colspan]:only-child) { grid-column: 1 / -1; }
+
+/* ── Menús sobre la página ── */
+.menu-usuario__lista, .multi__opciones { position: fixed; right: auto; left: 0; top: 0; z-index: 60; max-height: none; overflow: hidden; }
+
+/* ── Campos de texto largos: crecen hasta donde cabe la hoja ── */
+.panel textarea { max-height: 42vh; max-height: 42dvh; resize: none; scrollbar-width: thin; }
+.panel pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: none; overflow: visible; }
+
+/* ── Diálogos ── */
+.dialogo { max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow: hidden; }
+.dialogo[open] { display: flex; flex-direction: column; }
+.dialogo > form { display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0; max-height: none !important; }
+.dialogo__cabecera, .dialogo__pie { flex: none; }
+.dialogo__cabecera h2 { min-width: 0; overflow-wrap: anywhere; }
+.dialogo__cuerpo { --hoja: 1; flex: 0 1 auto; min-height: 0; max-height: none !important; margin-inline: 0; overflow: hidden !important; }
+.dialogo__cuerpo > * { flex: none; }
+.dialogo__pie { flex-wrap: wrap; }
+/* Equipo de una oficina: los becarios en columnas, para no pasar tantas hojas. */
+.dialogo:has(.equipo-opciones) { width: min(960px, calc(100% - 32px)); }
+.departamento__miembros { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 0 20px; }
+@media (max-width: 640px), (max-height: 520px) {
+  .equipo-opcion { padding-block: 5px; }
+  .equipo-opcion small, .departamento__interruptor small { display: none; }
+  .departamento__interruptor { padding: 4px 0; }
+  .departamento__miembros { padding-left: 10px; }
+}
+.aviso-env { max-height: 40dvh; overflow: hidden; }
+
+/* ── Dashboard ── */
+.accesos { grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); }
+
+/* ── Oficina: la sala ya se ajusta sola (oficina.js) salvo cuando apila las habitaciones ── */
+.vista[data-vista="oficina"] { --hoja: 0; display: flex; gap: 10px; }
+.vista[data-vista="oficina"][hidden] { display: none; }
+.vista[data-vista="oficina"] > .sala-activa { flex: 1 1 0; }
+.barra-oficina { width: 100%; }
+.sala__suelo:has(.habitaciones--apiladas) { --hoja: 1; display: flex; flex-direction: column; overflow: hidden; }
+.sala__suelo > .hojas { position: relative; z-index: 3; }
+.habitaciones--apiladas { flex: none; }
+/* Sin altura para la pared de adorno, todo el sitio es para las mesas. */
+@media (max-height: 640px) {
+  .sala__suelo { --pared-alto: 0px; min-height: 0; padding: 8px 10px; display: flex; flex-direction: column; }
+  .sala__suelo > .habitaciones:not(.habitaciones--apiladas) { flex: 1 1 0; min-height: 0; height: auto; }
+  .pared, .esquina, .sala__meta, .puesto__tarea, .puesto__fase { display: none; }
+  .puesto__nombre { -webkit-line-clamp: 1; }
+  .sala__nombre { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 18px; }
+  .sala__suelo .bandeja { position: relative; inset: auto; flex: none; align-self: flex-start; margin-top: 6px; }
+  .sala__cabecera { flex-wrap: nowrap; padding-block: 6px; }
+  .sala__cabecera .leyenda { display: none; }
+  .habitaciones--apiladas { --ancho-apilada: 84px; gap: 6px; }
+  .habitaciones--apiladas .puesto__nombre { -webkit-line-clamp: 2; }
+}
+.habitacion__cartel span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+@media (max-height: 360px) {
+  .sala__cabecera { padding-block: 2px; }
+  .sala__suelo { padding: 4px 8px; }
+  .sala__suelo .bandeja { margin-top: 3px; padding: 2px 8px; }
+  .habitacion__cartel { height: 20px; margin: 0; }
+}
+
+/* ── Tareas y kanban de las bases ── */
+.vista[data-vista="tareas"] { --hoja: 0; }
+.tablero, .kanban-base { --hoja: 3; position: relative; flex: 1 1 0 !important; display: flex; align-items: stretch; min-height: 0; min-width: 0; padding: 0; overflow: hidden; }
+.columna, .kanban-base__columna { flex: 1 1 0; min-width: 0; min-height: 0; max-height: 100%; }
+.columna { align-self: flex-start; }
+.kanban-base__columna { align-self: flex-start; }
+.columna__lista, .kanban-base__columna ul { --hoja: 1; flex: 0 1 auto; min-height: 0; overflow: hidden; }
+.columna__lista > *, .kanban-base__columna ul > * { flex: none; }
+.columna__cabeza h2 { min-width: 0; overflow-wrap: break-word; }
+.columna--carril { flex: 0 0 46px; align-self: stretch; }
+.columna--carril :is(.columna__cabeza, h3) { flex-direction: column; justify-content: flex-start; height: 100%; padding: 14px 0; margin: 0; }
+.columna--carril :is(h2, .chip) { writing-mode: vertical-rl; white-space: nowrap; }
+.columna--carril :is(.columna__lista, ul, .base__anadir) { display: none; }
+.kanban-base__columna.columna--carril { padding: 0; }
+.columna--carril .columna__num { margin: 0; }
+:is(.tablero, .kanban-base)[data-con-hojas] { padding-bottom: 48px; }
+:is(.tablero, .kanban-base) > .hojas { position: absolute; inset: auto 0 0; }
+.barra-tablero .filtro { flex: 0 1 200px; min-width: 0; }
+.barra-tablero .filtro select { width: 100%; min-width: 0; }
+
+/* ── Producto: petición y chat ── */
+.vista[data-vista="producto"] > .subpanel:not([hidden]) { min-height: 0; }
+.producto__peticion, .conexiones__guia, .editor__vista { position: static; }
+.vista[data-vista="producto"] > #panel-chat:not([hidden]), #panel-chat > .chat { flex: 1 1 0; min-height: 0; }
+#panel-chat > .chat > * { flex: none; }
+#panel-chat .chat__mensajes { --hoja: 1; flex: 1 1 0; height: auto; min-height: 0; overflow: hidden; }
+.chat__mensajes > * { flex: none; }
+.chat__mensajes > .hojas { align-self: stretch; }
+
+/* ── Becarios ── */
+.matriz__tabla th[scope="row"], .matriz__tabla thead th:first-child, .matriz__tabla tr.matriz__grupo th { position: static; }
+.matriz__tabla .tabla--fichas { padding: 10px; }
+
+/* ── Espacio (wiki y bases) ── */
+.vista[data-vista="espacio"] { --hoja: 0; }
+.espacio { flex: 1 1 0; grid-template-rows: minmax(0, 1fr); }
+.espacio__arbol { --hoja: 1; display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; overflow: hidden; }
+.espacio__arbol > * { flex: none; }
+.espacio__resultados { --hoja: 1; display: flex; flex-direction: column; max-height: min(60dvh, 420px); overflow: hidden; }
+.espacio__resultados > * { flex: none; }
+.espacio__principal { --hoja: 1; flex: 1 1 0; display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+.espacio__principal > * { flex: none; }
+.espacio__principal > :is(.espacio-inicio, .papelera) { width: 100%; padding-block: 24px 16px; }
+.espacio__principal:has(> .pagina) { --hoja: 0; }
+.espacio__principal > .pagina { --hoja: 2; position: relative; flex: 1 1 0; width: 100%; min-height: 0; padding: 16px 0 10px; columns: 1; column-gap: 0; column-fill: auto; overflow: hidden; scroll-behavior: auto; }
+.pagina:not(.pagina--base) > :not(.caja--cerrada) { margin-inline: 48px; }
+.pagina > .editor-bloques { min-height: 0; padding-bottom: 0; }
+.bloque, .comentario, .pagina__cabeza, .comentarios__form { break-inside: avoid; }
+.bloque--codigo, .bloque:has(> .bloque__texto) { break-inside: auto; }
+.bloque--h1, .bloque--h2, .bloque--h3 { break-after: avoid; }
+.bloque--codigo pre.bloque__texto { white-space: pre-wrap; overflow: visible; }
+.espacio__principal > .pagina--base { --hoja: 1; display: flex; flex-direction: column; padding: 16px 24px 12px; columns: auto; }
+.pagina--base > * { flex: none; }
+.pagina--base:has(.kanban-base) > .base { flex: 1 1 0; min-height: 0; }
+.base:has(.kanban-base) > .base__cuerpo { flex: 1 1 0; }
+.base__vistas { flex: 1 1 auto; }
+.base__barra { flex-wrap: wrap; }
+.menu-bloques { --hoja: 1; display: flex; flex-direction: column; max-height: min(320px, 50dvh); overflow: hidden; }
+.menu-bloques > * { flex: none; }
+
+/* ── Clientes, Paneles y Casa Tomás ── */
+.vista[data-vista="casatomas"] { gap: 14px; }
+.cliente { display: flex; flex-direction: column; min-width: 0; }
+.cliente__cabeza { margin-bottom: 0; flex-wrap: nowrap; justify-content: space-between; }
+.cliente__cuerpo { border: 0; min-height: 0; margin-top: 14px; }
+.selector-clientes { margin: 0; }
+.cliente__cabeza .selector-clientes { flex: 1 1 auto; }
+.selector-clientes a { white-space: nowrap; }
+.cliente__enlaces { flex: none; }
+.cliente__enlaces:empty { display: none; }
+.bandeja-tickets .ticket { background: var(--noche-2); }
+.bandeja-tickets, .tickets, .ticket { min-width: 0; }
+.panel .inf-lista__item small { opacity: 0.95 !important; }
+.ticket { overflow-wrap: anywhere; }
+.vista[data-vista="casatomas"] > .cliente__cuerpo { margin-top: 0; }
+.vista[data-vista="casatomas"] > .ct-sub { margin-bottom: -14px; padding: 12px 18px 0; }
+.clientes:has(.portada) { display: block; }
+.portada { max-width: none; }
+.portada .selector-clientes { margin-bottom: 12px; }
+.portada__cabeza { margin-bottom: 14px; }
+.portada__tarjetas { gap: 16px; }
+.portada__tarjeta > summary { padding: 18px 22px; }
+.portada__dentro { padding: 2px 22px 14px; gap: 14px; }
+.auditoria__previa, .ct-alto, .ct-json, .web-pre { max-height: none; overflow: visible; }
+
+[data-avisos-apis] .aviso { padding: 7px 14px; font-size: 12px; line-height: 1.5; }
+
+/* ── APIs: las cuentas lado a lado y a lo alto de la pantalla ── */
+.cuentas-api { gap: 16px; }
+.cuenta-api { display: flex; flex-direction: column; padding: 18px 22px; }
+.cuenta-api > * { flex: none; }
+.gasto-dias__barras.grafica { height: clamp(70px, 14vh, 180px); }
+.swagger__marco { flex: 1 1 0; min-height: 0; border: 0; }
+.vista--swagger { --hoja: 0; }
+
+@media (min-width: 1025px) {
+  .vista[data-vista="apis"] { --hoja: 0; }
+  .cuentas-api { flex: 1 1 0; min-height: 0; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .cuentas-api > li { min-height: 0; }
+  .cuenta-api { --hoja: 1; overflow: hidden; }
+  .cuenta-api .tarjeta-cliente__sub { margin-bottom: 0; }
+  .cuenta-api__cifras { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 16px; margin-top: 14px; }
+  .cuenta-api__cifras dd { font-size: clamp(20px, 1.8vw, 30px); }
+  .cuenta-api .gasto-limite { margin: 14px 0 0; }
+  .cuenta-api .gasto__titulo { margin: 12px 0 4px; }
+  .cuenta-api__cifras p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cuenta-api .tabla-gasto { font-size: 13px; }
+  .cuenta-api .tabla-gasto :is(th, td) { padding: 5px 6px; }
+  .cuenta-api__dias { flex: 1 1 86px; min-height: 86px; max-height: 340px; display: flex; flex-direction: column; }
+  .cuenta-api .gasto-dias { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .cuenta-api .gasto-dias__barras.grafica { flex: 1; height: auto; min-height: 0; }
+  body.panel { align-items: stretch; grid-template-rows: minmax(0, 1fr); }
+  .panel-cabecera { position: static; height: 100%; min-height: 0; overflow: hidden; }
+  .seccion__titulo { margin-right: 0; }
+  .seccion { padding-right: 0; }
+  /* Sitio para el botón de claro y oscuro. */
+  .seccion__acciones, .seccion__titulo:not(:has(~ .seccion__acciones:not([hidden]))) { margin-right: 56px; }
+  .boton-modo { top: 20px; }
+
+  /* Nube: la lista de proyectos y la guía, cada una con sus hojas. */
+  .vista[data-vista="conexiones"], .vista[data-vista="superadmin"] { --hoja: 0; }
+  .vista > .conexiones { flex: 1 1 0; min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+  .conexiones > * { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  .conexiones > * > * { flex: none; }
+  .conexiones__lista:not(.superadmin__lista), .conexiones__guia { --hoja: 1; }
+  .conexiones__guia { align-self: start; max-height: 100%; }
+
+  /* Superadmin de un cliente: todo a la vista; lo que crece pasa de hoja dentro de su bloque. */
+  .superadmin__lista > .superadmin { flex: 1 1 0; min-height: 0; padding: 14px 18px; gap: 10px; overflow: hidden; }
+  .superadmin > * { flex: none; }
+  .superadmin__servicios { flex: 0 1 auto; max-height: 34%; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+  .servicio { --hoja: 1; overflow: hidden; }
+  .servicio > * { flex: none; }
+  .superadmin__bloques { flex: 1 1 0; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+  .superadmin__bloque { min-height: 0; overflow: hidden; }
+  .superadmin__bloque > * { flex: none; }
+  .superadmin__bloque > .superadmin__desliza { --hoja: 1; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+  .superadmin__desliza > * { flex: none; }
+  .superadmin__sql textarea { min-height: 64px; height: 64px; }
+  .superadmin__bloque .campo input { padding: 6px 10px; }
+  .superadmin:not(.superadmin--cargado) > .superadmin__guia { max-width: 900px; }
+}
+@media (max-width: 1024px) {
+  body.panel { display: flex; flex-direction: column; }
+  .panel-cabecera { position: static; flex: none; }
+  .panel-cabecera__dentro { min-height: 48px; padding-block: 6px; }
+  .boton-modo { top: 5px; width: 38px; height: 38px; }
+  .panel-main { flex: 1 1 0; height: auto; gap: 10px; padding-block: 12px 10px; }
+  /* La barra de abajo ocupa su sitio, no tapa nada. */
+  .pestanas { left: 0; right: 0; height: calc(60px + env(safe-area-inset-bottom)); overflow: hidden; }
+  body.panel { padding-bottom: calc(60px + env(safe-area-inset-bottom)); }
+  .pestanas a { flex: 1 0 62px; justify-content: center; }
+  .pestanas .mas { width: 70px; height: 40px; }
+  .seccion__titulo { font-size: 24px; line-height: 34px; }
+  .seccion { gap: 4px 12px; }
+  .barra a, .barra button { min-height: 38px; padding: 0 13px; }
+  .conexiones { display: flex; flex-direction: column; align-items: stretch; }
+  .selector-clientes { gap: 22px; }
+  .selector-clientes a { min-height: 42px; font-size: 16px; }
+}
+@media (max-width: 640px) {
+  /* Filtros y fichas apretados: caben más filas en cada hoja. */
+  .tabla--fichas, .tabla--fichas tbody { gap: 8px; }
+  .tabla--fichas tr { gap: 6px 10px; padding: 10px 12px !important; }
+  .ct-filtros { gap: 6px 10px; margin-bottom: 10px; }
+  .cliente__cuerpo { padding-block: 10px; }
+  .vista[data-vista="casatomas"] > .ct-sub { margin-bottom: -14px; padding: 10px 12px 0; }
+  /* Los accesos, de dos en dos y solo con su nombre, para verlos todos de una vez. */
+  .accesos, .espacio-inicio__crear { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .acceso { padding: 14px; gap: 2px; }
+  .acceso p { display: none; }
+  .acceso h2 { font-size: 16px; }
+  .acceso .icono { margin-bottom: 6px; }
+  .tarjeta-crear { padding: 14px; }
+  .seccion__acciones { gap: 12px; }
+  .seccion__acciones .actualizado { display: none; }
+  .barra a, .barra button { padding: 0 11px; }
+  .cliente__cuerpo { padding: 14px 12px; }
+  .vista :is(.columna, .kanban-base__columna) { max-height: 100%; }
+  .dialogo--tarea { height: 100dvh; max-height: 100dvh; }
+  .portada__tarjeta > summary { padding: 14px 16px; }
+  .portada__dentro { padding: 2px 16px 12px; }
+  .pagina:not(.pagina--base) > :not(.caja--cerrada) { margin-inline: 34px 4px; }
+  .espacio__principal > .pagina--base { padding: 8px 0 4px; }
+}
+/* Pantallas bajas (móvil tumbado, ventanas pequeñas): el título y la barra van en la misma línea y todo se aprieta. */
+@media (max-width: 900px) {
+  .ct-stock { grid-template-columns: 1fr 1fr; }
+  .ct-stock .campo:first-child, .ct-stock button { grid-column: 1 / -1; }
+  .ct-stock button { justify-content: center; text-align: center; }
+}
+@media (max-width: 380px) {
+  .chat__mensajes { padding: 8px; }
+  .mensaje { padding: 8px 10px; }
+  .panel-cabecera [data-usuario] { display: none; }
+  .tarjeta-cliente__cabeza { flex-wrap: wrap; }
+  /* El nombre ya está en su pestaña, justo encima. */
+  .sala__cabecera > div, .sala__cabecera .sala__logo { display: none; }
+}
+/* Tarjetas del kanban de la wiki en una línea y los chips debajo: sin altura para más. */
+@media (max-height: 640px) {
+  .tarjeta-base { display: block; padding: 6px 8px; line-height: 1.35; }
+  .tarjeta-base__id { margin-right: 6px; }
+  .tarjeta-base__titulo { display: inline; line-height: 1.35; }
+  .tarjeta-base__chips { margin-top: 4px; }
+  /* Las bases, con el nombre y las acciones en una línea: el sitio es para las tarjetas. */
+  .pagina--base .pagina__barra { position: absolute; inset: 4px 20px auto auto; width: auto; }
+  .pagina--base .pagina__migas { display: none; }
+  .pagina--base .pagina__cabeza { margin-block: 0 2px; }
+  .habitacion__vacia { font-size: 11px; line-height: 1.35; padding: 2px; }
+  .pagina--base .pagina__titulo { font-size: 20px; }
+  .kanban-base__columna { padding: 6px 8px; gap: 4px; }
+}
+/* Portátiles con la ventana baja: el título y la barra en la misma línea, y el sitio para la vista. */
+@media (min-width: 900px) and (max-height: 700px) {
+  .panel-main { gap: 12px; }
+  .seccion { flex-wrap: nowrap; }
+  .seccion__titulo { flex: 0 0 auto; font-size: 20px; line-height: 38px; }
+  .barra { flex: 1 1 0; width: auto; min-width: 0; }
+  .seccion__acciones { order: 3; margin-left: auto; }
+  .seccion[data-apretada] { flex-wrap: wrap; row-gap: 2px; }
+  .seccion[data-apretada] .barra { flex-basis: 60%; }
+}
+@media (max-height: 640px) and (max-width: 900px) {
+  .base__buscar, .base__num { display: none; }
+  .base__barra { flex-wrap: nowrap; }
+  .base__vistas { flex: 1 1 0; }
+  .base__acciones { flex: none; flex-wrap: nowrap; }
+}
+@media (max-height: 640px) and (max-width: 480px) {
+  .base__barra { flex-wrap: wrap; }
+  .base__vistas { flex-basis: 100%; }
+}
+@media (max-height: 520px) {
+  .panel-main { gap: 8px; padding-block: 8px 6px; }
+  .vista, .vista[data-vista="oficina"] { gap: 8px; }
+  .seccion { flex-wrap: nowrap; }
+  .seccion__titulo { flex: 0 0 auto; font-size: 18px; line-height: 32px; }
+  .barra { flex: 1 1 0; width: auto; min-width: 0; }
+  .barra a, .barra button { min-height: 32px; padding-inline: 10px; }
+  .seccion__acciones { order: 3; margin-left: auto; }
+  .seccion[data-apretada] { flex-wrap: wrap; row-gap: 2px; }
+  .seccion[data-apretada] .barra { flex-basis: 60%; }
+  .seccion__acciones .btn--mini { padding: 6px 12px; }
+  .mas { min-height: 30px; }
+  .hojas { min-height: 30px; padding-top: 2px; }
+  .hojas__boton { height: 28px; }
+  .hojas .hojas__ir { height: 26px; }
+  .panel textarea { min-height: 0; max-height: 32dvh; }
+  .selector-clientes a { min-height: 34px; font-size: 14px; }
+  .selector-clientes .portada__placa { width: 24px; height: 24px; }
+  .portada .selector-clientes { margin-bottom: 6px; }
+  .portada__cabeza { margin-bottom: 6px; }
+  .portada__tarjeta > summary { padding: 8px 16px; }
+  .portada__cifra { font-size: 20px; }
+  .cliente__cuerpo { margin-top: 8px; padding: 10px 14px; }
+  .chat__form { grid-template-columns: minmax(0, 150px) minmax(0, 1fr) auto; align-items: end; gap: 8px; }
+  .chat__proyecto { grid-column: auto; }
+  .chat__form textarea { height: 40px; min-height: 40px; }
+  .vista[data-vista="casatomas"] { gap: 8px; }
+  .vista[data-vista="casatomas"] > .ct-sub { margin-bottom: -8px; padding: 8px 14px 0; }
+  .aviso { padding: 6px 12px; font-size: 12px; line-height: 1.4; }
+  .pestanas-oficina .pestana-oficina { padding-block: 5px; }
+  .barra-tablero .filtro { flex-direction: row; align-items: center; gap: 6px; }
+  .barra-tablero .filtro select { padding-block: 5px; }
+  .columna__cabeza { padding: 8px 12px 2px; }
+  .columna__lista { padding: 6px 8px; gap: 6px; }
+  .tarjeta { padding: 8px 10px; gap: 4px; }
+  :is(.tablero, .kanban-base)[data-con-hojas] { padding-bottom: 32px; }
+  .dialogo { max-height: calc(100dvh - 12px); }
+  .departamento__miembros { grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
+  .dialogo__cabecera { padding: 8px 16px; }
+  .dialogo__cuerpo { padding-block: 10px; }
+  .dialogo__pie { padding: 6px 16px 10px; }
+  .pagina__cabeza { margin-block: 6px; }
+  .pagina--base .pagina__cabeza { margin-block: 0 2px; }
+  .tarjeta-base__chips { flex-wrap: nowrap; overflow: hidden; }
+  .tarjeta-base__chips > * { flex: none; }
+  .pagina__icono { font-size: 26px; }
+  .pagina__titulo { font-size: 24px; }
+  .pagina--base .pagina__titulo { font-size: 20px; }
+  .espacio__principal > .pagina, .espacio__principal > .pagina--base { padding-block: 6px 4px; }
+  .espacio__principal > :is(.espacio-inicio, .papelera) { padding-block: 8px; }
+  /* Las páginas de la wiki: el buscador y los botones a la izquierda y el árbol a la derecha, a todo lo alto. */
+  .espacio__lateral { display: grid; grid-template: auto auto 1fr auto / minmax(0, 1fr) minmax(0, 1.3fr); gap: 4px 12px; }
+  .espacio__arbol { grid-area: 1 / 2 / -1 / 3; border: 0; }
+  .espacio__crear { align-self: start; }
+}
+@media (max-height: 520px) and (max-width: 900px) {
+  .espacio__lateral { width: min(560px, 92vw); }
+}
+@media (max-height: 520px) and (max-width: 1024px) {
+  /* Las secciones suben a la cabecera: abajo no hay sitio para otra barra. */
+  body.panel { padding-bottom: 0; }
+  .panel-cabecera__dentro { min-height: 42px; padding-block: 2px; gap: 10px; }
+  .panel-cabecera .wordmark, .panel-cabecera [data-usuario] { display: none; }
+  .boton-modo { top: 3px; width: 36px; height: 36px; }
+  .pestanas { position: static; flex: 1 1 0; height: 38px; padding: 0; border: 0; }
+  .pestanas a { flex: 0 0 auto; flex-direction: row; gap: 6px; padding: 4px 10px; }
+  .pestanas a[aria-current="page"]::before { display: none; }
+  .pestanas .mas { height: 30px; }
+}
+@media (max-height: 520px) and (max-width: 700px) {
+  .pestanas__icono { display: none; }
+  .seccion__titulo { font-size: 16px; }
+}
+@media (max-height: 360px) {
+  .pagina--base .pagina__cabeza, .pagina--base .pagina__barra, .pagina--base .kanban-base__columna .base__anadir { display: none; }
+}
+/* Barra lateral en ventanas bajas: solo los iconos, para que quepan todas las secciones. */
+@media (min-width: 1025px) and (max-height: 520px) {
+  .pestanas a { padding-block: 3px; }
+  .pestanas .texto-corto, .pestanas .texto-largo { display: none; }
+  .pestanas__icono { width: 18px; height: 18px; }
+  .panel-cabecera__usuario [data-usuario] { display: none; }
+}

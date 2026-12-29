@@ -2,6 +2,7 @@
 // «/» abre el menú de bloques, los atajos de Markdown («# », «- », «[] », «> », «```»…)
 // cambian el tipo, Intro parte el bloque, Retroceso al principio lo une con el anterior,
 // Tab/Mayús+Tab sangran las listas y al seleccionar texto sale la barra de formato.
+import { verEnHoja } from './ajuste.js';
 import { escapar, normalizar } from './util.js';
 
 export const TIPOS = [
@@ -225,7 +226,7 @@ export function crearEditor(contenedor, { bloques, alCambiar, paginas = () => ne
       activo = Math.min(activo, Math.max(0, lista.length - 1));
       menu.innerHTML = (modo === 'asa' ? '<p class="menu-bloques__titulo">Convertir en</p>' : '')
         + (lista.length ? lista.map((o, i) => `<button type="button" role="option" class="menu-bloques__opcion" aria-selected="${i === activo}" data-i="${i}"><span class="menu-bloques__icono">${escapar(o.icono)}</span>${escapar(o.nombre)}${o.atajo ? `<kbd>${escapar(o.atajo)}</kbd>` : ''}</button>`).join('') : '<p class="menu-bloques__vacio">Sin resultados</p>');
-      menu.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
+      verEnHoja(menu.querySelector('[aria-selected="true"]'));
     };
     const elegir = async (i) => {
       const o = opciones()[i];

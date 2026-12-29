@@ -1,5 +1,6 @@
 // Chat con el equipo de producto (pestaña «Equipo de producto»). Miguel y Pablo preguntan
 // cómo van las tareas; el equipo contesta cuando se ejecuta /producto en Claude Code.
+import { verElFinal } from './ajuste.js';
 import { sprite } from './sprites.js';
 import { api, enlaceTarea, escapar } from './util.js';
 
@@ -36,7 +37,6 @@ function htmlMensaje(m) {
 }
 
 function pintar() {
-  const abajo = lista.scrollHeight - lista.scrollTop - lista.clientHeight < 40;
   lista.innerHTML = mensajes.length
     ? mensajes.map(htmlMensaje).join('')
     : '<li class="cargando chat__vacio">Todavía no hay mensajes. Pregunta, por ejemplo, qué falta para cerrar una tarea.</li>';
@@ -45,14 +45,11 @@ function pintar() {
   numChat.hidden = !pendientes;
   numChat.textContent = pendientes || '';
   numChat.title = pendientes ? `${pendientes} sin contestar` : '';
-  // Si se estaba al final (o es la primera carga), se baja al último mensaje.
-  if (abajo || lista.dataset.cargado !== 'si') lista.scrollTop = lista.scrollHeight;
-  lista.dataset.cargado = 'si';
 }
 
-// Al abrir la pestaña: la lista estaba oculta y no se pudo bajar al último mensaje.
+// Al abrir el chat o enviar un mensaje se enseña la última hoja (ajuste.js la mantiene al actualizar).
 export function bajarChat() {
-  lista.scrollTop = lista.scrollHeight;
+  verElFinal(lista);
 }
 
 export async function cargarChat() {
@@ -78,8 +75,8 @@ async function enviar(e) {
     const { mensaje } = await api('/api/chat', { method: 'POST', body: { texto, proyecto: selector.value } });
     form.elements.texto.value = '';
     mensajes.push(mensaje);
-    lista.dataset.cargado = 'no';
     pintar();
+    bajarChat();
   } catch (err) {
     error.textContent = err.message;
     error.hidden = false;

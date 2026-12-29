@@ -8,6 +8,7 @@ import { cargarConexiones, iniciarConexiones } from './conexiones.js';
 import { iniciarEnvGuardado } from './env-guardado.js';
 import { cargarEspacio, iniciarEspacio, salirDelEspacio } from './espacio.js';
 import { iniciarMigrar } from './migrar.js';
+import { iniciarAjuste } from './ajuste.js';
 import { iniciarModo } from './modo.js';
 import { cargarOficina, iniciarOficina } from './oficina.js';
 import { iniciarProducto, mostrarSubpestana } from './producto.js';
@@ -16,27 +17,24 @@ import { iniciarSuperadmin } from './superadmin.js';
 import { abrirTarea, cerrarTarea, iniciarTarea } from './tarea.js';
 import { api } from './util.js';
 
-const VISTAS = ['dashboard', 'oficina', 'becarios', 'producto', 'modulos', 'tareas', 'espacio', 'apis', 'swagger', 'clientes', 'casatomas', 'paneles', 'mockup', 'configuracion', 'conexiones', 'superadmin'];
+const VISTAS = ['dashboard', 'oficina', 'becarios', 'producto', 'modulos', 'tareas', 'espacio', 'apis', 'swagger', 'clientes', 'casatomas', 'paneles', 'mockup', 'conexiones', 'superadmin'];
 // «Paneles» usa la misma vista que «Clientes», con sus propias secciones.
 const VISTA_DE = { paneles: 'clientes' };
-// La oficina, el tablero, el espacio y el Swagger ocupan la pantalla entera sin scroll de página; producto y becarios sí se desplazan.
-const FIJAS = new Set(['oficina', 'tareas', 'espacio', 'swagger']);
+// Cada vista cuelga de una sección: de ella salen el título de arriba, la barra de apartados y lo que
+// se marca en la barra lateral. Las que no están aquí son su propia sección.
+const SECCION_DE = { becarios: 'oficina', modulos: 'producto', swagger: 'apis', conexiones: 'configuracion', superadmin: 'configuracion' };
+const TITULOS = {
+  dashboard: 'Dashboard', oficina: 'Oficina', producto: 'Producto', tareas: 'Tareas', espacio: 'Wiki', apis: 'APIs',
+  clientes: 'Clientes', casatomas: 'Casa Tomás', paneles: 'Paneles', mockup: 'MockUp', configuracion: 'Configuración',
+};
 
 function mostrarVista() {
   // «#producto/chat»: la vista y, detrás de la barra, la subpestaña.
   const partes = location.hash.slice(1).split('/');
+  if (partes[0] === 'configuracion') { location.replace('#conexiones'); return; }
   const base = VISTAS.includes(partes[0]) ? partes[0] : 'dashboard';
   const actual = VISTA_DE[base] || base;
   document.querySelectorAll('[data-vista]').forEach((v) => { v.hidden = v.dataset.vista !== actual; });
-  document.body.classList.toggle('panel--fija', FIJAS.has(actual));
-  // «APIs» cabe entera en la pantalla del escritorio (en el móvil se desplaza).
-  document.body.classList.toggle('panel--apis', actual === 'apis');
-  // «Superadmin de clientes» también cabe entera: un cliente cada vez y desplazamiento solo dentro de cada bloque.
-  document.body.classList.toggle('panel--superadmin', actual === 'superadmin');
-  // En Ajustes nada desplaza la página en el escritorio: «Nube» también cabe entera.
-  document.body.classList.toggle('panel--nube', actual === 'conexiones');
-  // La portada de Clientes ocupa todo el ancho; la pone clientes.js cuando hay clientes que enseñar.
-  if (actual !== 'clientes') document.body.classList.remove('panel--portada');
   if (actual === 'tareas') {
     cargarTablero();
     // «#tareas/<id>»: la ficha de esa tarea encima del tablero.
@@ -66,37 +64,31 @@ function mostrarVista() {
   // «#espacio/<id>»: la página abierta del espacio.
   if (actual === 'espacio') cargarEspacio(location.hash.slice(1).split('/')[1] || '');
   else salirDelEspacio();
-  marcarPestana(base, partes[2] || '');
+  marcarSeccion(base, actual);
 }
 
-// Barra lateral: marca el apartado abierto y despliega los subapartados de su grupo.
-function marcarPestana(base, seccion) {
-  const enlaces = [...document.querySelectorAll('.pestanas [data-pestana]')];
-  const claves = new Set(enlaces.map((a) => a.dataset.pestana));
-  // Los módulos de Casa Tomás no salen en la barra: se abren desde su ficha, dentro de Clientes.
-  if (base === 'casatomas') base = 'clientes';
-  const clave = claves.has(`${base}/${seccion}`) ? `${base}/${seccion}` : base;
-  const elegido = enlaces.find((a) => a.dataset.pestana === clave);
-  const grupo = elegido?.dataset.padre || clave;
-  enlaces.forEach((a) => {
-    if (a.dataset.pestana === clave) a.setAttribute('aria-current', 'page');
+// El título, las acciones y la barra de apartados de la sección abierta, y su sitio en la barra lateral.
+function marcarSeccion(base, vista) {
+  const seccion = SECCION_DE[base] || base;
+  document.querySelector('[data-seccion-titulo]').textContent = TITULOS[seccion];
+  document.querySelectorAll('[data-acciones-de]').forEach((a) => { a.hidden = a.dataset.accionesDe !== vista; });
+  document.querySelectorAll('[data-barra]').forEach((b) => { b.hidden = b.dataset.barra !== seccion; });
+  marcarBarra();
+  // Los módulos de Casa Tomás no salen en la barra lateral: se abren desde su ficha, dentro de Clientes.
+  const pestana = seccion === 'casatomas' ? 'clientes' : seccion;
+  document.querySelectorAll('.pestanas [data-pestana]').forEach((a) => {
+    if (a.dataset.pestana === pestana) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
-    a.classList.toggle('pestanas__padre-activo', a.dataset.pestana === grupo && clave !== grupo);
-    if (a.dataset.padre) a.hidden = a.dataset.padre !== grupo;
   });
-  // En el móvil los subapartados van en una tira encima de la vista (Paneles ya lleva sus pestañas).
-  const hijos = grupo === 'paneles' ? [] : enlaces.filter((a) => a.dataset.padre === grupo);
-  const tira = document.querySelector('[data-subnav]');
-  tira.hidden = !hijos.length;
-  tira.innerHTML = hijos.length
-    ? [enlaces.find((a) => a.dataset.pestana === grupo), ...hijos].map((a) => {
-      const copia = document.createElement('a');
-      copia.href = a.getAttribute('href');
-      copia.textContent = a.querySelector('.texto-largo').textContent;
-      if (a.dataset.pestana === clave) copia.setAttribute('aria-current', 'page');
-      return copia.outerHTML;
-    }).join('')
-    : '';
+}
+
+// En las barras fijas (las que están en admin.html) se marca el enlace de la dirección abierta.
+function marcarBarra() {
+  document.querySelectorAll('[data-barra]:not([hidden]) > a[href]').forEach((a) => {
+    if (a.closest('[data-barra="clientes"], [data-barra="paneles"], [data-barra="casatomas"]')) return;
+    if (a.getAttribute('href') === location.hash) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  });
 }
 
 document.addEventListener('oficina:datos', (e) => {
@@ -110,6 +102,7 @@ document.querySelector('[data-salir]').addEventListener('click', async () => {
 });
 
 iniciarModo();
+iniciarAjuste();
 const envListo = iniciarEnvGuardado();
 window.addEventListener('hashchange', mostrarVista);
 // Las vistas que usan el .env esperan a que llegue el guardado, para no pedir el archivo sin motivo.
