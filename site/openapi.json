@@ -2487,6 +2487,223 @@
         }
       }
     },
+    "/api/credenciales": {
+      "get": {
+        "tags": [
+          "Clientes"
+        ],
+        "summary": "Leer mi .env cifrado",
+        "operationId": "leerCredenciales",
+        "description": "El sobre cifrado de quien está en el panel. `disponible` es false si falta crear la tabla (sql/credenciales.sql).",
+        "responses": {
+          "200": {
+            "description": "El sobre, o null si no hay.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "usuario": {
+                      "type": "string"
+                    },
+                    "disponible": {
+                      "type": "boolean"
+                    },
+                    "sobre": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "description": "El .env cifrado en el navegador (AES-256-GCM; clave por PBKDF2-SHA256). La contraseña no llega al servidor.",
+                          "required": [
+                            "v",
+                            "iter",
+                            "sal",
+                            "iv",
+                            "datos"
+                          ],
+                          "properties": {
+                            "v": {
+                              "type": "integer",
+                              "const": 1
+                            },
+                            "iter": {
+                              "type": "integer",
+                              "minimum": 600000
+                            },
+                            "sal": {
+                              "type": "string"
+                            },
+                            "iv": {
+                              "type": "string"
+                            },
+                            "datos": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "guardado": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SinSesion"
+          },
+          "405": {
+            "$ref": "#/components/responses/Metodo"
+          },
+          "502": {
+            "$ref": "#/components/responses/Fallo"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Clientes"
+        ],
+        "summary": "Guardar mi .env cifrado",
+        "operationId": "guardarCredenciales",
+        "description": "Sustituye al que hubiera. Solo admite el sobre cifrado.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "sobre"
+                ],
+                "properties": {
+                  "sobre": {
+                    "type": "object",
+                    "description": "El .env cifrado en el navegador (AES-256-GCM; clave por PBKDF2-SHA256). La contraseña no llega al servidor.",
+                    "required": [
+                      "v",
+                      "iter",
+                      "sal",
+                      "iv",
+                      "datos"
+                    ],
+                    "properties": {
+                      "v": {
+                        "type": "integer",
+                        "const": 1
+                      },
+                      "iter": {
+                        "type": "integer",
+                        "minimum": 600000
+                      },
+                      "sal": {
+                        "type": "string"
+                      },
+                      "iv": {
+                        "type": "string"
+                      },
+                      "datos": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Guardado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "guardado": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Peticion"
+          },
+          "401": {
+            "$ref": "#/components/responses/SinSesion"
+          },
+          "405": {
+            "$ref": "#/components/responses/Metodo"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "502": {
+            "$ref": "#/components/responses/Fallo"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Clientes"
+        ],
+        "summary": "Borrar mi .env cifrado",
+        "operationId": "borrarCredenciales",
+        "responses": {
+          "200": {
+            "description": "Borrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "borrado": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SinSesion"
+          },
+          "405": {
+            "$ref": "#/components/responses/Metodo"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "502": {
+            "$ref": "#/components/responses/Fallo"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
     "/api/apis": {
       "get": {
         "tags": [
