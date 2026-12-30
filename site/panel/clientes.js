@@ -23,24 +23,18 @@ const contenedorLista = vista.querySelector('[data-clientes-lista]');
 const avisos = vista.querySelector('[data-avisos-clientes]');
 const ficha = vista.querySelector('[data-cliente]');
 const cuerpo = vista.querySelector('[data-cliente-cuerpo]');
-const archivoEnv = vista.querySelector('[data-env-clientes]');
-const cabecera = vista.querySelector('.vista__cabecera');
+const archivoEnv = document.querySelector('[data-env-clientes]');
 const selector = vista.querySelector('[data-selector-clientes]');
-const olvidar = vista.querySelector('[data-env-olvidar-clientes]');
+const olvidar = document.querySelector('[data-env-olvidar-clientes]');
+const recargar = document.querySelector('[data-recargar-cliente]');
 
-// Clientes y Paneles llevan sus secciones en pestañas arriba.
+// Clientes y Paneles llevan sus apartados en la barra de arriba.
 const GRUPOS = {
   clientes: {
-    eyebrow: '07 · Clientes',
-    titulo: 'Clientes',
-    texto: '',
     secciones: [['gasto', 'Control de gasto'], ['informe', 'Informes'], ['logs', 'Logs'], ['auditoria', 'Auditoría'], ['trafico', 'Tráfico web'], ['resenas', 'Reseñas'], ['rrss', 'Redes sociales'], ['facturas', 'Facturas'], ['tickets', 'Tickets']],
     porDefecto: 'gasto',
   },
   paneles: {
-    eyebrow: '08 · Paneles',
-    titulo: 'Paneles',
-    texto: 'Los usuarios de cada cliente y el control de su panel: qué módulos ve su equipo y cuáles salen en el menú de su Super Admin.',
     secciones: [['usuarios', 'Usuarios'], ['control', 'Control paneles']],
     porDefecto: 'usuarios',
   },
@@ -92,11 +86,18 @@ function htmlTarjeta(c, grupo, seccion) {
     ${cifras}</a></li>`;
 }
 
-// En Clientes la cabecera no lleva título ni texto; con el .env cargado, sus botones van en la portada.
-function marcarPortada(activa) {
-  document.body.classList.toggle('panel--portada', activa && !vista.hidden);
-  cabecera.classList.toggle('vista__cabecera--sin-texto', actual.grupo === 'clientes' && !envCargado());
-  cabecera.classList.toggle('vista__cabecera--oculta', actual.grupo === 'clientes' && envCargado());
+// Los apartados del grupo, en la barra de arriba, y sus botones según haya .env cargado o no.
+// Casa Tomás tiene además sus propios módulos (ecommerce, asistente, espacios y bot): un enlace más.
+function pintarBarra() {
+  const { grupo, id, propio, seccion } = actual;
+  const secciones = GRUPOS[grupo].secciones.filter(([s]) => !propio || s === 'gasto');
+  const abierta = seccion === 'bandeja' ? 'tickets' : seccion;
+  const cliente = id && clienteEnv(id);
+  document.querySelector(`[data-barra="${grupo}"]`).innerHTML = secciones
+    .map(([s, nombre]) => `<a href="#${grupo}/${escapar(id || propio || '')}/${s}"${s === abierta ? ' aria-current="page"' : ''}>${escapar(nombre)}</a>`).join('')
+    + (grupo === 'clientes' && cliente && esCasaTomas(cliente) ? '<a href="#casatomas">Módulos propios</a>' : '');
+  olvidar.hidden = !envCargado();
+  recargar.hidden = !envCargado();
 }
 
 // Repintar no puede borrar un gasto a medio escribir: devuelve la función que lo repone.
@@ -120,21 +121,13 @@ function pintarLista(seccionPedida = '') {
   const seccion = conf.secciones.some(([s]) => s === seccionPedida) ? seccionPedida : conf.porDefecto;
   const nombre = conf.secciones.find(([s]) => s === seccion)[1];
   const clientes = clientesEnv();
-  olvidar.hidden = !clientes.length;
-  marcarPortada(grupo === 'clientes' && clientes.length > 0);
+  pintarBarra();
   avisos.innerHTML = clientes.length && seccionPedida && grupo === 'paneles' ? `<div class="aviso">Elige un cliente para ver <strong>${escapar(nombre)}</strong>.</div>` : '';
   const escrito = guardarEscrito();
   lista.innerHTML = clientes.length
     ? grupo === 'clientes' ? htmlPortada(clientes, portadas, seccion, propios, actual.propio) : clientes.map((c) => htmlTarjeta(c, grupo, seccion)).join('')
     : `<li class="aviso">${ayudaEnv}</li>`;
   escrito();
-  // En el móvil los apartados van en una tira que se desliza: el abierto tiene que verse.
-  verActual(lista.querySelector('.portada__apartados'));
-  verActual(lista.querySelector('.selector-clientes'));
-}
-function verActual(tira) {
-  const abierto = tira?.querySelector('[aria-current]');
-  if (abierto) tira.scrollLeft = abierto.offsetLeft - tira.offsetLeft - 20;
 }
 
 async function leerPortada(c) {
@@ -207,12 +200,12 @@ function pintarBandeja() {
     r.sinModulo.length ? `<div class="aviso">Sin módulo de tickets: ${r.sinModulo.map(escapar).join(', ')}.</div>` : '',
   ].join('');
   lista.innerHTML = `<li class="bandeja-tickets">
-    <div class="bandeja-tickets__cabeza"><h2>Tickets de los clientes</h2><a href="#clientes//tickets" class="boton-texto">← Por cliente</a>
+    <div class="bandeja-tickets__cabeza"><a href="#clientes//tickets" class="boton-texto">← Por cliente</a>
       <span class="estado ${nuevos ? 'estado--pendiente' : 'estado--activo'}">${nuevos} nuevo${nuevos === 1 ? '' : 's'}</span>
       <label class="filtro">Ver <select data-filtro-bandeja>
         <option value="abiertos"${filtroBandeja === 'abiertos' ? ' selected' : ''}>Abiertos</option>
         <option value="todos"${filtroBandeja === 'todos' ? ' selected' : ''}>Todos</option></select></label>
-      <button type="button" class="boton-texto" data-recargar-bandeja>Actualizar</button></div>
+      </div>
     ${visibles.length ? htmlTickets(visibles) : vacio(filtroBandeja === 'abiertos' ? 'No hay tickets abiertos.' : 'No hay tickets.')}
   </li>`;
 }
@@ -237,7 +230,7 @@ async function leerBandeja() {
 
 async function cargarBandeja() {
   const yo = ++peticion;
-  olvidar.hidden = !envCargado();
+  pintarBarra();
   avisos.innerHTML = '';
   if (!envCargado()) {
     ticketsBandeja = null;
@@ -377,11 +370,6 @@ async function cargarSeccion() {
   const { id, seccion } = actual;
   const yo = ++peticion;
   desmontarInformes();
-  vista.querySelectorAll('[data-sub-cliente]').forEach((b) => {
-    const activa = b.dataset.subCliente === seccion;
-    b.setAttribute('aria-selected', String(activa));
-    b.tabIndex = activa ? 0 : -1;
-  });
   if (seccion === 'usuarios') {
     // Paneles › Usuarios: alta, permisos, contraseñas, bloqueo y super admin (usuarios-cliente.js).
     await pintarUsuariosCliente(cuerpo, clienteEnv(id), () => yo === peticion);
@@ -458,24 +446,11 @@ function pintarCabecera(c) {
   ].filter(Boolean).join(' · ');
 }
 
-function pintarGrupo(grupo) {
-  const conf = GRUPOS[grupo];
-  vista.querySelector('[data-clientes-eyebrow]').textContent = conf.eyebrow;
-  vista.querySelector('[data-clientes-titulo]').textContent = conf.titulo;
-  vista.querySelector('[data-clientes-texto]').textContent = conf.texto;
-  const sub = vista.querySelector('[data-subpestanas-cliente]');
-  if (sub.dataset.grupo !== grupo) {
-    sub.dataset.grupo = grupo;
-    sub.innerHTML = conf.secciones.map(([s, nombre]) => `<button type="button" role="tab" aria-selected="false" tabindex="-1" data-sub-cliente="${s}">${escapar(nombre)}</button>`).join('');
-  }
-}
-
 // «#clientes», «#clientes/<id>/<sección>» y «#clientes//<sección>» (lo mismo con «#paneles»).
 // Sin cliente, Clientes enseña las tarjetas de esa sección; Paneles abre el último cliente visto o pide elegir uno.
 export async function cargarClientes(grupo = 'clientes', id = '', seccion = '') {
   if (!GRUPOS[grupo]) grupo = 'clientes';
   const cambiaGrupo = actual.grupo !== grupo;
-  pintarGrupo(grupo);
   // Cada apartado de Clientes enseña siempre las tarjetas de todos: «#clientes» abre el primero.
   if (!id && grupo === 'clientes' && seccion !== 'bandeja' && !APARTADOS[seccion]) {
     location.replace(`#clientes//${GRUPOS.clientes.porDefecto}`);
@@ -484,7 +459,6 @@ export async function cargarClientes(grupo = 'clientes', id = '', seccion = '') 
   // «#clientes//bandeja»: los tickets de todos los clientes en una sola lista.
   if (!id && grupo === 'clientes' && seccion === 'bandeja') {
     actual = { grupo, id: null, seccion };
-    marcarPortada(false);
     ficha.hidden = true;
     contenedorLista.hidden = false;
     await cargarBandeja();
@@ -512,13 +486,13 @@ export async function cargarClientes(grupo = 'clientes', id = '', seccion = '') 
   ultimoId = id;
   actual.grupo = grupo;
   actual.propio = '';
-  marcarPortada(false);
   contenedorLista.hidden = true;
   ficha.hidden = false;
   if (!datos) datos = await api('/api/clientes').catch(() => ({ proyectos: [] }));
   const cliente = clienteEnv(id);
   if (!cliente) {
     actual = { ...actual, grupo, id: null };
+    pintarBarra();
     vista.querySelector('[data-cliente-nombre]').textContent = '';
     selector.innerHTML = htmlSelector(clientesEnv(), grupo, id, GRUPOS[grupo].porDefecto);
     vista.querySelector('[data-cliente-enlaces]').innerHTML = '';
@@ -529,13 +503,9 @@ export async function cargarClientes(grupo = 'clientes', id = '', seccion = '') 
   const conf = GRUPOS[grupo];
   const valida = conf.secciones.some(([s]) => s === seccion) ? seccion : conf.porDefecto;
   selector.innerHTML = htmlSelector(clientesEnv(), grupo, id, valida);
-  verActual(selector);
-  // Casa Tomás tiene además sus propios módulos (ecommerce, asistente, espacios y bot): una pestaña más.
-  const sub = vista.querySelector('[data-subpestanas-cliente]');
-  sub.querySelector('[data-modulos-propios]')?.remove();
-  if (grupo === 'clientes' && esCasaTomas(cliente)) sub.insertAdjacentHTML('beforeend', '<a href="#casatomas" role="tab" aria-selected="false" data-modulos-propios>Módulos propios</a>');
   const cambia = cambiaGrupo || actual.id !== id || actual.seccion !== valida;
   actual = { ...actual, grupo, id, seccion: valida };
+  pintarBarra();
   if (cambia) cargarSeccion();
 }
 
@@ -604,10 +574,13 @@ export function iniciarClientes() {
     e.preventDefault();
     leerArchivo(e.dataTransfer.files[0]);
   });
-  vista.querySelector('[data-recargar-cliente]').addEventListener('click', () => { olvidarModulos(); cargarSeccion(); });
-  vista.querySelector('[data-subpestanas-cliente]').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-sub-cliente]');
-    if (b) location.hash = `#${actual.grupo}/${actual.id}/${b.dataset.subCliente}`;
+  recargar.addEventListener('click', () => {
+    if (actual.id) { olvidarModulos(); cargarSeccion(); return; }
+    if (actual.seccion === 'bandeja') { cargarBandeja(); return; }
+    portadas.clear();
+    resumenes.clear();
+    propios = null;
+    cargarLista(actual.seccion);
   });
   cuerpo.addEventListener('change', (e) => {
     if (e.target.matches('[data-estado-ticket]')) cambiarEstadoTicket(e.target);
@@ -645,10 +618,5 @@ export function iniciarClientes() {
       const { gastoBaja, gastoBorrar } = gasto.dataset;
       cambiarPropio(gasto.closest('[data-editor]').dataset.editor, gastoBaja ? 'PATCH' : 'DELETE', { id: gastoBaja || gastoBorrar });
     }
-    if (e.target.closest('[data-recargar-bandeja]')) cargarBandeja();
-    const accion = e.target.closest('[data-portada]')?.dataset.portada;
-    if (accion === 'actualizar') { portadas.clear(); propios = null; cargarLista(actual.seccion); }
-    if (accion === 'cargar') archivoEnv.click();
-    if (accion === 'olvidar') olvidarEnvGuardado();
   });
 }

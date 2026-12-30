@@ -1,6 +1,6 @@
 // Equipo de producto: el panel guarda la petición en la base de datos y la lista con su estado.
 // La PO, el PM y el CTO la procesan en Claude Code con el skill /producto.
-// Tres subpestañas para no hacer scroll: Nueva petición, Peticiones y Chat.
+// Tres apartados en la barra de arriba: Nueva petición, Peticiones y Chat.
 import { sprite } from './sprites.js';
 import { api, enlace, escapar, normalizar } from './util.js';
 
@@ -17,7 +17,6 @@ const errorPeticion = document.querySelector('[data-error-peticion]');
 const enviada = document.querySelector('[data-enviada]');
 const lista = document.querySelector('[data-peticiones]');
 const avisos = document.querySelector('[data-avisos-peticiones]');
-const subpestanas = document.querySelector('[data-subpestanas]');
 const numPeticiones = document.querySelector('[data-num-peticiones]');
 
 const SUBPESTANAS = ['pedir', 'peticiones', 'chat'];
@@ -93,7 +92,7 @@ async function enviar(e) {
     form.elements.peticion.value = '';
     enviada.innerHTML = `${escapar(guardar
       ? `Guardada para más tarde en ${proyecto.nombre}. Nadie la tocará hasta que pulses «Enviar al equipo» en Peticiones.`
-      : `Enviada al equipo de producto de ${proyecto.nombre}. Ejecuta /producto en Claude Code para que la conviertan en tareas.`)} <button type="button" class="boton-texto" data-ir="peticiones">Ver en Peticiones →</button>`;
+      : `Enviada al equipo de producto de ${proyecto.nombre}. Ejecuta /producto en Claude Code para que la conviertan en tareas.`)} <a class="boton-texto" href="#producto/peticiones">Ver en Peticiones →</a>`;
     enviada.hidden = false;
     await cargarPeticiones();
   } catch (error) {
@@ -122,13 +121,7 @@ function leerSub() {
   try { return SUBPESTANAS.includes(localStorage.getItem(CLAVE_SUB)) ? localStorage.getItem(CLAVE_SUB) : 'pedir'; } catch { return 'pedir'; }
 }
 
-export function mostrarSubpestana(sub = leerSub(), enfocar = false) {
-  subpestanas.querySelectorAll('[data-sub]').forEach((b) => {
-    const activa = b.dataset.sub === sub;
-    b.setAttribute('aria-selected', String(activa));
-    b.tabIndex = activa ? 0 : -1;
-    if (activa && enfocar) b.focus();
-  });
+export function mostrarSubpestana(sub = leerSub()) {
   document.querySelectorAll('[data-subpanel]').forEach((panel) => { panel.hidden = panel.dataset.subpanel !== sub; });
   try { localStorage.setItem(CLAVE_SUB, sub); } catch {}
   // El enlace refleja la subpestaña, sin llenar el historial.
@@ -146,22 +139,6 @@ export function iniciarProducto() {
   document.querySelector('[data-roles]').innerHTML = ROLES.map((r) => `<li class="rol">
     <div class="rol__cabeza">${sprite(r.id)}<div><p class="rol__nombre">${r.nombre}</p><p class="rol__papel">${r.papel}</p></div></div></li>`).join('');
   form.addEventListener('submit', enviar);
-  subpestanas.addEventListener('click', (e) => {
-    const boton = e.target.closest('[data-sub]');
-    if (boton) mostrarSubpestana(boton.dataset.sub, true);
-  });
-  // Flechas, Inicio y Fin, como en cualquier lista de pestañas.
-  subpestanas.addEventListener('keydown', (e) => {
-    const actual = SUBPESTANAS.indexOf(subpestanas.querySelector('[aria-selected="true"]')?.dataset.sub);
-    const paso = { ArrowRight: 1, ArrowLeft: -1, Home: -actual, End: SUBPESTANAS.length - 1 - actual }[e.key];
-    if (paso === undefined) return;
-    e.preventDefault();
-    mostrarSubpestana(SUBPESTANAS[(actual + paso + SUBPESTANAS.length) % SUBPESTANAS.length], true);
-  });
-  enviada.addEventListener('click', (e) => {
-    const boton = e.target.closest('[data-ir]');
-    if (boton) mostrarSubpestana(boton.dataset.ir, true);
-  });
   lista.addEventListener('click', (e) => {
     const boton = e.target.closest('[data-enviar]');
     if (boton) enviarGuardada(boton);

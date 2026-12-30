@@ -14,8 +14,7 @@ const deshacer = vista.querySelector('[data-deshacer-matriz]');
 const guardarMatriz = vista.querySelector('[data-guardar-matriz]');
 const equipos = vista.querySelector('[data-equipos]');
 const pieOficinas = vista.querySelector('[data-pie-oficinas]');
-const subpestanas = vista.querySelector('[data-subpestanas-becarios]');
-const numCambios = vista.querySelector('[data-num-cambios]');
+const numCambios = document.querySelector('[data-num-cambios]');
 const SUBPESTANAS = ['fichas', 'equipos', 'detalle'];
 const CLAVE_SUB = 'panel-becarios';
 const CLAVE_DEP = 'panel-becarios-departamento';
@@ -172,13 +171,7 @@ function leerSub() {
   try { return SUBPESTANAS.includes(localStorage.getItem(CLAVE_SUB)) ? localStorage.getItem(CLAVE_SUB) : 'fichas'; } catch { return 'fichas'; }
 }
 
-export function mostrarSubBecarios(sub = leerSub(), enfocar = false) {
-  subpestanas.querySelectorAll('[data-sub-becarios]').forEach((b) => {
-    const activa = b.dataset.subBecarios === sub;
-    b.setAttribute('aria-selected', String(activa));
-    b.tabIndex = activa ? 0 : -1;
-    if (activa && enfocar) b.focus();
-  });
+export function mostrarSubBecarios(sub = leerSub()) {
   vista.querySelectorAll('[data-subpanel-becarios]').forEach((panel) => { panel.hidden = panel.dataset.subpanelBecarios !== sub; });
   // El filtro por departamento sirve para Fichas y «Becario a becario», no para la tabla de equipos.
   filtroDep.hidden = sub === 'equipos';
@@ -407,17 +400,6 @@ export function iniciarBecarios() {
     pintarFichas();
     pintarMatriz();
     filtroDep.querySelector(`[data-ver-departamento="${CSS.escape(departamentoVisto)}"]`)?.focus();
-  });
-  subpestanas.addEventListener('click', (e) => {
-    const boton = e.target.closest('[data-sub-becarios]');
-    if (boton) mostrarSubBecarios(boton.dataset.subBecarios, true);
-  });
-  subpestanas.addEventListener('keydown', (e) => {
-    const actual = SUBPESTANAS.indexOf(subpestanas.querySelector('[aria-selected="true"]')?.dataset.subBecarios);
-    const paso = { ArrowRight: 1, ArrowLeft: -1, Home: -actual, End: SUBPESTANAS.length - 1 - actual }[e.key];
-    if (paso === undefined) return;
-    e.preventDefault();
-    mostrarSubBecarios(SUBPESTANAS[(actual + paso + SUBPESTANAS.length) % SUBPESTANAS.length], true);
   });
   deshacer.addEventListener('click', () => {
     marcadas = new Map(datos.proyectos.map((p) => [p.id, new Set(p.equipo)]));

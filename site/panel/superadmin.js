@@ -9,14 +9,14 @@ import { api, enlace, escapar } from './util.js';
 const vista = document.querySelector('[data-vista="superadmin"]');
 const lista = vista.querySelector('[data-superadmin]');
 const avisos = vista.querySelector('[data-avisos-superadmin]');
-const archivo = vista.querySelector('[data-env-archivo]');
-const olvidar = vista.querySelector('[data-env-olvidar]');
+const archivo = document.querySelector('[data-env-archivo]');
+const olvidar = document.querySelector('[data-env-olvidar]');
 
 let clientes = [];
 let elegido = '';
 const pestanas = vista.querySelector('[data-superadmin-pestanas]');
 const guia = vista.querySelector('[data-superadmin-guia]');
-const botonGuia = vista.querySelector('[data-superadmin-ver-guia]');
+const botonGuia = document.querySelector('[data-superadmin-ver-guia]');
 const ENTORNOS = [['production', 'Producción'], ['preview', 'Preview'], ['development', 'Desarrollo']];
 
 const fecha = (iso) => (iso ? new Date(iso).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—');

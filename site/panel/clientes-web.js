@@ -654,7 +654,6 @@ export function abrirLogs(cuerpo, pedir) {
         const r = await pedir('logs_sesion', { sesionId: estado.detalle.id });
         if (vigente(yo)) z.innerHTML = htmlDetalleSesion(r);
       }
-      if (vigente(yo)) raiz.scrollIntoView({ block: 'start', behavior: 'smooth' });
     } catch (error) {
       if (vigente(yo)) z.innerHTML = `<button type="button" class="boton-texto" data-cerrar-detalle>← Volver</button>${aviso(error.message, 'No se ha podido leer.')}`;
     }
@@ -761,10 +760,7 @@ export function abrirLogs(cuerpo, pedir) {
     if (t.dataset.cfg) {
       leerCampo(t);
       // Al cambiar de equipo de Linear cambian sus proyectos, estados y etiquetas: se vuelve a pintar.
-      const z = zona();
-      const scroll = z.scrollTop;
-      z.innerHTML = htmlConfiguracion();
-      z.scrollTop = scroll;
+      zona().innerHTML = htmlConfiguracion();
     }
   });
 

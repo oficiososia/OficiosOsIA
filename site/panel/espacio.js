@@ -174,7 +174,7 @@ vista.querySelectorAll('[data-crear]').forEach((b) => b.addEventListener('click'
     lateral.classList.remove('espacio__lateral--abierto');
   } catch (error) { aviso(error.message, 'error'); }
 }));
-vista.querySelector('[data-espacio-menu]').addEventListener('click', () => lateral.classList.toggle('espacio__lateral--abierto'));
+document.querySelector('[data-espacio-menu]').addEventListener('click', () => lateral.classList.toggle('espacio__lateral--abierto'));
 
 // ── Búsqueda ──
 let temporizadorBusqueda = null;
@@ -459,9 +459,6 @@ function elegirIcono(boton) {
 function pintarInicio() {
   const recientes = [...estado.arbol].sort((a, b) => String(b.editada_en).localeCompare(String(a.editada_en))).slice(0, 8);
   principal.innerHTML = `<div class="espacio-inicio">
-    <p class="vista__eyebrow">06 · Espacio</p>
-    <h1>Todo en un sitio</h1>
-    <p>Documentos, bases de datos e issues del equipo, sin Notion ni Linear. Escribe <kbd>/</kbd> dentro de una página para elegir bloques, y en una base de issues pulsa <kbd>C</kbd> para crear una.</p>
     ${estado.arbol.length ? '' : `<div class="aviso"><strong>El espacio está vacío.</strong> Puedes montar el de inicio: una <em>Wiki</em> para la documentación y una base de <em>Issues</em> (OSI-1, OSI-2…) con tablero, «Mis issues» y lista completa.<br><button type="button" class="btn btn--amber espacio-inicio__montar" data-montar>Montar el espacio inicial</button></div>`}
     <div class="espacio-inicio__crear">
       <button type="button" class="tarjeta-crear" data-crear-inicio="pagina"><span>📄</span><strong>Página</strong><small>Documento con bloques</small></button>
@@ -482,7 +479,7 @@ function pintarInicio() {
 }
 
 async function pintarPapelera() {
-  principal.innerHTML = '<div class="papelera"><h1>Papelera</h1><p>Lo que borras se queda aquí hasta que lo borres para siempre. Al restaurar una página vuelven también sus subpáginas.</p><ul class="papelera__lista" data-papelera aria-busy="true"><li class="cargando">Cargando…</li></ul></div>';
+  principal.innerHTML = '<div class="papelera"><h2>Papelera</h2><p>Lo que borras se queda aquí hasta que lo borres para siempre. Al restaurar una página vuelven también sus subpáginas.</p><ul class="papelera__lista" data-papelera aria-busy="true"><li class="cargando">Cargando…</li></ul></div>';
   const lista = principal.querySelector('[data-papelera]');
   const { paginas } = await api('/api/espacio?papelera=1');
   lista.removeAttribute('aria-busy');

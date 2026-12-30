@@ -1,13 +1,8 @@
 /* Apartado «Casa Tomás»: sus módulos (Ecommerce, Asistente telefónico, Espacios y Bot web). Usa las piezas de Clientes. */
 /* Pestañas, subpestañas y cuerpo van pegados (sin el hueco entre bloques de .vista). */
 .vista[data-vista="casatomas"] { gap: 0; }
-.vista[data-vista="casatomas"] > .vista__cabecera { margin-bottom: 20px; }
 .vista[data-vista="casatomas"] > .avisos:not(:empty) { margin-bottom: 16px; }
 .vista[data-vista="casatomas"] > .pronto { margin-top: 0; border-top: 0; }
-.ct-modulos { overflow-x: auto; scrollbar-width: none; }
-.ct-modulos a { display: inline-flex; align-items: center; margin-bottom: -2px; padding: 10px 18px; border: 2px solid transparent; color: var(--claro); font-size: 13px; text-decoration: none; white-space: nowrap; }
-.ct-modulos a:hover { color: var(--ambar); }
-.ct-modulos a[aria-current="page"] { background: var(--noche-2); border-color: var(--linea); border-bottom-color: var(--noche-2); color: var(--ambar); }
 .ct-sub { display: flex; gap: 6px; flex-wrap: wrap; padding: 12px 18px 0; background: var(--noche-2); border: 1px solid var(--linea); border-top: 0; border-bottom: 0; }
 .ct-sub[hidden] { display: none; }
 .ct-chips { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -61,6 +56,5 @@
 @media (max-width: 760px) {
   .ct-stock { grid-template-columns: 1fr 1fr; }
   .ct-stock .campo:first-child, .ct-stock button { grid-column: 1 / -1; }
-  .ct-modulos a { padding: 10px 10px; }
   .ct-buscar input { min-width: 0; }
 }
