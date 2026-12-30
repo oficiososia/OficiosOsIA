@@ -20,8 +20,9 @@
 <link rel="stylesheet" href="panel/resenas.css">
 <link rel="stylesheet" href="panel/casatomas.css">
 <link rel="stylesheet" href="panel/modulos.css">
-<!-- El aspecto (colores y formas, oscuro y claro) va el último: manda sobre los demás. -->
+<!-- El aspecto (colores y formas, oscuro y claro) y el ajuste a la pantalla van los últimos: mandan sobre los demás. -->
 <link rel="stylesheet" href="panel/aspecto.css">
+<link rel="stylesheet" href="panel/ajuste.css">
 <script>/* Antes de pintar, para que no parpadee: el modo que eligió cada persona (site/panel/modo.js). */
 try { if (localStorage.getItem('panel-modo') === 'claro') document.documentElement.dataset.modo = 'claro'; } catch {}</script>
 <script type="module" src="panel/app.js"></script>
@@ -39,21 +40,14 @@ try { if (localStorage.getItem('panel-modo') === 'claro') document.documentEleme
       <nav class="pestanas" aria-label="Secciones del panel">
       <a href="#dashboard" data-pestana="dashboard"><svg class="pestanas__icono icono" aria-hidden="true"><use href="#i-dashboard"/></svg><span class="texto-largo">Dashboard</span><span class="texto-corto">Inicio</span></a>
       <a href="#oficina" data-pestana="oficina"><svg class="pestanas__icono icono" aria-hidden="true"><use href="#i-oficina"/></svg><span class="texto-largo">Oficina</span><span class="texto-corto">Oficina</span></a>
-      <a href="#becarios" data-pestana="becarios" data-padre="oficina" class="pestanas__sub"><span class="texto-largo">Becarios</span><span class="texto-corto">Becarios</span></a>
       <a href="#producto" data-pestana="producto"><svg class="pestanas__icono icono" aria-hidden="true"><use href="#i-producto"/></svg><span class="texto-largo">Producto</span><span class="texto-corto">Producto</span></a>
-      <a href="#modulos" data-pestana="modulos" data-padre="producto" class="pestanas__sub"><span class="texto-largo">Módulos</span><span class="texto-corto">Módulos</span></a>
       <a href="#tareas" data-pestana="tareas"><svg class="pestanas__icono icono" aria-hidden="true"><use href="#i-tareas"/></svg><span class="texto-largo">Tareas</span><span class="texto-corto">Tareas</span></a>
       <a href="#espacio" data-pestana="espacio"><svg class="pestanas__icono icono" aria-hidden="true"><use href="#i-espacio"/></svg><span class="texto-largo">Wiki</span><span class="texto-corto">Wiki</span></a>
       <a href="#apis" data-pestana="apis"><svg class="pestanas__icono icono" aria-hidden="true"><use href="#i-apis"/></svg><span class="texto-largo">APIs</span><span class="texto-corto">APIs</span></a>
-      <a href="#swagger" data-pestana="swagger" data-padre="apis" class="pestanas__sub"><span class="texto-largo">Swagger</span><span class="texto-corto">Swagger</span></a>
       <a href="#clientes" data-pestana="clientes"><svg class="pestanas__icono icono" aria-hidden="true"><use href="#i-clientes"/></svg><span class="texto-largo">Clientes</span><span class="texto-corto">Clientes</span></a>
       <a href="#paneles" data-pestana="paneles"><svg class="pestanas__icono icono" aria-hidden="true"><use href="#i-paneles"/></svg><span class="texto-largo">Paneles</span><span class="texto-corto">Paneles</span></a>
-      <a href="#paneles//usuarios" data-pestana="paneles/usuarios" data-padre="paneles" class="pestanas__sub"><span class="texto-largo">Usuarios</span><span class="texto-corto">Usuarios</span></a>
-      <a href="#paneles//control" data-pestana="paneles/control" data-padre="paneles" class="pestanas__sub"><span class="texto-largo">Control paneles</span><span class="texto-corto">Control</span></a>
       <a href="#mockup" data-pestana="mockup"><svg class="pestanas__icono icono" aria-hidden="true"><use href="#i-mockup"/></svg><span class="texto-largo">MockUp</span><span class="texto-corto">MockUp</span></a>
       <a href="#configuracion" data-pestana="configuracion"><svg class="pestanas__icono icono" aria-hidden="true"><use href="#i-configuracion"/></svg><span class="texto-largo">Configuración</span><span class="texto-corto">Ajustes</span></a>
-      <a href="#conexiones" data-pestana="conexiones" data-padre="configuracion" class="pestanas__sub"><span class="texto-largo">Nube</span><span class="texto-corto">Nube</span></a>
-      <a href="#superadmin" data-pestana="superadmin" data-padre="configuracion" class="pestanas__sub"><span class="texto-largo">Superadmin de clientes</span><span class="texto-corto">Superadmin</span></a>
     </nav>
     <div class="panel-cabecera__usuario">
       <span class="panel-cabecera__avatar" aria-hidden="true" data-inicial></span>
@@ -64,15 +58,50 @@ try { if (localStorage.getItem('panel-modo') === 'claro') document.documentEleme
 </header>
 
 <main class="panel-main">
-  <nav class="subnav" aria-label="Subapartados" data-subnav hidden></nav>
-  <!-- Dashboard: la entrada del panel, con un acceso a cada apartado. -->
-  <section class="vista" data-vista="dashboard" aria-labelledby="titulo-dashboard" hidden>
-    <div class="vista__cabecera">
-      <div>
-        <h1 id="titulo-dashboard">Dashboard</h1>
-        <p>Todo el panel de un vistazo. Entra en cada apartado desde aquí o desde la barra lateral.</p>
-      </div>
+  <!-- Título, acciones y barra de apartados: con la misma forma en todas las secciones. Los pone app.js
+       según la vista abierta; las barras de Clientes, Paneles y Casa Tomás las rellena su módulo. -->
+  <header class="seccion">
+    <h1 class="seccion__titulo" data-seccion-titulo>Dashboard</h1>
+    <div class="seccion__acciones" data-acciones-de="oficina" hidden>
+      <span class="actualizado" data-actualizado></span>
+      <button type="button" class="boton-texto" data-recargar>Actualizar</button>
+      <button type="button" class="btn btn--amber btn--mini" data-nuevo-proyecto>＋ Proyecto</button>
     </div>
+    <div class="seccion__acciones" data-acciones-de="tareas" hidden>
+      <span class="actualizado" data-actualizado-tablero></span>
+      <button type="button" class="btn btn--ghost btn--mini" data-migrar hidden>Traer de Notion</button>
+      <button type="button" class="btn btn--amber btn--mini" data-nueva-tarea>＋ Nueva tarea</button>
+    </div>
+    <div class="seccion__acciones" data-acciones-de="espacio" hidden>
+      <button type="button" class="espacio__menu btn btn--ghost btn--mini" data-espacio-menu aria-label="Mostrar u ocultar las páginas">☰ Páginas</button>
+    </div>
+    <div class="seccion__acciones" data-acciones-de="apis" hidden>
+      <button type="button" class="boton-texto" data-recargar-apis>Actualizar</button>
+    </div>
+    <div class="seccion__acciones" data-acciones-de="swagger" hidden>
+      <a class="boton-texto" href="/openapi.json" download>openapi.json</a>
+      <a class="boton-texto" href="/api-docs" target="_blank" rel="noopener">Abrir aparte ↗</a>
+    </div>
+    <div class="seccion__acciones" data-acciones-de="clientes" hidden>
+      <button type="button" class="boton-texto" data-recargar-cliente>Actualizar</button>
+      <button type="button" class="boton-texto" data-env-olvidar-clientes hidden>Olvidar .env</button>
+      <label class="boton-texto superadmin__elegir">Cargar .env<input type="file" data-env-clientes hidden></label>
+    </div>
+    <div class="seccion__acciones" data-acciones-de="superadmin" hidden>
+      <button type="button" class="boton-texto" data-superadmin-ver-guia aria-expanded="false" hidden>Cómo es el .env</button>
+      <button type="button" class="boton-texto" data-env-olvidar hidden>Olvidar .env</button>
+      <label class="boton-texto superadmin__elegir">Cargar .env<input type="file" data-env-archivo hidden></label>
+    </div>
+    <nav class="barra" data-barra="oficina" aria-label="Oficina" hidden><a href="#oficina">Oficinas</a><a href="#becarios/fichas">Becarios</a><a href="#becarios/equipos">Equipos por oficina</a><a href="#becarios/detalle">Becario a becario<span class="barra__num" data-num-cambios hidden></span></a></nav>
+    <nav class="barra" data-barra="producto" aria-label="Producto" hidden><a href="#producto/pedir">Nueva petición</a><a href="#producto/peticiones">Peticiones<span class="barra__num" data-num-peticiones hidden></span></a><a href="#producto/chat">Chat<span class="barra__num" data-num-chat hidden></span></a><a href="#modulos">Módulos</a></nav>
+    <nav class="barra" data-barra="apis" aria-label="APIs" hidden><a href="#apis">Gasto</a><a href="#swagger">Swagger</a></nav>
+    <nav class="barra" data-barra="configuracion" aria-label="Configuración" hidden><a href="#conexiones">Nube</a><a href="#superadmin">Superadmin de clientes</a></nav>
+    <nav class="barra" data-barra="clientes" aria-label="Apartados de Clientes" hidden></nav>
+    <nav class="barra" data-barra="paneles" aria-label="Apartados de Paneles" hidden></nav>
+    <nav class="barra" data-barra="casatomas" aria-label="Módulos de Casa Tomás" hidden></nav>
+  </header>
+  <!-- Dashboard: la entrada del panel, con un acceso a cada apartado. -->
+  <section class="vista" data-vista="dashboard" aria-label="Dashboard" hidden>
     <ul class="accesos">
       <li><a class="acceso" href="#oficina"><svg class="icono" aria-hidden="true"><use href="#i-oficina"/></svg><h2>Oficina</h2><p>Las oficinas de cada proyecto con sus becarios trabajando.</p></a></li>
       <li><a class="acceso" href="#producto"><svg class="icono" aria-hidden="true"><use href="#i-producto"/></svg><h2>Producto</h2><p>Peticiones y chat con el equipo de producto.</p></a></li>
@@ -87,67 +116,25 @@ try { if (localStorage.getItem('panel-modo') === 'claro') document.documentEleme
     </ul>
   </section>
 
-  <section class="vista" data-vista="modulos" aria-labelledby="titulo-modulos" hidden>
-    <div class="vista__cabecera">
-      <div>
-        <h1 id="titulo-modulos">Módulos</h1>
-        <p>Todos los módulos que ya tenemos hechos y lo que hace cada uno.</p>
-      </div>
-    </div>
-    <div class="modulos-barra">
-      <label class="campo">Buscar<input type="search" placeholder="Ej.: WhatsApp, facturas, IA…" data-buscar-modulos></label>
+  <section class="vista" data-vista="modulos" aria-label="Módulos" hidden>
+    <div class="modulos-barra" data-fijo>
+      <div class="campo"><input type="search" aria-label="Buscar módulos" placeholder="Buscar: WhatsApp, facturas, IA…" data-buscar-modulos></div>
       <p class="modulos-cuenta" role="status" data-cuenta-modulos></p>
     </div>
-    <div class="modulos-filtros" role="group" aria-label="Áreas" data-areas-modulos></div>
+    <div class="filtro-departamentos" role="group" aria-label="Áreas" data-areas-modulos></div>
     <div class="modulos-lista" data-lista-modulos></div>
   </section>
 
-  <section class="vista" data-vista="apis" aria-labelledby="titulo-apis" hidden>
-    <div class="vista__cabecera">
-      <div>
-        <h1 id="titulo-apis">APIs</h1>
-        <p>El gasto del mes en la API de Claude de cada cuenta, leído de Anthropic.</p>
-      </div>
-      <button type="button" class="boton-texto" data-recargar-apis>Actualizar</button>
-    </div>
+  <section class="vista" data-vista="apis" aria-label="APIs" hidden>
     <div class="avisos" data-avisos-apis></div>
     <ul class="clientes cuentas-api" data-cuentas-api aria-busy="true"><li class="cargando">Leyendo el gasto…</li></ul>
   </section>
 
-  <section class="vista vista--swagger" data-vista="swagger" aria-labelledby="titulo-swagger" hidden>
-    <div class="vista__cabecera">
-      <div>
-        <h1 id="titulo-swagger">Swagger de la API</h1>
-        <p>Todas las rutas de <code>/api</code>: qué hace cada una, qué recibe y qué devuelve. «Try it out» prueba contra producción con tu sesión.</p>
-      </div>
-      <div class="swagger__enlaces">
-        <a class="boton-texto" href="/openapi.json" download>openapi.json</a>
-        <a class="boton-texto" href="/api-docs" target="_blank" rel="noopener">Abrir aparte ↗</a>
-      </div>
-    </div>
+  <section class="vista vista--swagger" data-vista="swagger" aria-label="Swagger" hidden>
     <iframe class="swagger__marco" data-swagger title="Swagger de la API del panel" loading="lazy"></iframe>
   </section>
 
-  <section class="vista" data-vista="configuracion" aria-labelledby="titulo-configuracion" hidden>
-    <div class="vista__cabecera">
-      <div>
-        <h1 id="titulo-configuracion">Configuración</h1>
-        <p>Los ajustes del panel.</p>
-      </div>
-    </div>
-    <ul class="accesos">
-      <li><a class="acceso" href="#conexiones"><svg class="icono" aria-hidden="true"><use href="#i-conexiones"/></svg><h2>Nube</h2><p>Tu tarea programada de Claude Code en cada proyecto, para que las tareas que asignas se hagan en la nube con tu suscripción.</p></a></li>
-      <li><a class="acceso" href="#superadmin"><svg class="icono" aria-hidden="true"><use href="#i-superadmin"/></svg><h2>Superadmin de clientes</h2><p>El Supabase, el GitHub y el Vercel de cada cliente desde aquí, con las credenciales del .env de tu portátil.</p></a></li>
-    </ul>
-  </section>
-
-  <section class="vista" data-vista="mockup" aria-labelledby="titulo-mockup" hidden>
-    <div class="vista__cabecera">
-      <div>
-        <h1 id="titulo-mockup">MockUp</h1>
-        <p>Maquetas y prototipos de los proyectos.</p>
-      </div>
-    </div>
+  <section class="vista" data-vista="mockup" aria-label="MockUp" hidden>
     <p class="pronto">Próximamente. Este apartado se preparará en su propia tarea.</p>
   </section>
 
@@ -155,11 +142,6 @@ try { if (localStorage.getItem('panel-modo') === 'claro') document.documentEleme
   <section class="vista vista--fija" data-vista="oficina" aria-label="La oficina">
     <div class="barra-oficina">
       <div class="pestanas-oficina" role="tablist" aria-label="Oficinas" data-pestanas-oficina></div>
-      <div class="barra-oficina__info">
-        <span class="actualizado" data-actualizado></span>
-        <button type="button" class="boton-texto" data-nuevo-proyecto>＋ Proyecto</button>
-        <button type="button" class="boton-texto" data-recargar>Actualizar</button>
-      </div>
     </div>
     <div class="avisos avisos--compactos" data-avisos></div>
     <div class="sala-activa" data-salas role="tabpanel" aria-busy="true">
@@ -167,20 +149,8 @@ try { if (localStorage.getItem('panel-modo') === 'claro') document.documentEleme
     </div>
   </section>
 
-  <section class="vista" data-vista="producto" aria-labelledby="titulo-producto" hidden>
-    <div class="vista__cabecera vista__cabecera--sin-linea">
-      <div>
-        <h1 id="titulo-producto">Equipo de producto</h1>
-        <p>Pide lo que necesitas, sigue tus peticiones y pregunta cómo van las tareas. El equipo trabaja cuando ejecutas <code>/producto</code> en Claude Code, con tu suscripción.</p>
-      </div>
-    </div>
-    <div class="subpestanas" role="tablist" aria-label="Equipo de producto" data-subpestanas>
-      <button type="button" role="tab" id="sub-pedir" aria-controls="panel-pedir" aria-selected="true" data-sub="pedir">Nueva petición</button>
-      <button type="button" role="tab" id="sub-peticiones" aria-controls="panel-peticiones" aria-selected="false" tabindex="-1" data-sub="peticiones">Peticiones<span class="subpestana__num" data-num-peticiones hidden></span></button>
-      <button type="button" role="tab" id="sub-chat" aria-controls="panel-chat" aria-selected="false" tabindex="-1" data-sub="chat">Chat<span class="subpestana__num" data-num-chat hidden></span></button>
-    </div>
-
-    <div class="subpanel" role="tabpanel" id="panel-pedir" aria-labelledby="sub-pedir" data-subpanel="pedir">
+  <section class="vista" data-vista="producto" aria-label="Producto" hidden>
+    <div class="subpanel" id="panel-pedir" data-subpanel="pedir">
       <div class="producto">
         <form class="producto__peticion" data-peticion>
           <label class="campo">Proyecto<select name="proyecto" required></select></label>
@@ -201,26 +171,20 @@ try { if (localStorage.getItem('panel-modo') === 'claro') document.documentEleme
               <li>Escribe <code>/producto</code>. La PO, el PM y el CTO trabajan cada petición pendiente.</li>
               <li>Revisa lo que proponen y confirma: las tareas aparecen en OficiosOS, en Inbox.</li>
             </ol>
-            <p>Las que guardas para más tarde no las toca nadie hasta que pulsas «Enviar al equipo» en la subpestaña Peticiones.</p>
+            <p>Las que guardas para más tarde no las toca nadie hasta que pulsas «Enviar al equipo» en Peticiones.</p>
           </div>
         </div>
       </div>
     </div>
 
-    <div class="subpanel" role="tabpanel" id="panel-peticiones" aria-labelledby="sub-peticiones" data-subpanel="peticiones" hidden>
+    <div class="subpanel" id="panel-peticiones" data-subpanel="peticiones" hidden>
       <div class="avisos" data-avisos-peticiones></div>
       <ul class="peticiones" data-peticiones aria-busy="true"><li class="cargando">Cargando peticiones…</li></ul>
     </div>
 
-    <div class="subpanel" role="tabpanel" id="panel-chat" aria-labelledby="sub-chat" data-subpanel="chat" hidden>
-      <section class="chat" aria-labelledby="titulo-chat">
-        <div class="chat__cabecera">
-          <div>
-            <h2 id="titulo-chat">Chat con el equipo</h2>
-            <p>Pregunta cómo van las tareas. Contesta el equipo cuando ejecutas <code>/producto</code> en Claude Code: miran las tareas y responden aquí.</p>
-          </div>
-          <span class="chat__estado" data-chat-estado aria-live="polite"></span>
-        </div>
+    <div class="subpanel" id="panel-chat" data-subpanel="chat" hidden>
+      <section class="chat" aria-label="Chat con el equipo">
+        <span class="chat__estado" data-chat-estado aria-live="polite"></span>
         <div class="avisos" data-avisos-chat></div>
         <ol class="chat__mensajes" data-chat aria-busy="true" tabindex="0" aria-label="Mensajes del chat"><li class="cargando">Cargando el chat…</li></ol>
         <form class="chat__form" data-form-chat>
@@ -233,57 +197,29 @@ try { if (localStorage.getItem('panel-modo') === 'claro') document.documentEleme
     </div>
   </section>
 
-  <section class="vista vista--fija" data-vista="tareas" aria-labelledby="titulo-tareas" hidden>
+  <section class="vista vista--fija" data-vista="tareas" aria-label="Tareas" hidden>
     <div class="barra-tablero">
-      <div class="barra-tablero__titulo"><h1 id="titulo-tareas">Tareas</h1></div>
       <label class="filtro">Proyecto<select data-filtro-proyecto><option value="">Todos</option></select></label>
       <label class="filtro">Departamento<select data-filtro-departamento><option value="">Todos</option></select></label>
       <label class="filtro">Becario<select data-filtro-becario><option value="">Todos</option></select></label>
-      <span class="barra-tablero__info">
-        <span class="actualizado" data-actualizado-tablero></span>
-        <button type="button" class="btn btn--ghost btn--mini" data-migrar hidden>Traer de Notion</button>
-        <button type="button" class="btn btn--amber btn--mini" data-nueva-tarea>＋ Nueva tarea</button>
-      </span>
     </div>
     <div class="avisos avisos--compactos" data-avisos-tablero></div>
     <div class="tablero" data-tablero aria-busy="true"><p class="cargando">Cargando el tablero…</p></div>
   </section>
 
-  <section class="vista" data-vista="becarios" aria-labelledby="titulo-becarios" hidden>
-    <div class="vista__cabecera">
-      <div>
-        <h1 id="titulo-becarios">Becarios</h1>
-        <p>Los agentes de los plugins de <a href="https://github.com/oficiososia/becarios" target="_blank" rel="noopener">oficiososia/becarios</a>, por departamentos: arranque, desarrollo, QA y testers, ciberseguridad, marketing y soporte IT. Aquí eliges su nombre, su papel, su aspecto, las instrucciones que siguen en todas sus tareas, si están pausados y en qué oficinas trabajan. Todo se guarda en la base de datos del panel.</p>
-      </div>
-      <div class="vista__acciones">
-      </div>
-    </div>
+  <section class="vista" data-vista="becarios" aria-label="Becarios" hidden>
     <div class="avisos" data-avisos-becarios></div>
-    <div class="subpestanas" role="tablist" aria-label="Becarios" data-subpestanas-becarios>
-      <button type="button" role="tab" id="sub-b-fichas" aria-controls="panel-b-fichas" aria-selected="true" data-sub-becarios="fichas">Fichas</button>
-      <button type="button" role="tab" id="sub-b-equipos" aria-controls="panel-b-equipos" aria-selected="false" tabindex="-1" data-sub-becarios="equipos"><span class="texto-largo">Equipos por oficina</span><span class="texto-corto">Equipos</span></button>
-      <button type="button" role="tab" id="sub-b-detalle" aria-controls="panel-b-detalle" aria-selected="false" tabindex="-1" data-sub-becarios="detalle"><span class="texto-largo">Becario a becario</span><span class="texto-corto">Uno a uno</span><span class="subpestana__num" data-num-cambios hidden></span></button>
-    </div>
-
     <div class="filtro-departamentos" role="group" aria-label="Departamento" data-filtro-becarios></div>
 
-    <div class="subpanel" role="tabpanel" id="panel-b-fichas" aria-labelledby="sub-b-fichas" data-subpanel-becarios="fichas">
+    <div class="subpanel" id="panel-b-fichas" data-subpanel-becarios="fichas">
       <ul class="fichas" data-fichas aria-busy="true"><li class="cargando">Cargando becarios…</li></ul>
     </div>
 
-    <div class="subpanel" role="tabpanel" id="panel-b-equipos" aria-labelledby="sub-b-equipos" data-subpanel-becarios="equipos" hidden>
-      <div class="matriz__cabecera">
-        <h2>Qué equipos hay en cada oficina</h2>
-        <p>Marca qué departamentos trabajan en cada oficina: al marcar uno entran todos sus becarios y al desmarcarlo salen. Producto está siempre. Para elegir becarios sueltos, usa «Becario a becario». Es lo mismo que el botón «Equipo» de cada sala.</p>
-      </div>
+    <div class="subpanel" id="panel-b-equipos" data-subpanel-becarios="equipos" hidden>
       <div class="matriz__tabla" data-equipos></div>
     </div>
 
-    <div class="subpanel" role="tabpanel" id="panel-b-detalle" aria-labelledby="sub-b-detalle" data-subpanel-becarios="detalle" hidden>
-      <div class="matriz__cabecera">
-        <h2>Quién trabaja en cada oficina</h2>
-        <p>Marca en qué oficinas trabaja cada becario. Cada departamento recibe las tareas por su entrada (Jefatura de arranque, CTO, Jefatura de QA, Responsable de seguridad, Dirección de marketing o Jefatura de soporte IT): sin ella, a ese departamento no se le pueden pasar tareas.</p>
-      </div>
+    <div class="subpanel" id="panel-b-detalle" data-subpanel-becarios="detalle" hidden>
       <div class="matriz__tabla" data-matriz></div>
     </div>
 
@@ -298,13 +234,7 @@ try { if (localStorage.getItem('panel-modo') === 'claro') document.documentEleme
     </div>
   </section>
 
-  <section class="vista" data-vista="conexiones" aria-labelledby="titulo-conexiones" hidden>
-    <div class="vista__cabecera">
-      <div>
-        <h1 id="titulo-conexiones">Nube</h1>
-        <p>Tu tarea programada de Claude Code en cada proyecto. Con ella, las tareas que asignas se hacen en la nube con <strong>tu suscripción de Claude</strong>, con los tokens de Vercel, Supabase y GitHub de ese proyecto que guardas en tu cuenta de Claude, hasta abrir el PR. Cada persona tiene las suyas: lo que guardes aquí solo lo usas tú.</p>
-      </div>
-    </div>
+  <section class="vista" data-vista="conexiones" aria-label="Nube" hidden>
     <div class="avisos" data-avisos-conexiones></div>
     <div class="conexiones">
       <ul class="conexiones__lista" data-conexiones aria-busy="true"><li class="cargando">Cargando conexiones…</li></ul>
@@ -322,18 +252,7 @@ try { if (localStorage.getItem('panel-modo') === 'claro') document.documentEleme
     </div>
   </section>
   <!-- Superadmin de clientes: Supabase, GitHub y Vercel de cada cliente con las credenciales del .env local. -->
-  <section class="vista" data-vista="superadmin" aria-labelledby="titulo-superadmin" hidden>
-    <div class="vista__cabecera">
-      <div>
-        <h1 id="titulo-superadmin">Superadmin de clientes</h1>
-        <p>El Supabase, el GitHub y el Vercel de cada cliente, aunque estén en cuentas ajenas. Las credenciales salen del <code>.env</code> de tu portátil (el mismo que usan Clientes y Paneles): se carga una vez, se guarda <strong>cifrado</strong> y después sale cargado al iniciar sesión, en cualquier dispositivo.</p>
-      </div>
-      <div class="superadmin__carga">
-        <label class="btn btn--amber superadmin__elegir">Cargar .env<input type="file" data-env-archivo hidden></label>
-        <button type="button" class="btn btn--ghost" data-superadmin-ver-guia aria-expanded="false" hidden>Cómo es el .env</button>
-        <button type="button" class="btn btn--ghost" data-env-olvidar hidden>Olvidar</button>
-      </div>
-    </div>
+  <section class="vista" data-vista="superadmin" aria-label="Superadmin de clientes" hidden>
     <div class="avisos" data-avisos-superadmin></div>
     <div class="superadmin__pestanas" role="tablist" aria-label="Clientes del .env" data-superadmin-pestanas hidden></div>
     <div class="conexiones superadmin__cuerpo">
@@ -366,18 +285,7 @@ CRISTALERIABV__STRIPE_SECRET_KEY=…</pre>
     </div>
   </section>
   <!-- Clientes: la gestión común (usuarios, tickets, auditoría, tráfico, logs e informes) de cada admin de cliente. -->
-  <section class="vista" data-vista="clientes" aria-labelledby="titulo-clientes" hidden>
-    <div class="vista__cabecera">
-      <div>
-        <p class="vista__eyebrow" data-clientes-eyebrow>Clientes</p>
-        <h1 id="titulo-clientes" data-clientes-titulo>Clientes</h1>
-        <p data-clientes-texto></p>
-      </div>
-      <div class="superadmin__carga">
-        <label class="btn btn--amber superadmin__elegir">Cargar .env<input type="file" data-env-clientes hidden></label>
-        <button type="button" class="btn btn--ghost" data-env-olvidar-clientes hidden>Olvidar</button>
-      </div>
-    </div>
+  <section class="vista" data-vista="clientes" aria-label="Clientes" hidden>
     <div class="avisos" data-avisos-clientes></div>
     <div data-clientes-lista>
       <ul class="clientes" data-clientes aria-busy="true"><li class="cargando">Cargando…</li></ul>
@@ -387,25 +295,14 @@ CRISTALERIABV__STRIPE_SECRET_KEY=…</pre>
         <nav class="selector-clientes" aria-label="Clientes" data-selector-clientes></nav>
         <h2 class="cliente__nombre" data-cliente-nombre></h2>
         <div class="cliente__enlaces" data-cliente-enlaces></div>
-        <div class="cliente__botones">
-          <button type="button" class="btn btn--ghost btn--mini" data-recargar-cliente>Actualizar</button>
-        </div>
       </div>
-      <div class="subpestanas" role="tablist" aria-label="Secciones del cliente" data-subpestanas-cliente></div>
       <div class="cliente__cuerpo" role="tabpanel" data-cliente-cuerpo aria-live="polite"></div>
     </div>
   </section>
   <!-- Casa Tomás: sus módulos propios (antes en el Super Admin de su panel), con las credenciales del .env. -->
-  <section class="vista" data-vista="casatomas" aria-labelledby="titulo-casatomas" hidden>
+  <section class="vista" data-vista="casatomas" aria-label="Casa Tomás" hidden>
     <nav class="selector-clientes" aria-label="Clientes" data-selector-clientes></nav>
-    <div class="vista__cabecera">
-      <div>
-        <h1 id="titulo-casatomas">Casa Tomás</h1>
-        <p>Ecommerce, asistente telefónico, espacios y bot de la web, directamente sobre su base de datos.</p>
-      </div>
-    </div>
     <div class="avisos" data-avisos-casatomas></div>
-    <nav class="subpestanas ct-modulos" aria-label="Módulos de Casa Tomás" data-casatomas-modulos></nav>
     <nav class="ct-chips ct-sub" aria-label="Secciones del módulo" data-casatomas-sub hidden></nav>
     <div class="pronto" data-casatomas-sin-env hidden>
       <p>Para trabajar con Casa Tomás, carga el <strong>.env</strong> de tu portátil (el mismo de Clientes y del Superadmin). Solo hace falta la primera vez: se guarda cifrado y después sale cargado al iniciar sesión.</p>
@@ -434,7 +331,6 @@ CRISTALERIABV__STRIPE_SECRET_KEY=…</pre>
         <a href="#espacio/papelera" class="espacio__papelera">🗑 Papelera</a>
       </aside>
       <div class="espacio__zona">
-        <button type="button" class="espacio__menu btn btn--ghost" data-espacio-menu aria-label="Mostrar u ocultar las páginas">☰ Páginas</button>
         <div class="avisos avisos--compactos espacio__avisos" data-espacio-avisos aria-live="polite"></div>
         <div class="espacio__principal" data-espacio-principal></div>
       </div>

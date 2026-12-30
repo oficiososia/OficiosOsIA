@@ -43,7 +43,7 @@ export function iniciarModulos() {
     filtros.querySelectorAll('[data-area]').forEach((b) => {
       const suyos = b.dataset.area ? encontrados.filter((m) => m.area === b.dataset.area) : encontrados;
       b.setAttribute('aria-pressed', String(b.dataset.area === area));
-      b.querySelector('.subpestana__num').textContent = suyos.length;
+      b.querySelector('span').textContent = suyos.length;
     });
     const visibles = filtrarModulos(encontrados, { area });
     const funciones = visibles.reduce((t, m) => t + m.funciones.length, 0);
@@ -52,7 +52,7 @@ export function iniciarModulos() {
   };
 
   filtros.innerHTML = [{ id: '', nombre: 'Todos' }, ...AREAS]
-    .map((a) => `<button type="button" data-area="${a.id}">${escapar(a.nombre)} <span class="subpestana__num"></span></button>`).join('');
+    .map((a) => `<button type="button" class="filtro-departamentos__boton" data-area="${a.id}">${escapar(a.nombre)}<span></span></button>`).join('');
   filtros.addEventListener('click', (e) => {
     const boton = e.target.closest('[data-area]');
     if (!boton) return;

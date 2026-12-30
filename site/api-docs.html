@@ -13,6 +13,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="panel/swagger.css">
+<!-- Como el panel: nada se desplaza, las rutas pasan por hojas. -->
+<link rel="stylesheet" href="panel/ajuste.css">
 <script>
   // La versión oscura o clara que se eligió en el panel (site/panel/modo.js); cambia con él aunque ya esté abierto.
   const ponerModo = (modo) => { document.documentElement.dataset.modo = modo === 'claro' ? 'claro' : 'oscuro'; };
@@ -30,7 +32,7 @@
   <a class="api-docs__enlace" href="/openapi.json" download>openapi.json</a>
   <a class="api-docs__enlace" href="/admin#apis">← Volver al panel</a>
 </header>
-<div id="swagger"></div>
+<main id="swagger" data-hojas></main>
 <script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.36.0/swagger-ui-bundle.js" crossorigin></script>
 <script>
   // Dentro del panel (iframe de «APIs → Swagger») no hace falta la barra de arriba.
@@ -48,6 +50,10 @@
     // La cookie de sesión del panel viaja sola (mismo origen).
     requestInterceptor: (peticion) => { peticion.credentials = 'same-origin'; return peticion; },
   });
+</script>
+<script type="module">
+  import { iniciarAjuste } from './panel/ajuste.js';
+  iniciarAjuste();
 </script>
 </body>
 </html>

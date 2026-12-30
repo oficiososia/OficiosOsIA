@@ -4,13 +4,15 @@
 import { textoMovimiento } from './auditoria.js';
 import { enlace, escapar, normalizar } from './util.js';
 
-// El favicon de cada web, en PNG sin fondo (el de Casa Tomás, en claro: es negro y no se vería). Los que no están aquí se piden a su propia web (los del .env con WEB).
+// El favicon de cada web, en PNG sin fondo. Los que llevan trazos blancos tienen otro igual con esos trazos
+// oscuros («-claro.png») para la versión clara. Los que no están aquí se piden a su propia web (los del .env con WEB).
 const LOGOS = {
   'casa tomas': '/proyectos/casa-tomas-favicon.png',
   'cristaleria bv': '/proyectos/cristaleria-bv-favicon.png',
   oficiososia: '/proyectos/oficiososia-favicon.png',
   nexo: '/proyectos/nexo-favicon.png',
 };
+const CON_CLARO = ['casa tomas', 'oficiososia', 'nexo'];
 const FAVICONES = ['favicon.ico', 'favicon.svg', 'favicon.png', 'icon.png', 'apple-touch-icon.png'];
 const TICKETS = [['nueva', 'nuevo', 'nuevos'], ['en_analisis', 'en análisis', 'en análisis'], ['aceptada', 'aceptado', 'aceptados']];
 const GRAVEDAD = [['critico', 'crítica', 'críticas'], ['error', 'error', 'errores'], ['aviso', 'aviso', 'avisos'], ['info', 'leve', 'leves']];
@@ -41,7 +43,10 @@ function placa(nombre, web = '') {
   const suya = enlace(web);
   const origen = suya && new URL(suya).origin;
   const logo = LOGOS[normalizar(nombre)] || encontrados.get(origen);
-  if (logo) return `<span class="portada__placa portada__placa--logo"><img src="${escapar(logo)}" alt="" referrerpolicy="no-referrer"></span>`;
+  if (logo) {
+    const dos = CON_CLARO.includes(normalizar(nombre));
+    return `<span class="portada__placa portada__placa--logo${dos ? ' portada__placa--dos' : ''}"><img src="${escapar(logo)}" alt="" referrerpolicy="no-referrer">${dos ? `<img src="${escapar(logo.replace('.png', '-claro.png'))}" alt="">` : ''}</span>`;
+  }
   const buscar = origen && !encontrados.has(origen);
   return `<span class="portada__placa">${escapar(siglas(nombre))}${buscar ? `<img src="${escapar(`${origen}/${FAVICONES[0]}`)}" alt="" referrerpolicy="no-referrer" data-favicon="0" hidden>` : ''}</span>`;
 }
@@ -269,11 +274,6 @@ export function htmlPortada(clientes, estados, seccion, propios = null, solo = '
   const a = APARTADOS[seccion];
   return `<li class="portada">
     <nav class="selector-clientes" aria-label="Clientes">${htmlSelector(clientes, 'clientes', solo, seccion)}</nav>
-    <nav class="subpestanas ct-modulos portada__apartados" aria-label="Apartados de Clientes">${Object.entries(APARTADOS).filter(([s]) => !solo || s === 'gasto').map(([s, x]) => `<a href="#clientes/${solo}/${s}"${s === seccion ? ' aria-current="page"' : ''}>${x.titulo}</a>`).join('')}</nav>
-    <div class="portada__cabeza"><h2>${a.titulo}</h2><p>${a.nota()}</p>
-      <div class="portada__acciones">${seccion === 'tickets' ? '<a href="#clientes//bandeja">Todos juntos</a>' : ''}
-        <button type="button" data-portada="actualizar">Actualizar</button>
-        <button type="button" data-portada="cargar">Cargar .env</button>
-        <button type="button" data-portada="olvidar">Olvidar .env</button></div></div>
+    <div class="portada__cabeza"><p>${a.nota()}</p>${seccion === 'tickets' ? '<a href="#clientes//bandeja">Todos juntos</a>' : ''}</div>
     <div class="portada__tarjetas">${solo ? '' : clientes.map((c) => htmlTarjeta(c, estados.get(c.prefijo), seccion)).join('')}${seccion === 'gasto' ? htmlPropios(propios, clientes, solo) : ''}</div></li>`;
 }

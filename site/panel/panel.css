@@ -34,12 +34,6 @@
 
 .panel-main { max-width: 1440px; margin: 0 auto; padding: 32px var(--gutter) 96px; }
 .vista { display: flex; flex-direction: column; gap: 20px; }
-.vista__cabecera { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px 32px; flex-wrap: wrap; border-bottom: 1px solid var(--linea); padding-bottom: 20px; }
-.vista__eyebrow { margin: 0 0 10px; font-size: 11px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ambar); }
-.vista__cabecera h1 { margin: 0 0 8px; font-family: var(--font-display); font-weight: 700; font-size: 40px; letter-spacing: -0.035em; line-height: 1.05; }
-.vista__cabecera p { margin: 0; font-size: 14px; line-height: 1.65; max-width: 680px; opacity: 0.85; }
-.vista__acciones { display: flex; align-items: center; gap: 12px; }
-.vista__acciones .btn { font-size: 13px; padding: 8px 14px; }
 /* styles.css define .btn--ghost para enlaces; en un <button> hace falta quitar el fondo del navegador. */
 .panel button.btn--ghost { background: transparent; }
 .actualizado { font-size: 12px; opacity: 0.7; }
@@ -52,10 +46,6 @@
 .error { margin: 0; font-size: 12px; color: var(--e-bloqueado); line-height: 1.5; }
 
 /* Vistas a pantalla completa (oficina y tareas): la página no se desplaza, solo su contenido. */
-.panel--fija { height: 100vh; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
-.panel--fija .panel-cabecera { flex: none; }
-.panel--fija .panel-main { flex: 1; min-height: 0; width: 100%; padding: 12px var(--gutter) 16px; display: flex; flex-direction: column; }
-.vista--fija { flex: 1; min-height: 0; gap: 10px; }
 .avisos--compactos .aviso { padding: 6px 12px; font-size: 12px; line-height: 1.5; }
 
 /* Pestañas de oficina */
@@ -69,7 +59,6 @@
 .pestana-oficina__punto--trabajando { background: var(--e-trabajando); }
 .pestana-oficina__punto--bloqueado { background: var(--e-bloqueado); }
 .pestana-oficina__num { font-size: 11px; opacity: 0.7; }
-.barra-oficina__info { flex: none; display: flex; align-items: center; gap: 12px; }
 
 /* La sala ocupa todo lo que queda de pantalla */
 .sala-activa { flex: 1; min-height: 0; display: flex; }
@@ -196,13 +185,9 @@
 
 /* Tablero de tareas (kanban) */
 .barra-tablero { flex: none; display: flex; align-items: flex-end; gap: 8px 16px; flex-wrap: wrap; }
-.barra-tablero__titulo { margin-right: auto; }
-.barra-tablero h1 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 28px; letter-spacing: -0.03em; line-height: 1.1; }
 .filtro { display: flex; flex-direction: column; gap: 4px; font-size: 11px; }
 .filtro select { background: var(--noche); border: 1px solid var(--linea); color: var(--claro); padding: 6px 8px; font-size: 13px; border-radius: 0; min-width: 160px; }
 .filtro select:focus { border-color: var(--ambar); outline: none; }
-.barra-tablero__info { display: flex; align-items: center; gap: 12px; font-size: 12px; padding-bottom: 8px; }
-.barra-tablero__info a { color: var(--ambar); }
 .tablero { flex: 1; min-height: 0; display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
 .columna { flex: 0 0 260px; min-height: 0; display: flex; flex-direction: column; background: var(--noche-2); border: 1px solid var(--linea); border-top-width: 4px; }
 .columna__cabeza { flex: none; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--linea); }
@@ -284,7 +269,6 @@
 .equipo-opcion small { opacity: 0.75; font-size: 12px; }
 
 /* Equipo de producto */
-.vista__cabecera--sin-linea { border-bottom: 0; padding-bottom: 0; }
 .subpestanas { display: flex; gap: 4px; border-bottom: 1px solid var(--linea); }
 .subpestanas [role="tab"] { display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: -2px; padding: 10px 18px; background: transparent; border: 2px solid transparent; color: var(--claro); font-size: 13px; cursor: pointer; white-space: nowrap; }
 .subpestanas [role="tab"]:hover { color: var(--ambar); }
@@ -296,8 +280,6 @@
 .subpanel .chat { border-top: 0; padding-top: 0; }
 /* Dentro de su subpestaña, el título del chat sobra (lo dice la pestaña) y la lista ocupa
    el alto que queda en pantalla, para no hacer scroll de página. */
-.subpanel .chat__cabecera h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.subpanel .chat__cabecera { align-items: baseline; }
 .subpanel .chat__mensajes { height: max(240px, calc(100vh - 505px)); height: max(240px, calc(100dvh - 505px)); }
 .producto { display: grid; grid-template-columns: minmax(280px, 420px) minmax(0, 1fr); gap: 24px; align-items: start; }
 .producto__peticion { display: flex; flex-direction: column; gap: 14px; border: 1px solid var(--linea); background: var(--noche-2); padding: 20px; position: sticky; top: 84px; }
@@ -345,9 +327,6 @@
 
 /* Chat con el equipo de producto */
 .chat { display: flex; flex-direction: column; gap: 12px; border-top: 1px solid var(--linea); padding-top: 20px; }
-.chat__cabecera { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px 24px; flex-wrap: wrap; }
-.chat__cabecera h2 { margin: 0 0 6px; font-family: var(--font-display); font-weight: 700; font-size: 22px; letter-spacing: -0.02em; }
-.chat__cabecera p { margin: 0; font-size: 13px; line-height: 1.6; opacity: 0.85; max-width: 760px; }
 .chat__estado { font-size: 12px; color: var(--ambar); }
 .chat__mensajes { list-style: none; margin: 0; padding: 16px; display: flex; flex-direction: column; gap: 12px; height: min(460px, 60vh); overflow-y: auto; border: 1px solid var(--linea); background: var(--noche-2); }
 .chat__mensajes:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
@@ -388,8 +367,6 @@
 .estado--pausado { color: var(--e-libre); border-style: dashed; }
 
 .matriz { display: flex; flex-direction: column; gap: 12px; border-top: 1px solid var(--linea); padding-top: 20px; }
-.matriz__cabecera h2 { margin: 0 0 6px; font-family: var(--font-display); font-weight: 700; font-size: 22px; letter-spacing: -0.02em; }
-.matriz__cabecera p { margin: 0; font-size: 13px; line-height: 1.6; opacity: 0.85; max-width: 760px; }
 .matriz__tabla { overflow-x: auto; border: 1px solid var(--linea); background: var(--noche-2); }
 .matriz__tabla table { border-collapse: collapse; width: 100%; font-size: 13px; }
 .matriz__tabla th, .matriz__tabla td { padding: 8px 10px; border-bottom: 1px solid var(--linea); text-align: center; white-space: nowrap; }
@@ -403,7 +380,6 @@
 .matriz__tabla td input { width: 20px; height: 20px; accent-color: var(--ambar); cursor: pointer; vertical-align: middle; }
 .matriz__tabla td.cambiada { background: rgba(255, 176, 0, 0.14); }
 .matriz__aviso { margin: 0; font-size: 12px; color: var(--e-bloqueado); }
-.subpanel .matriz__cabecera h2 { font-size: 18px; }
 .matriz__comun { display: flex; flex-direction: column; gap: 10px; }
 .matriz__comun[hidden] { display: none; }
 .tabla-equipos td { min-width: 96px; }
@@ -548,7 +524,6 @@
   .producto__peticion { position: static; }
 }
 @media (max-width: 640px) {
-  .vista__cabecera h1 { font-size: 32px; }
   /* En móvil, los tres roles en una fila compacta: avatar y nombre. */
   .roles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .rol { padding: 10px 6px; border-right: 1px solid var(--linea); }
@@ -557,7 +532,7 @@
   .rol__cabeza .sprite { width: 40px; height: 40px; }
   .rol__nombre { font-size: 13px; }
   .rol__papel { display: none; }
-  .sala .leyenda, .barra-oficina__info .actualizado { display: none; }
+  .sala .leyenda { display: none; }
   .texto-largo { display: none; }
   .texto-corto { display: inline; }
   .pestanas-oficina { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
@@ -573,9 +548,7 @@
   .rotulo strong { font-size: 16px; }
   .sala__logo { width: 32px; height: 32px; }
   .sala__logo img { max-width: 26px; max-height: 26px; }
-  .barra-tablero h1 { font-size: 22px; }
   .fichas { grid-template-columns: minmax(0, 1fr); }
-  .vista__cabecera--sin-linea p { display: none; }
   .subpestanas { gap: 2px; }
   .subpestanas [role="tab"] { flex: 1; padding: 10px 6px; gap: 6px; }
   .chat__form { grid-template-columns: minmax(0, 1fr) auto; }
@@ -597,8 +570,6 @@
   .columna { flex-basis: 82vw; }
   .columna--vacia { flex-basis: 44vw; }
   .barra-tablero { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: end; }
-  .barra-tablero__titulo, .barra-tablero__info { grid-column: 1 / -1; }
-  .barra-tablero__info { padding-bottom: 0; justify-content: space-between; }
   .filtro select { min-width: 0; width: 100%; font-size: 14px; }
   .habitaciones { gap: 6px; }
   .habitacion { padding: 2px 4px 4px; border-width: 2px; }
@@ -621,9 +592,6 @@
   .pestanas a { padding: 10px 12px; }
   .pestanas a[aria-current="page"]::before { content: ""; position: absolute; left: -18px; top: -2px; bottom: -2px; width: 4px; background: var(--ambar); }
   .panel-cabecera__usuario { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--linea); }
-  .panel--fija { display: grid; height: 100vh; height: 100dvh; overflow: hidden; }
-  .panel--fija .panel-cabecera { height: 100%; }
-  .panel--fija .panel-main { height: 100vh; height: 100dvh; max-width: none; }
 }
 @media (max-width: 1024px) {
   .panel { padding-bottom: 64px; }
@@ -637,8 +605,6 @@
   .pestanas__icono { width: 18px; height: 18px; }
   .pestanas .texto-largo { display: none; }
   .pestanas .texto-corto { display: inline; white-space: nowrap; }
-  .panel--fija { padding-bottom: 0; }
-  .panel--fija .panel-main { padding-bottom: 76px; }
 }
 /* Portátiles: la barra lateral se queda en iconos para dejar sitio a la oficina y al tablero. */
 @media (min-width: 1025px) and (max-width: 1599px) {
@@ -657,7 +623,6 @@
 
 /* Ficha de tarea (#tareas/<id>) y nueva tarea */
 .btn--mini { font-size: 12px; padding: 6px 10px; }
-.barra-tablero__info .btn--mini { border: 0; }
 .tarjeta__clave { font-size: 11px; opacity: 0.6; font-weight: 400; letter-spacing: 0.02em; }
 .dialogo--tarea { width: min(860px, calc(100% - 32px)); display: none; flex-direction: column; overflow: hidden; }
 .dialogo--tarea[open] { display: flex; }
@@ -723,9 +688,6 @@
 
 /* Barra lateral por grupos: los subapartados cuelgan de su apartado y solo se ven los del grupo abierto. */
 .pestanas a[hidden] { display: none !important; }
-.pestanas a.pestanas__sub { font-family: var(--font-body); font-weight: 500; font-size: 13px; }
-.pestanas a.pestanas__padre-activo { color: var(--ambar); }
-.subnav { display: none; }
 .pronto { margin: 24px 0 0; padding: 20px 24px; border: 2px dashed var(--linea); background: var(--noche-2); font-size: 14px; line-height: 1.7; max-width: 720px; }
 .pronto a { color: var(--ambar); }
 .cliente__cuerpo .pronto { margin-top: 16px; }
@@ -741,35 +703,27 @@
   .panel-cabecera__usuario { padding-top: clamp(6px, 1.4vh, 14px); }
   .pestanas { flex: 0 1 auto; min-height: 0; overflow: hidden; gap: clamp(0px, 0.4vh, 4px); }
   .pestanas a { padding: clamp(3px, 1.1vh, 10px) 12px; }
-  .pestanas a.pestanas__sub { padding: clamp(1px, 0.55vh, 6px) 12px clamp(1px, 0.55vh, 6px) 40px; font-size: 12px; margin-top: -2px; }
 }
 @media (min-width: 1025px) and (max-width: 1599px) {
   .panel-cabecera .brand { padding-bottom: clamp(6px, 1.8vh, 16px); margin-bottom: clamp(2px, 1vh, 10px); }
   .pestanas { gap: 0; }
   .pestanas a { padding: clamp(2px, 0.75vh, 7px) 2px clamp(2px, 0.65vh, 6px); gap: clamp(1px, 0.45vh, 4px); line-height: 1.1; }
   .pestanas__icono { width: clamp(14px, 2.4vh, 20px); height: clamp(14px, 2.4vh, 20px); }
-  .pestanas a.pestanas__sub { padding: clamp(1px, 0.45vh, 5px) 2px; font-size: 10px; margin-top: 0; }
   .panel-cabecera__usuario { gap: clamp(2px, 0.6vh, 6px); }
 }
 @media (max-width: 1024px) {
   .pestanas { overflow-x: auto; scrollbar-width: none; }
   .pestanas a { flex: 1 0 64px; }
-  .pestanas a.pestanas__sub { display: none !important; }
-  .subnav:not([hidden]) { display: flex; flex: none; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 0 12px; }
-  .subnav a { flex: none; padding: 7px 12px; border: 1px solid var(--linea); color: var(--claro); text-decoration: none; font-size: 13px; white-space: nowrap; }
-  .subnav a[aria-current="page"] { color: var(--ambar); border-color: var(--ambar); background: var(--noche-2); }
 }
 /* Pantallas bajas: aún más compacta y con letra algo menor. */
 @media (min-width: 1025px) and (max-height: 760px) {
   .panel-cabecera .brand { padding-bottom: 8px; margin-bottom: 4px; border-bottom: 1px solid var(--linea); }
   .pestanas { font-size: 14px; }
   .pestanas a { line-height: 1.15; }
-  .pestanas a.pestanas__sub { font-size: 11px; line-height: 1.15; }
   .panel-cabecera__usuario { padding-top: 6px; }
 }
 @media (min-width: 1025px) and (max-width: 1599px) and (max-height: 760px) {
   .pestanas a { font-size: 10px; line-height: 1; }
-  .pestanas a.pestanas__sub { font-size: 9px; line-height: 1; }
   .panel-cabecera__avatar { display: none; }
 }
 @media (min-width: 1025px) and (max-width: 1599px) and (max-height: 640px) {
@@ -784,7 +738,6 @@
 /* Ajustes → Superadmin de clientes */
 .aviso-env { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 60; width: max-content; max-width: calc(100% - 32px); margin: 0; padding: 12px 16px; background: var(--noche-2); color: var(--claro); border: 2px solid var(--ambar); font-size: 13px; line-height: 1.5; }
 .aviso-env--error { border-color: var(--e-bloqueado); }
-.superadmin__carga { display: flex; gap: 8px; align-items: center; flex: none; }
 .superadmin__elegir { cursor: pointer; }
 .superadmin__servicios { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .servicio { border: 1px solid var(--linea); padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
@@ -823,61 +776,8 @@
 
 /* Escritorio: la vista entera en pantalla, sin scroll de página. Solo se desplaza por dentro
    lo que puede crecer (PRs, variables, resultado del SQL y la guía). */
-@media (min-width: 1025px) {
-  .panel--superadmin { height: 100vh; height: 100dvh; overflow: hidden; }
-  .panel--superadmin .panel-cabecera { height: 100%; }
-  .panel--superadmin .panel-main { height: 100vh; height: 100dvh; max-width: none; width: 100%; padding: 16px var(--gutter); display: flex; flex-direction: column; overflow: hidden; }
-  .panel--superadmin [data-vista="superadmin"] { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
-  .panel--superadmin [data-vista="superadmin"] > * { flex: none; }
-  .panel--superadmin [data-vista="superadmin"] .vista__cabecera { padding-bottom: 10px; align-items: center; }
-  .panel--superadmin [data-vista="superadmin"] .vista__eyebrow { margin: 0 0 4px; }
-  .panel--superadmin [data-vista="superadmin"] .vista__cabecera h1 { margin: 0 0 4px; font-size: 30px; }
-  .panel--superadmin [data-vista="superadmin"] .vista__cabecera p { font-size: 12px; line-height: 1.5; max-width: 900px; }
-  .panel--superadmin [data-avisos-superadmin] .aviso { padding: 6px 12px; font-size: 12px; line-height: 1.5; }
-  .panel--superadmin .superadmin__pestanas { margin: 0; }
-  .panel--superadmin .superadmin__cuerpo { flex: 1; min-height: 0; margin: 0; grid-template-rows: 100%; }
-  .panel--superadmin .superadmin__guia { position: static; height: 100%; overflow: auto; }
-  .panel--superadmin .superadmin__lista { height: 100%; min-height: 0; }
-  .panel--superadmin .superadmin { height: 100%; min-height: 0; overflow: hidden; padding: 12px 16px; gap: 8px; }
-  .panel--superadmin .superadmin > * { flex: none; }
-  .panel--superadmin .superadmin__servicios { flex: 0 1 auto; max-height: 34%; min-height: 0; }
-  .panel--superadmin .servicio { overflow: auto; }
-  .panel--superadmin .superadmin__bloques { flex: 1 1 0; min-height: 0; grid-template-rows: 100%; }
-  .panel--superadmin .superadmin__bloque { min-height: 0; overflow: hidden; }
-  .panel--superadmin .superadmin__bloque > * { flex: none; }
-  .panel--superadmin .superadmin__bloque > .superadmin__desliza { flex: 1 1 0; min-height: 40px; max-height: none; overflow: auto; }
-  .panel--superadmin .superadmin__sql textarea { min-height: 64px; height: 64px; }
-  .panel--superadmin .superadmin__bloque .campo input { padding: 6px 10px; }
-}
-@media (min-width: 1025px) and (max-height: 820px) {
-  .panel--superadmin [data-vista="superadmin"] .vista__cabecera p { display: none; }
-}
-@media (min-width: 1025px) {
-  .panel--superadmin [data-vista="superadmin"]:not(.superadmin--cargado) .superadmin__cuerpo { grid-template-columns: minmax(0, 1fr); }
-  .panel--superadmin [data-vista="superadmin"]:not(.superadmin--cargado) .superadmin__guia { height: auto; max-height: 100%; max-width: 900px; }
-
-  /* Ajustes → Nube: la lista de proyectos y la guía se desplazan por dentro. */
-  .panel--nube { height: 100vh; height: 100dvh; overflow: hidden; }
-  .panel--nube .panel-cabecera { height: 100%; }
-  .panel--nube .panel-main { height: 100vh; height: 100dvh; max-width: none; width: 100%; padding: 16px var(--gutter); display: flex; flex-direction: column; overflow: hidden; }
-  .panel--nube [data-vista="conexiones"] { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
-  .panel--nube [data-vista="conexiones"] > * { flex: none; }
-  .panel--nube [data-vista="conexiones"] .vista__cabecera { padding-bottom: 10px; }
-  .panel--nube [data-vista="conexiones"] .vista__eyebrow { margin: 0 0 4px; }
-  .panel--nube [data-vista="conexiones"] .vista__cabecera h1 { margin: 0 0 4px; font-size: 30px; }
-  .panel--nube [data-vista="conexiones"] .vista__cabecera p { font-size: 12px; line-height: 1.5; max-width: 1000px; }
-  .panel--nube [data-avisos-conexiones] .aviso { padding: 6px 12px; font-size: 12px; line-height: 1.5; }
-  .panel--nube .conexiones { flex: 1 1 0; min-height: 0; margin: 0; grid-template-rows: 100%; }
-  .panel--nube .conexiones__lista { height: 100%; overflow: auto; }
-  .panel--nube .conexiones__guia { position: static; max-height: 100%; overflow: auto; }
-}
-@media (min-width: 1025px) and (max-height: 820px) {
-  .panel--nube [data-vista="conexiones"] .vista__cabecera p { display: none; }
-}
 
 /* APIs → Swagger: la página de Swagger UI (/api-docs) ocupa lo que queda de pantalla. */
 .vista--swagger:not([hidden]) { display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; }
-.vista--swagger .vista__cabecera { padding-bottom: 10px; align-items: center; }
-.swagger__enlaces { display: flex; gap: 20px; }
 .swagger__marco { flex: 1; min-height: 70vh; width: 100%; border: 1px solid var(--linea); background: var(--noche); }
 @media (min-width: 900px) { .swagger__marco { min-height: 0; } }

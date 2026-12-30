@@ -18,11 +18,14 @@ const LEYENDA = `<ul class="leyenda" aria-label="Leyenda">
   <li><span class="leyenda__marca leyenda__marca--bloqueado"></span>En espera</li>
   <li><span class="leyenda__marca leyenda__marca--libre"></span>Durmiendo</li></ul>`;
 const ALTO_TEXTO = 84; // nombre, tarea (dos líneas) y fase bajo cada mesa (estimación inicial)
+const ALTO_NOMBRE = 22; // solo el nombre, en pantallas bajas
 const ALTO_CARTEL = 30; // cartel con el nombre de cada habitación
 const HUECO = 10; // entre habitaciones
 // Si las mesas quedarían más pequeñas que esto (móvil, o muchos departamentos en una pantalla
-// baja), las habitaciones se apilan a lo ancho y el suelo se desplaza.
+// baja), las habitaciones se apilan a lo ancho y se reparten en hojas (ajuste.js).
 const U_MINIMO = 46;
+const U_MINIMO_BAJA = 24;
+const ANCHO_MESA_BAJA = 84; // para que quepa el nombre en una línea
 const U_APILADA = 54;
 const ANCHO_APILADA = 120; // ancho de cada mesa apilada (--ancho-apilada en panel.css)
 const CLAVE_SALA = 'panel-sala';
@@ -152,9 +155,10 @@ function pintarSala() {
 
 // Mejor rejilla de mesas para un hueco: la que deja las mesas más grandes.
 // `texto`: lo que ocupa el texto bajo cada mesa (nombre, tarea, fase, «Fuera del equipo»).
-function rejilla(n, ancho, alto, texto = ALTO_TEXTO) {
+function rejilla(n, ancho, alto, texto = ALTO_TEXTO, anchoMesa = 0) {
   let mejor = { cols: n, filas: 1, u: 0 };
   for (let cols = 1; cols <= n; cols++) {
+    if (ancho / cols < anchoMesa) break;
     const filas = Math.ceil(n / cols);
     const u = Math.min((alto - 8 * (filas - 1)) / filas - texto, (ancho / cols) * 0.72);
     if (u > mejor.u) mejor = { cols, filas, u };
@@ -177,8 +181,12 @@ function cortes(n, filas) {
 // El alto del texto bajo las mesas depende de los nombres y las tareas: se reparte con una
 // estimación, se mide lo que ocupa de verdad y, si no cabía, se reparte otra vez con lo medido.
 function distribuir() {
-  const medido = repartir(ALTO_TEXTO);
-  if (medido > ALTO_TEXTO) repartir(medido);
+  // En pantallas bajas bajo la mesa solo va el nombre (ajuste.css) y las mesas pueden ser menores.
+  const baja = innerHeight <= 640;
+  const texto = baja ? ALTO_NOMBRE : ALTO_TEXTO;
+  const minimo = baja ? U_MINIMO_BAJA : U_MINIMO;
+  const medido = repartir(texto, minimo);
+  if (medido > texto) repartir(medido, minimo);
 }
 
 // Lo más alto que ocupa el texto de una mesa (todo el puesto menos la escena).
@@ -191,11 +199,13 @@ function altoTextoMesas(casa) {
   return Math.ceil(max);
 }
 
-function repartir(altoTexto) {
+function repartir(altoTexto, minimo) {
   const casa = salas.querySelector('.habitaciones');
   if (!casa) return 0;
-  const cuartos = [...casa.children];
+  casa.classList.remove('habitaciones--apiladas'); // apilada mide lo que ocupa, no el sitio que hay
+  const cuartos = [...casa.children].filter((c) => c.matches('.habitacion'));
   const mesas = cuartos.map((c) => Math.max(1, c.querySelector('.puestos')?.children.length || 1));
+  casa.querySelectorAll('[data-fuera]').forEach((c) => c.removeAttribute('data-fuera')); // lo que iba en otra hoja
   const ancho = casa.clientWidth;
   const alto = casa.clientHeight;
   if (!ancho || !alto) return 0;
@@ -212,7 +222,7 @@ function repartir(altoTexto) {
         const libre = ancho - HUECO * (cuantos - 1);
         for (const k of indices) {
           const w = Math.floor((libre * mesas[k]) / total);
-          const r = rejilla(mesas[k], w - 16, altoFila - ALTO_CARTEL - 12, altoTexto);
+          const r = rejilla(mesas[k], w - 16, altoFila - ALTO_CARTEL - 12, altoTexto, minimo === U_MINIMO_BAJA ? ANCHO_MESA_BAJA : 0);
           plan[k] = { ...r, w, h: Math.floor(altoFila) };
           u = Math.min(u, r.u);
         }
@@ -221,10 +231,11 @@ function repartir(altoTexto) {
       if (!mejor || u > mejor.u) mejor = { u, plan };
     }
   }
-  const apilar = mejor.u < U_MINIMO;
+  const apilar = mejor.u < minimo;
   casa.classList.toggle('habitaciones--apiladas', apilar);
+  casa.dataset.reparto = `${apilar ? 'apilado' : 'filas'} ${ancho}x${alto}`; // ajuste.js vuelve a repartir las hojas
   if (apilar) {
-    const cols = Math.max(1, Math.floor((ancho - 16) / (ANCHO_APILADA + 8)));
+    const cols = Math.max(1, Math.floor((ancho - 16) / ((minimo === U_MINIMO_BAJA ? ANCHO_MESA_BAJA : ANCHO_APILADA) + 8)));
     cuartos.forEach((c, k) => {
       c.style.width = '100%';
       c.style.height = '';

@@ -11,7 +11,7 @@ import { api, enlace, escapar } from './util.js';
 
 const vista = document.querySelector('[data-vista="casatomas"]');
 const avisos = vista.querySelector('[data-avisos-casatomas]');
-const modulosNav = vista.querySelector('[data-casatomas-modulos]');
+const modulosNav = document.querySelector('[data-barra="casatomas"]');
 const subNav = vista.querySelector('[data-casatomas-sub]');
 const cuerpo = vista.querySelector('[data-casatomas-cuerpo]');
 const sinEnv = vista.querySelector('[data-casatomas-sin-env]');
@@ -60,7 +60,7 @@ const pedir = (accion, extra = {}) => api('/api/casatomas', { method: 'POST', bo
 
 function pintarNav() {
   vista.querySelector('[data-selector-clientes]').innerHTML = clientesEnv().length ? htmlSelector(clientesEnv(), 'clientes', cliente()?.prefijo || '', 'gasto') : '';
-  modulosNav.innerHTML = Object.entries(MODULOS).map(([m, { nombre }]) => `<a href="#casatomas/${m}" role="tab" aria-selected="${m === actual.modulo}"${m === actual.modulo ? ' aria-current="page"' : ''}>${escapar(nombre)}</a>`).join('');
+  modulosNav.innerHTML = Object.entries(MODULOS).map(([m, { nombre }]) => `<a href="#casatomas/${m}"${m === actual.modulo ? ' aria-current="page"' : ''}>${escapar(nombre)}</a>`).join('');
   const subs = MODULOS[actual.modulo].subs;
   subNav.hidden = !subs.length;
   subNav.innerHTML = subs.map(([s, nombre]) => `<a href="#casatomas/${actual.modulo}/${s}" class="ct-chip"${s === actual.sub ? ' aria-current="page"' : ''}>${escapar(nombre)}</a>`).join('');

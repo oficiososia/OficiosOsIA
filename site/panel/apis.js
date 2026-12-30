@@ -5,7 +5,7 @@ import { api, escapar } from './util.js';
 const vista = document.querySelector('[data-vista="apis"]');
 const lista = vista.querySelector('[data-cuentas-api]');
 const avisos = vista.querySelector('[data-avisos-apis]');
-const botonRecargar = vista.querySelector('[data-recargar-apis]');
+const botonRecargar = document.querySelector('[data-recargar-apis]');
 
 let cargando = false;
 

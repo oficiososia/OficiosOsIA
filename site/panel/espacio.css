@@ -225,11 +225,11 @@ tr:hover .celda-titulo__abrir, .celda-titulo__abrir:focus-visible { opacity: 1; 
 
 /* Inicio y papelera */
 .espacio-inicio, .papelera { max-width: 880px; margin: 0 auto; padding: 40px 48px 80px; }
-.espacio-inicio h1, .papelera h1 { margin: 0 0 10px; font-family: var(--font-display); font-weight: 700; font-size: 40px; letter-spacing: -0.035em; }
-.espacio-inicio > p, .papelera > p { margin: 0 0 20px; font-size: 14px; line-height: 1.7; opacity: 0.85; }
+.papelera h2 { margin: 0 0 8px; font-family: var(--font-display); font-size: 20px; }
+.papelera > p { margin: 0 0 20px; font-size: 14px; line-height: 1.7; opacity: 0.85; }
 .espacio-inicio h2 { margin: 32px 0 10px; font-family: var(--font-display); font-size: 18px; }
 .espacio-inicio__montar { margin-top: 12px; font-size: 13px; padding: 10px 14px; }
-.espacio-inicio__crear { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 20px; }
+.espacio-inicio__crear { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .tarjeta-crear { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 18px; background: var(--noche-2); border: 1px solid var(--linea); color: var(--claro); font: inherit; text-align: left; cursor: pointer; }
 .tarjeta-crear:hover, .tarjeta-crear:focus-visible { border-color: var(--ambar); outline: none; }
 .tarjeta-crear span { font-size: 26px; }
@@ -249,7 +249,7 @@ tr:hover .celda-titulo__abrir, .celda-titulo__abrir:focus-visible { opacity: 1; 
   .espacio__lateral { position: absolute; z-index: 50; top: 0; bottom: 0; left: 0; width: min(300px, 86vw); transform: translateX(-105%); transition: transform 0.2s; box-shadow: 0 0 40px rgba(0, 0, 0, 0.6); border: 1px solid var(--linea); }
   .espacio__lateral--abierto { transform: none; }
   .vista[data-vista="espacio"] { position: relative; }
-  .espacio__menu { display: inline-flex; align-self: flex-start; font-size: 12px; padding: 6px 10px; margin-bottom: 4px; }
+  .espacio__menu { display: inline-flex; }
   .pagina { padding: 8px 4px 80px 34px; }
   .pagina--base { padding: 8px 0 40px; }
   .pagina__titulo { font-size: 30px; }
@@ -262,7 +262,7 @@ tr:hover .celda-titulo__abrir, .celda-titulo__abrir:focus-visible { opacity: 1; 
   .fila-lista__chips { display: none; }
   .espacio__avisos { left: 8px; right: 8px; }
 }
-.pagina__icono--vacio { font-size: 18px; opacity: 0.4; }
+.pagina__icono--vacio { font-size: 18px; opacity: 0.65; }
 .pagina__icono--vacio:hover { opacity: 1; }
 
 /* Caja fuerte: página cifrada que se abre con contraseña. */
